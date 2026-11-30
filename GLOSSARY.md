@@ -104,6 +104,12 @@ The chip and note on Result that say everything on it except the location is sam
 **Change location**:
 The location picker opened from Result. The user moves the map beneath a centered pin and taps Use this location to keep the selected location. Cancel keeps the previous location.
 
+**Map preview**:
+The small map on Result that shows the pin alongside the location. Tapping the map preview opens Change location.
+
+**Result details**:
+The panel on Result that scrolls up over the bottom of the photo. It shows what FixFinder found and includes the map preview.
+
 **Notice**:
 A short orange message that says why FixFinder stopped, like Home's message when FixFinder could not find the location, or Location needed's line when location is still off after Ask again.
 

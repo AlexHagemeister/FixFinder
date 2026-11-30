@@ -192,7 +192,7 @@ describe("Report flow", () => {
       ...SHATTUCK,
       address: { house_number: "2000", road: "Oxford Street", city: "Berkeley" },
     });
-    fireEvent.click(edit);
+    fireEvent.click(screen.getByRole("button", { name: "Change location on the map" }));
     await screen.findByRole("dialog", { name: "Change location" });
     act(() => {
       mapEvents.tilesLoaded();
@@ -201,6 +201,8 @@ describe("Report flow", () => {
     fireEvent.click(screen.getByRole("button", { name: "Use this location" }));
     expect(await screen.findByText("Your pick")).toBeInTheDocument();
     expect(screen.getByText("2000 Oxford Street, Berkeley")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Change location on the map" }))
+      .toHaveAccessibleDescription("2000 Oxford Street, Berkeley");
     expect(reverseGeocode).toHaveBeenLastCalledWith(37.87, -122.27);
     expect(lookup).toHaveBeenCalledTimes(1);
   });
@@ -328,7 +330,8 @@ describe("Report flow", () => {
 
     await screen.findByRole("heading", { name: "Here is what FixFinder found" });
     expect(screen.getByText(/couldn't put this location into words/)).toBeInTheDocument();
-    expect(screen.queryByRole("link", { name: /OpenStreetMap/ })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Change location on the map" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /OpenStreetMap/ })).toBeInTheDocument();
     expect(lookup).toHaveBeenCalledWith(
       expect.objectContaining({
         location: { ...BERKELEY, accuracyMeters: null, address: null, landmarks: [] },

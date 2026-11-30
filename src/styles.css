@@ -133,7 +133,6 @@ button { font: inherit; color: inherit; }
 /* The user's photo, shown small beside a heading so it never pushes the content below the fold. */
 .photo-row { display: flex; gap: 14px; align-items: center; }
 .thumb { width: 72px; height: 72px; flex-shrink: 0; border-radius: 12px; object-fit: cover; background: var(--photo-bg); display: block; }
-.thumb.large { width: 84px; height: 84px; }
 
 /* Home: why a run stopped early. Location needed: location is still off after Ask again. */
 .notice {
@@ -158,17 +157,37 @@ button { font: inherit; color: inherit; }
 }
 
 /* Result: what FixFinder found, one row per answer. */
-.result-screen { container-type: inline-size; }
 .result-scroll {
   display: block;
-  padding-inline: 0;
-  scrollbar-gutter: stable both-edges;
+  padding: 0;
+  isolation: isolate;
 }
-.result-scroll > * {
-  width: calc(100cqw - max(20px, env(safe-area-inset-left, 0px)) - max(20px, env(safe-area-inset-right, 0px)));
-  margin-inline-start: calc(max(20px, env(safe-area-inset-left, 0px)) - (100cqw - 100%) / 2);
+.result-scroll > .top, .result-details {
+  padding-left: max(20px, env(safe-area-inset-left, 0px));
+  padding-right: max(20px, env(safe-area-inset-right, 0px));
 }
-.result-scroll > * + * { margin-block-start: 16px; }
+.result-photo {
+  position: sticky;
+  top: -64px;
+  z-index: 0;
+  display: block;
+  width: 100%;
+  height: clamp(180px, 36dvh, 320px);
+  object-fit: contain;
+  background: var(--photo-bg);
+}
+.result-details {
+  position: relative;
+  z-index: 1;
+  margin-top: -24px;
+  padding-block: 20px;
+  border-radius: 24px 24px 0 0;
+  background: var(--bg);
+}
+.result-details > * + * { margin-top: 16px; }
+@media (prefers-reduced-motion: reduce) {
+  .result-photo { position: static; }
+}
 .rows { display: flex; flex-direction: column; overflow: hidden; }
 .row { display: flex; align-items: flex-start; gap: 12px; padding: 14px 16px; border-bottom: 1px solid var(--line-soft); }
 .row:last-child { border-bottom: none; }
@@ -177,6 +196,19 @@ button { font: inherit; color: inherit; }
 .location-change-signifier { color: var(--link); font-size: 14px; font-weight: 600; }
 .location-change .value { overflow-wrap: anywhere; }
 .location-pick { align-self: flex-start; }
+.location-map-preview { background: var(--bg); }
+.location-map-preview-tiles { height: 136px; }
+.location-map-preview button {
+  position: absolute;
+  inset: 0;
+  z-index: 1001;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+.location-map-preview button:focus-visible {
+  outline-offset: -4px;
+}
 .location-picker { width: min(100% - 24px, 440px); max-height: calc(100dvh - 24px); padding: 0; border: none; border-radius: 20px; background: var(--surface); color: var(--fg); }
 .location-picker::backdrop { background: rgb(14 15 18 / 55%); }
 .location-picker-content { gap: 12px; padding: 16px; }

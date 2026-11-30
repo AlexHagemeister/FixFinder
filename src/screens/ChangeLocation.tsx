@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from "react";
-import { latLng, map, tileLayer, type Map as LeafletMap } from "leaflet";
-import "leaflet/dist/leaflet.css";
+import { latLng, map, type Map as LeafletMap } from "leaflet";
 import { PinIcon } from "../icons.tsx";
 import { findLocation, type FoundLocation } from "../location/location-detail.ts";
+import { locationTiles } from "../location/map-tiles.ts";
 
 interface ChangeLocationProps {
   location: FoundLocation;
@@ -27,11 +27,7 @@ export function ChangeLocation({ location, onCancel, onConfirm }: ChangeLocation
     const original = latLng(latitude, longitude);
     const picker = map(mapElement.current!, { scrollWheelZoom: false }).setView(original, 17);
     mapInstance.current = picker;
-    const tiles = tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
-      maxZoom: 19,
-      referrerPolicy: "strict-origin-when-cross-origin",
-      attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
-    });
+    const tiles = locationTiles();
     let hasTiles = false;
     tiles.on("tileload", () => { hasTiles = true; });
     tiles.on("loading", () => {
