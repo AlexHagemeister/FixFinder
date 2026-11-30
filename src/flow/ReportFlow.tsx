@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Outlet, useLocation, useNavigate } from "react-router";
 import { phoneWillNotAskAgain } from "../location/permission.ts";
-import { findLocation } from "../location/location-detail.ts";
+import { findLocation, type FoundLocation } from "../location/location-detail.ts";
 import { getPosition, PositionError, type Position } from "../location/position.ts";
 import { describePhoto } from "../lookup/describe-photo.ts";
 import { readablePhoto } from "../lookup/readable-photo.ts";
@@ -297,6 +297,10 @@ export function ReportFlow() {
     })();
   }, [photo, description, phoneWillNotAsk, navigate, runSteps]);
 
+  const setCorrectedLocation = useCallback((location: FoundLocation) => {
+    setState((current) => ({ ...current, correctedLocation: location }));
+  }, []);
+
   const retryPhoto = useCallback(() => {
     if (!photo) return;
     setState((current) => ({ ...current, photoProblem: null, steps: { ...ALL_WAITING, photo: "current" } }));
@@ -328,8 +332,8 @@ export function ReportFlow() {
   }, []);
 
   const value = useMemo<FlowValue>(
-    () => ({ ...state, startReport, askAgain, retryPhoto, describeItYourself, editDescription }),
-    [state, startReport, askAgain, retryPhoto, describeItYourself, editDescription],
+    () => ({ ...state, startReport, askAgain, retryPhoto, describeItYourself, editDescription, setCorrectedLocation }),
+    [state, startReport, askAgain, retryPhoto, describeItYourself, editDescription, setCorrectedLocation],
   );
 
   return (

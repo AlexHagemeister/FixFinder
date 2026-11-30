@@ -39,6 +39,8 @@ export interface FlowState {
   steps: Record<StepId, StepStatus>;
   /** What the location step found: the location to show, and the location detail for the lookup. */
   location: FoundLocation | null;
+  /** The location the user confirmed on the map. The original location remains associated with the lookup. */
+  correctedLocation?: FoundLocation;
   /** What the photo step found, or what the user typed in Describe it yourself. */
   description: PhotoDescription | null;
   /** Set when the photo step did not work. Working then offers next steps instead of carrying on. */
@@ -62,6 +64,7 @@ export interface FlowActions {
    * It saves the photo and reloads the page, since Safari keeps a denial for the life of the page.
    */
   askAgain: () => void;
+  setCorrectedLocation: (location: FoundLocation) => void;
   /** Try again: reads the same photo again, after FixFinder could not reach the photo reader. */
   retryPhoto: () => void;
   /** Describe it yourself: carries on with the description the user typed, with the same photo. */

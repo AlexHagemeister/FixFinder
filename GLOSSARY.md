@@ -121,6 +121,15 @@ _Avoid_: classifier, vision model, image AI
 A part of FixFinder that answers with made-up but realistic output instead of doing the real work, so the team can build without spending the AI budget. `bun run dev` uses the stand-in photo reader, and the lookup is a stand-in for now.
 _Avoid_: mock (that means a test double), fake, dummy
 
+**Change location**:
+The location picker opened from Result. The user moves the map beneath a centered pin and taps Use this location to keep the selected location. Cancel keeps the previous location.
+
+**Map preview**:
+The small map on Result that shows the pin alongside the location. Tapping the map preview opens Change location.
+
+**Result details**:
+The panel on Result that scrolls up over the bottom of the photo. It shows what FixFinder found and includes the map preview.
+
 **Notice**:
 A short orange message that says why FixFinder stopped, like Home's message when FixFinder could not find the location, Working's message when it couldn't read the photo, or Location needed's line when location is still off after Ask again.
 

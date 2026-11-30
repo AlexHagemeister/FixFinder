@@ -9,6 +9,35 @@ import { describePhoto } from "../lookup/describe-photo.ts";
 import { lookup, type LookupResponse } from "../lookup/lookup.ts";
 import { routes } from "../routes.tsx";
 
+const mapEvents = vi.hoisted(() => ({
+  moveStart: () => {},
+  moveEnd: () => {},
+  tilesLoaded: () => {},
+}));
+vi.mock("leaflet", () => ({
+  latLng: vi.fn(),
+  map: () => ({
+    setView() { return this; },
+    on(event: string, callback: () => void) {
+      if (event === "movestart") mapEvents.moveStart = callback;
+      if (event === "moveend") mapEvents.moveEnd = callback;
+    },
+    getCenter: () => ({ wrap: () => ({ lat: 37.87, lng: -122.27, distanceTo: () => 100 }) }),
+    remove: vi.fn(),
+  }),
+  tileLayer: () => {
+    const listeners = new Map<string, () => void>();
+    mapEvents.tilesLoaded = () => {
+      listeners.get("tileload")?.();
+      listeners.get("load")?.();
+    };
+    return {
+      on: (event: string, callback: () => void) => listeners.set(event, callback),
+      addTo: vi.fn(),
+    };
+  },
+}));
+
 // The real lookup waits on purpose, and the step pacing holds each step on screen. Neither belongs in a test.
 vi.mock("../lookup/lookup.ts", () => ({ lookup: vi.fn() }));
 // The photo reader is a paid AI call, so tests answer for it.
@@ -136,6 +165,58 @@ afterEach(() => {
 });
 
 describe("Report flow", () => {
+  it("keeps the old location on Back and preserves the edited description when confirming a pin", async () => {
+    // jsdom exposes the dialog element without implementing its modal methods.
+    Object.defineProperties(HTMLDialogElement.prototype, {
+      showModal: { configurable: true, value(this: HTMLDialogElement) { this.open = true; } },
+      close: { configurable: true, value(this: HTMLDialogElement) { this.open = false; } },
+    });
+    const geo = stubGeolocation();
+    const router = await renderAt("/");
+    await takePhoto();
+    await vi.waitFor(() => expect(geo.getCurrentPosition).toHaveBeenCalledTimes(1));
+    geo.allow();
+    const edit = await screen.findByRole("button", { name: "Change location" });
+
+    fireEvent.click(screen.getByRole("button", { name: /Description.*Edit/ }));
+    fireEvent.change(screen.getByLabelText("Description"), { target: { value: "Broken curb" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+
+    fireEvent.click(edit);
+    const picker = within(await screen.findByRole("dialog", { name: "Change location" }));
+    act(() => mapEvents.tilesLoaded());
+    expect(picker.getByRole("status")).toHaveTextContent("Current location: 2160 Shattuck Avenue, Berkeley");
+    act(() => mapEvents.moveStart());
+    expect(picker.getByRole("status")).toHaveTextContent("Adjusting the pin");
+    expect(picker.getByRole("status")).not.toHaveTextContent("Shattuck");
+    expect(picker.getByRole("button", { name: "Use this location" })).toBeDisabled();
+    act(() => mapEvents.moveEnd());
+    expect(picker.getByRole("status")).toHaveTextContent("confirm the pin and look up its name");
+    expect(reverseGeocode).toHaveBeenCalledTimes(1);
+    await act(async () => { await router.navigate(-1); });
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(screen.getByText("2160 Shattuck Avenue, Berkeley")).toBeInTheDocument();
+
+    vi.mocked(reverseGeocode).mockResolvedValueOnce({
+      ...SHATTUCK,
+      address: { house_number: "2000", road: "Oxford Street", city: "Berkeley" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Change location on the map" }));
+    await screen.findByRole("dialog", { name: "Change location" });
+    act(() => {
+      mapEvents.tilesLoaded();
+      mapEvents.moveEnd();
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Use this location" }));
+    expect(await screen.findByText("Your pick")).toBeInTheDocument();
+    expect(screen.getByText("2000 Oxford Street, Berkeley")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Description.*Your edit.*Broken curb/ })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Change location on the map" }))
+      .toHaveAccessibleDescription("2000 Oxford Street, Berkeley");
+    expect(reverseGeocode).toHaveBeenLastCalledWith(37.87, -122.27);
+    expect(lookup).toHaveBeenCalledTimes(1);
+  });
+
   it("goes from Home to Working to Result, with the photo, description, responsible party, and source", async () => {
     const geo = stubGeolocation();
     const router = await renderAt("/");
@@ -273,7 +354,8 @@ describe("Report flow", () => {
 
     await screen.findByRole("heading", { name: "Here is what FixFinder found" });
     expect(screen.getByText(/couldn't put this location into words/)).toBeInTheDocument();
-    expect(screen.queryByRole("link", { name: /OpenStreetMap/ })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Change location on the map" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /OpenStreetMap/ })).toBeInTheDocument();
     expect(lookup).toHaveBeenCalledWith(
       expect.objectContaining({
         location: { ...BERKELEY, accuracyMeters: null, address: null, landmarks: [] },
