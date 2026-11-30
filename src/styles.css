@@ -161,7 +161,9 @@ button { font: inherit; color: inherit; }
   display: block;
   padding: 0;
   isolation: isolate;
+  scrollbar-width: none;
 }
+.result-scroll::-webkit-scrollbar { display: none; }
 .result-scroll > .top, .result-details {
   padding-left: max(20px, env(safe-area-inset-left, 0px));
   padding-right: max(20px, env(safe-area-inset-right, 0px));
@@ -173,7 +175,7 @@ button { font: inherit; color: inherit; }
   display: block;
   width: 100%;
   height: clamp(180px, 36dvh, 320px);
-  object-fit: contain;
+  object-fit: cover;
   background: var(--photo-bg);
 }
 .result-details {
