@@ -1,0 +1,290 @@
+import { useCallback, useEffect, useState, type ReactNode } from "react";
+import {
+  ActionButton, BackButton, BigMark, BodyText, BrandRow, Button, ButtonPair, Carousel, Chip, Display, Dock,
+  ExternalLink, Field, Group, GroupRow, Highlight, Icon, ICON_NAMES, Label, Notice, NumberedSteps,
+  PhotoOverlayButton, Quote, ReportCard, ReportRow, ReportStatus, Row, Rows, Screen, SectionHead, SectionTitle,
+  Sheet, Small, StatusTimeline, StepList, TextArea, TextInput, Title, Toast, TopBar, Value,
+} from "./index.ts";
+import pothole from "./parts/pothole.webp";
+
+// The parts page (/parts): every part of the design system, drawn by the real components, each with its rule.
+// It is for the team and its agents, not for users. A new part gets a Part here in the same PR that adds it.
+
+function Part({ name, rule, children }: { name: string; rule: ReactNode; children: ReactNode }) {
+  return (
+    <section className="ui-part" aria-label={name}>
+      <SectionTitle>{name}</SectionTitle>
+      <div className="ui-part-rule"><Small>{rule}</Small></div>
+      {children}
+    </section>
+  );
+}
+
+const SWATCHES = [
+  ["accent", "Accent", "Things you can tap"],
+  ["notice", "Notice", "Needs your attention"],
+  ["success", "Success", "Worked, or fixed"],
+  ["sample", "Sample", "Not FixFinder's real answer"],
+  ["bg", "Background", "The page"],
+  ["surface", "Surface", "Cards, inputs, tab bar"],
+  ["edge", "Edge", "Card edges, can be faint"],
+  ["edge-strong", "Edge strong", "Button edges, 4:1 on the page"],
+] as const;
+
+const DRAFT = "Hello, I'd like to report a pothole at 2160 Shattuck Avenue, Berkeley. I noticed it today and attached a photo. Could you please take a look? Thank you.";
+
+export function PartsPage() {
+  const [following, setFollowing] = useState(false);
+  const [stillThere, setStillThere] = useState<boolean | null>(null);
+  const [text, setText] = useState(DRAFT);
+  const [sheetOpen, setSheetOpen] = useState(false);
+  const [toast, setToast] = useState<string | null>(null);
+  const closeSheet = useCallback(() => setSheetOpen(false), []);
+  useEffect(() => {
+    if (!toast) return;
+    const timer = setTimeout(() => setToast(null), 1800);
+    return () => clearTimeout(timer);
+  }, [toast]);
+
+  return (
+    <Screen
+      label="Parts"
+      footer={
+        <Dock
+          tabs={[
+            { to: "/parts", label: "Home", icon: "home" },
+            { to: "/reports", label: "My reports", icon: "list" },
+            { to: "/settings", label: "Settings", icon: "sliders" },
+          ]}
+          onTakePhoto={() => setToast("Take a photo")}
+          onChoosePhoto={() => setToast("Choose a photo")}
+        />
+      }
+    >
+      <BrandRow end={<span className="ui-avatar"><Icon name="user" /></span>} />
+      <div>
+        <Display>FixFinder <Highlight>parts</Highlight></Display>
+      </div>
+      <BodyText>
+        Every part of the design system, drawn by the real components in src/ui. Build screens from these. The rules for
+        when to use each are under its name and in DESIGN-SYSTEM.md.
+      </BodyText>
+
+      <Part name="Color roles" rule="Each color has one job. Blue means you can tap it. Amber asks for attention. Green means something worked or got fixed. Grey marks sample content. Everything else is greys.">
+        <div className="ui-swatches">
+          {SWATCHES.map(([key, name, role]) => (
+            <div key={key} className="ui-swatch">
+              <div className={`ui-swatch-color is-${key}`} />
+              <span className="ui-swatch-name">{name}</span>
+              <span className="ui-swatch-role">{role}</span>
+            </div>
+          ))}
+        </div>
+      </Part>
+
+      <Part name="Type" rule="One Display per screen, at the top. Muted text is for details, never for what the user came to read.">
+        <Display>See something <Highlight>broken?</Highlight></Display>
+        <Title as="h2">Working on your report</Title>
+        <SectionTitle>Problems near you</SectionTitle>
+        <Value>2160 Shattuck Avenue, Berkeley</Value>
+        <BodyText>Who fixes a problem depends on where it is.</BodyText>
+        <Small>A few words is enough. FixFinder uses it to find who is responsible.</Small>
+        <Label icon="pin">Location</Label>
+      </Part>
+
+      <Part name="Primary button" rule="At most one per screen, at the bottom: the step forward. Greyed out until it can do something.">
+        <Button>Done</Button>
+        <Button disabled>Continue</Button>
+        <Button iconAfter="arrow">Continue to the form</Button>
+      </Part>
+
+      <Part name="Text button" rule="The quieter choice, right under a primary button.">
+        <Button icon="camera">Retake photo</Button>
+        <Button variant="text">Describe it yourself</Button>
+      </Part>
+
+      <Part name="Outline button" rule="An action inside the page, next to what it acts on. Grey edge at 4:1; blue when it's on.">
+        <div className="ui-part-row">
+          <Button variant="outline" icon={following ? "check" : "plus"} on={following} onClick={() => setFollowing(!following)}>
+            {following ? "Following" : "Follow"}
+          </Button>
+        </div>
+        <ButtonPair>
+          <Button variant="outline" wide icon="check" on={stillThere === true} onClick={() => setStillThere(true)}>Still there</Button>
+          <Button variant="outline" wide icon="x" on={stillThere === false} onClick={() => setStillThere(false)}>It is gone</Button>
+        </ButtonPair>
+        <ButtonPair>
+          <Button variant="outline" wide>Cancel</Button>
+          <Button variant="outline-accent" wide>Save</Button>
+        </ButtonPair>
+      </Part>
+
+      <Part name="Back, actions, and links" rule="Back and Cancel sit top left. Edit and Change sit on the right of the field they change. Links to other sites end with the arrow-out icon.">
+        <TopBar end={<Small>Step 2 of 3</Small>}>
+          <BackButton />
+        </TopBar>
+        <div className="ui-part-row">
+          <BackButton arrow={false}>Cancel</BackButton>
+          <ActionButton icon="pencil">Edit</ActionButton>
+          <ActionButton>Change</ActionButton>
+          <ActionButton icon="copy">Copy</ActionButton>
+        </div>
+        <ExternalLink href="https://www.openstreetmap.org/copyright">Location names © OpenStreetMap contributors</ExternalLink>
+      </Part>
+
+      <Part name="Button on a photo" rule="Only on top of a photo. Frosted glass with a white edge, so it shows on any photo.">
+        <div className="ui-photo-demo">
+          <img src={pothole} alt="A pothole" />
+          <PhotoOverlayButton>Retake photo</PhotoOverlayButton>
+        </div>
+      </Part>
+
+      <Part name="Photo button and tab bar" rule="At the bottom of this page. The tab bar shows only on Home, My reports, and Settings. One tap on the camera opens both ways to start a report.">
+        <Small>Try the camera button below.</Small>
+      </Part>
+
+      <Part name="Text input" rule="Label above, hint below. The edge turns blue while you type. The big size is for editing a headline in place.">
+        <TextInput id="parts-describe" label="What is wrong?" placeholder="Like: Overflowing trash can" hint="A few words is enough. FixFinder uses it to find who is responsible." />
+        <TextInput id="parts-big" big defaultValue="Pothole" aria-label="Description" />
+      </Part>
+
+      <Part name="Long text input" rule="For the report text. Say who wrote it beside the label (Drafted by FixFinder); the Your edit chip replaces that once the user changes it. It grows with its text.">
+        <Field first label="Report text" chip={text === DRAFT ? null : <Chip tone="yours" icon="pencil">Your edit</Chip>} action={text === DRAFT ? <Small>Drafted by FixFinder</Small> : null}>
+          <TextArea value={text} onChange={(event) => setText(event.target.value)} aria-label="Report text" />
+        </Field>
+      </Part>
+
+      <Part name="Chips" rule="Small labels beside a field name. Sample: not FixFinder's real answer. Your edit and Your pick: the user changed it, told apart by an outline, not a color.">
+        <div className="ui-part-row">
+          <Chip tone="sample">Sample</Chip>
+          <Chip tone="yours" icon="pencil">Your edit</Chip>
+          <Chip tone="yours" icon="pin">Your pick</Chip>
+          <Chip tone="ok" icon="check">Resolved</Chip>
+        </div>
+      </Part>
+
+      <Part name="Notice" rule="When something went wrong or needs the user. Says what happened and what to do next. Amber, never red.">
+        <Notice alert={false}>FixFinder couldn't tell what the problem is from this photo.</Notice>
+      </Part>
+
+      <Part name="Big mark" rule="Only at the top of a screen that stops the flow. A screen where things went well doesn't need one.">
+        <BigMark icon="pinOff" />
+      </Part>
+
+      <Part name="Field" rule="One fact FixFinder found. Label with icon, chip after the label, action on the right, then the value.">
+        <div>
+          <Field first label="Location" icon="pin" chip={<Chip tone="yours" icon="pin">Your pick</Chip>} action={<ActionButton>Change</ActionButton>}>
+            <Value>Shattuck Ave &amp; Center St, Berkeley</Value>
+          </Field>
+          <Field label="Responsible party" icon="building" chip={<Chip tone="sample">Sample</Chip>}>
+            <Value>Berkeley Public Works</Value>
+            <ExternalLink href="https://berkeleyca.gov">Source: City of Berkeley Street Repair</ExternalLink>
+          </Field>
+        </div>
+      </Part>
+
+      <Part name="Rows" rule="Lists that don't open sit on the page, split by thin lines, with their action on the right.">
+        <Rows>
+          <Row title="Pothole" meta="Shattuck Ave & Rose St · Reported by 4 people · 2 days ago" action={<Button variant="outline" icon="plus">Follow</Button>} />
+          <Row title="Graffiti" meta="Milvia St & Allston Way · reported 3 weeks ago">
+            <div className="ui-hint">
+              <ButtonPair>
+                <Button variant="outline" wide icon="check">Still there</Button>
+                <Button variant="outline" wide icon="x">It is gone</Button>
+              </ButtonPair>
+            </div>
+          </Row>
+        </Rows>
+      </Part>
+
+      <Part name="Group" rule="Rows that each open something, in one card: icon tile, name, current value, chevron.">
+        <Group label="Settings">
+          <GroupRow icon="mail" title="Reports are sent from" value="Your email" />
+          <GroupRow icon="pin" title="Location" value="Asked when you report" />
+          <GroupRow icon="contrast" title="Appearance" value="Matches your phone" />
+        </Group>
+      </Part>
+
+      <Part name="Report card" rule="One report on its own (Home). A card is something that opens: it gets an edge and a chevron.">
+        <Carousel label="Your latest report">
+          <ReportCard title="Pothole" place="2160 Shattuck Ave" photo={pothole} status="Received" line="Berkeley Public Works received it." />
+          <ReportCard title="Broken streetlight" place="Telegraph Ave & Dwight Way" status="Submitted" line="Sent to Berkeley Public Works." />
+        </Carousel>
+      </Part>
+
+      <Part name="Report row" rule="A report in a list (My reports). Three lines only: what, where, one status line. Rows sit in a Group under a status heading.">
+        <div>
+          <SectionHead title="In progress" end={1} />
+          <Group label="In progress">
+            <ReportRow title="Pothole" place="2160 Shattuck Avenue, Berkeley" photo={pothole} status="Received" date="Nov 14" />
+          </Group>
+        </div>
+        <div>
+          <SectionHead title="Resolved" end={1} />
+          <Group label="Resolved">
+            <ReportRow title="Missing street sign" place="Hearst Ave & Oxford St" status="Resolved" date="Nov 6" />
+          </Group>
+        </div>
+      </Part>
+
+      <Part name="Report status" rule="Three icons joined by a line. Done steps are white, the current one has a halo, the rest are dashed. Green only when fixed. A line in words always sits under it.">
+        <ReportStatus status="Submitted" line="Sent to Caltrans." />
+        <ReportStatus status="Received" line="Berkeley Public Works received it." />
+        <ReportStatus status="Resolved" line="Berkeley Public Works marked it fixed." />
+      </Part>
+
+      <Part name="Status timeline" rule="The report status top to bottom, with dates, on a report's own page.">
+        <StatusTimeline status="Received" details={["Sent to Berkeley Public Works · Nov 12", "Berkeley Public Works received it · Nov 14"]} waitingFor="Waiting for Berkeley Public Works" />
+      </Part>
+
+      <Part name="Step list" rule="What FixFinder is doing, one row per step (Working). Blue spinner on the current step; a done step shows what it found.">
+        <StepList
+          steps={[
+            { title: "Reading the photo", detail: "Pothole", status: "done" },
+            { title: "Pinning down the location", detail: "Getting your location", status: "current" },
+            { title: "Finding who is responsible", detail: "Waiting", status: "waiting" },
+          ]}
+        />
+        <StepList label="A step that failed" steps={[{ title: "Reading the photo", detail: "Couldn't tell what the problem is", status: "failed" }]} />
+      </Part>
+
+      <Part name="Numbered steps" rule="What to do somewhere FixFinder can't reach. One action per step.">
+        <NumberedSteps steps={["Tap Open the form. Your report text is copied.", "Paste it where the form asks what's wrong. Add your photo if it asks for one.", "Submit the form, then come back here."]} />
+      </Part>
+
+      <Part name="Quote" rule="Text the user wrote or sent, shown back to them. A grey bar, no box.">
+        <Quote>{DRAFT}</Quote>
+      </Part>
+
+      <Part name="Sheet and toast" rule="A sheet asks one question FixFinder can't answer itself. A toast confirms something that happened out of sight, then goes away.">
+        <ButtonPair>
+          <Button variant="outline" wide onClick={() => setSheetOpen(true)}>Show the sheet</Button>
+          <Button variant="outline" wide onClick={() => setToast("Report text copied")}>Show a toast</Button>
+        </ButtonPair>
+      </Part>
+
+      <Part name="Icons" rule="Line icons in the text color. Use these names with <Icon name=...>; add a new one to Icon.tsx.">
+        <div className="ui-icon-grid">
+          {ICON_NAMES.map((name) => (
+            <span key={name} className="ui-icon-cell"><Icon name={name} />{name}</span>
+          ))}
+        </div>
+      </Part>
+
+      <Sheet
+        open={sheetOpen}
+        onClose={closeSheet}
+        title="Did you send the email?"
+        actions={
+          <>
+            <Button onClick={closeSheet}>Yes, I sent it</Button>
+            <Button variant="text" onClick={closeSheet}>Not yet</Button>
+          </>
+        }
+      >
+        <Small>FixFinder can't see your mail app, so it asks.</Small>
+      </Sheet>
+      {toast && <Toast>{toast}</Toast>}
+    </Screen>
+  );
+}

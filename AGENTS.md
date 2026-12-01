@@ -9,6 +9,12 @@
 - The staff's full instructions for the final deliverables are in [docs/project-instructions/](docs/project-instructions/README.md). Don't read them at session start. Open the relevant file when a task touches what staff require: the demo, labeling AI output, handling slow or wrong responses, or what the report needs from the repo. If a copy there disagrees with bCourses, bCourses wins.
 - Stop a dev preview once the work it was for is done (merged, or the human is finished trying it). Don't leave it running and ask.
 
+## Building screens
+
+- Build every new screen and UI element from the components in `src/ui/`, following [DESIGN-SYSTEM.md](DESIGN-SYSTEM.md). Do this even when the screen next to it still uses the older classes in `src/styles.css`.
+- For how a screen should look and flow, open [design/system/prototype.html](design/system/prototype.html). Run the app and open `/parts` to see every part live.
+- If you need a part that isn't in `src/ui/`, add it there in the same PR, with a Part on `/parts` and a row in DESIGN-SYSTEM.md. Use the existing tokens; don't add colors.
+
 ## Logging the app's AI mistakes
 
 - When you see FixFinder's AI step give a wrong or bad answer while building or testing, add an entry to [docs/ai-failure-log.md](docs/ai-failure-log.md), following its instructions. Then note "Failure log: added entry N" in the related issue or PR.

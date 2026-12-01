@@ -1,0 +1,261 @@
+/* FixFinder design system: tokens, then one block per component in src/ui/. Dark only for now.
+   Everything here is prefixed (--ui-*, .ui-*) so it sits beside the older styles in src/styles.css without clashing.
+   Rules for when to use each part: DESIGN-SYSTEM.md. See every part live at /parts. */
+
+/* ---------- Tokens ---------- */
+:root {
+  /* Surfaces and text */
+  --ui-bg: #0f1012;
+  --ui-surface: #17181b;
+  --ui-surface-2: #222327;
+  --ui-fg: #f4f4f2;
+  --ui-muted: #a1a3aa;
+  --ui-faint: #6e7077;
+  --ui-ink: #111214;
+
+  /* Lines, from faintest to strongest */
+  --ui-line: #1e1f23;        /* dividers between rows: just enough to see */
+  --ui-edge: #27282c;        /* card edges: decoration, so they can be faint */
+  --ui-track: #34363c;       /* status marks not reached yet: dashed lines, empty dots */
+  --ui-edge-strong: #70747e; /* button edges: they say "tap here", so 4:1 on --ui-bg */
+  --ui-hair: 0.5px;          /* button edge width: one screen pixel on a phone */
+
+  /* Color roles: each color has one job. */
+  --ui-accent: #4c9aff;                    /* things you can tap, and the one word in Home's headline */
+  --ui-accent-soft: rgba(76, 154, 255, 0.12);
+  --ui-accent-fill: #16212e;               /* --ui-accent-soft on --ui-bg, solid, for things that float */
+  --ui-accent-glow: rgba(76, 154, 255, 0.2);
+  --ui-notice: #e9c46a;                    /* something needs your attention (never red: nothing here is dangerous) */
+  --ui-notice-soft: rgba(233, 196, 106, 0.12);
+  --ui-success: #6ccb8e;                   /* a step worked, or a problem was fixed */
+  --ui-success-soft: rgba(108, 203, 142, 0.12);
+  --ui-sample: #a1a3aa;                    /* sample content, not FixFinder's real answer */
+  --ui-sample-bg: #26272b;
+
+  /* Shape and space */
+  --ui-r-sm: 12px;   /* inputs, notices, thumbnails */
+  --ui-r-md: 16px;   /* maps, photos */
+  --ui-r-lg: 22px;   /* cards */
+  --ui-r-sheet: 28px;
+  --ui-r-pill: 999px; /* anything you tap */
+  --ui-gutter: 22px; /* screen edges; other spacing goes in steps of 4 */
+
+  --ui-font: "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+
+/* ---------- Screen ---------- */
+.ui-screen { min-height: 100dvh; display: flex; flex-direction: column; background: var(--ui-bg); color: var(--ui-fg); font-family: var(--ui-font); -webkit-font-smoothing: antialiased; }
+/* Base resets have zero specificity (:where), so every component class below wins over them. */
+:where(.ui-screen) *, :where(.ui-screen) *::before, :where(.ui-screen) *::after { box-sizing: border-box; }
+:where(.ui-screen) :where(button) { font: inherit; color: inherit; cursor: pointer; background: none; border: 0; padding: 0; text-align: inherit; }
+:where(.ui-screen) :where(input, textarea) { font: inherit; color: inherit; }
+:where(.ui-screen) :where(a) { color: inherit; text-decoration: none; }
+:where(.ui-screen) :focus { outline: none; }
+.ui-screen :focus-visible { outline: 1.5px solid rgba(76, 154, 255, 0.7); outline-offset: 2px; }
+.ui-body { flex: 1; display: flex; flex-direction: column; gap: 28px; padding: calc(16px + env(safe-area-inset-top)) 0 28px; }
+.ui-body > :not(.ui-bleed) { margin-inline: var(--ui-gutter); }
+.ui-actions { position: sticky; bottom: 0; display: flex; flex-direction: column; gap: 4px; padding: 12px var(--ui-gutter) calc(24px + env(safe-area-inset-bottom)); border-top: 1px solid var(--ui-line); background: var(--ui-bg); }
+.ui-topbar { display: flex; align-items: center; justify-content: space-between; margin-bottom: -14px; }
+
+/* ---------- Icons ---------- */
+.ui-icon { flex-shrink: 0; }
+
+/* ---------- Type ---------- */
+.ui-display { margin: 0; font-family: var(--ui-font); font-size: 38px; line-height: 1.04; font-weight: 800; letter-spacing: -0.03em; }
+.ui-title { margin: 0; font-family: var(--ui-font); font-size: 28px; line-height: 1.12; font-weight: 800; letter-spacing: -0.025em; }
+.ui-section { margin: 0; font-family: var(--ui-font); line-height: 1.3; font-size: 17px; font-weight: 800; letter-spacing: -0.01em; }
+.ui-value { font-size: 17px; font-weight: 700; letter-spacing: -0.01em; line-height: 1.35; }
+.ui-body-text { margin: 0; font-size: 15px; line-height: 1.6; color: var(--ui-muted); }
+.ui-small { margin: 0; font-size: 13px; line-height: 1.55; color: var(--ui-muted); }
+.ui-label { display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; color: var(--ui-muted); }
+.ui-highlight { color: var(--ui-accent); }
+
+/* ---------- Buttons ---------- */
+/* Primary: one per screen, the step forward. Blue outline on a faint blue fill, never a solid block, no glow. */
+.ui-btn { width: 100%; height: 54px; border-radius: var(--ui-r-pill); display: flex; align-items: center; justify-content: center; gap: 10px; font-weight: 800; font-size: 17px; background: var(--ui-accent-fill); color: var(--ui-accent); border: var(--ui-hair) solid var(--ui-accent); transition: background 0.15s, color 0.15s, border-color 0.15s; }
+.ui-btn:active { background: rgba(76, 154, 255, 0.22); }
+.ui-btn:disabled { background: transparent; color: var(--ui-faint); border-color: var(--ui-track); cursor: not-allowed; }
+/* Text: the quieter choice, right under a primary button. */
+.ui-btn-text { width: 100%; height: 46px; display: flex; align-items: center; justify-content: center; gap: 6px; font-weight: 700; font-size: 15px; color: var(--ui-accent); }
+/* Outline: actions inside the page, next to what they act on. Grey edge at 4:1; blue when on. */
+.ui-obtn { height: 40px; padding: 0 16px; border-radius: var(--ui-r-pill); border: var(--ui-hair) solid var(--ui-edge-strong); color: var(--ui-fg); font-weight: 700; font-size: 13px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; flex-shrink: 0; transition: background 0.15s, border-color 0.15s, color 0.15s; }
+.ui-obtn.is-wide { flex: 1; height: 46px; }
+.ui-obtn.is-on, .ui-obtn.is-accent { border-color: var(--ui-accent); color: var(--ui-accent); background: var(--ui-accent-soft); }
+.ui-pair { display: flex; gap: 10px; }
+/* Back and Cancel, top left. */
+.ui-back { display: inline-flex; align-items: center; gap: 6px; height: 40px; font-weight: 700; font-size: 15px; color: var(--ui-accent); }
+/* Inline action beside a field (Edit, Change), and links. */
+.ui-action, .ui-link { display: inline-flex; align-items: center; gap: 5px; color: var(--ui-accent); font-weight: 700; font-size: 13.5px; }
+.ui-action { height: 32px; }
+/* Button over a photo: frosted dark glass with a white edge, so it shows on any photo. */
+.ui-float { display: inline-flex; align-items: center; gap: 6px; height: 40px; padding: 0 15px 0 11px; border-radius: var(--ui-r-pill); background: rgba(15, 16, 18, 0.62); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); color: #fff; font-weight: 700; font-size: 14px; border: var(--ui-hair) solid rgba(255, 255, 255, 0.55); }
+
+/* ---------- Chips ---------- */
+.ui-chip { display: inline-flex; align-items: center; gap: 4px; height: 22px; padding: 0 8px; border-radius: var(--ui-r-pill); font-size: 11px; font-weight: 700; white-space: nowrap; letter-spacing: 0; flex-shrink: 0; }
+.ui-chip.is-sample { background: var(--ui-sample-bg); color: var(--ui-sample); }
+.ui-chip.is-yours { border: 1px solid var(--ui-edge-strong); color: var(--ui-fg); }
+.ui-chip.is-ok { background: var(--ui-success-soft); color: var(--ui-success); }
+
+/* ---------- Notice and big mark ---------- */
+.ui-notice { display: flex; gap: 10px; align-items: flex-start; padding: 12px 14px; border-radius: var(--ui-r-sm); background: var(--ui-notice-soft); color: var(--ui-notice); font-size: 13.5px; font-weight: 600; line-height: 1.45; }
+.ui-notice .ui-icon { margin-top: 1px; }
+.ui-bigmark { width: 72px; height: 72px; border-radius: 50%; display: grid; place-items: center; background: var(--ui-notice-soft); color: var(--ui-notice); border: 1px solid rgba(233, 196, 106, 0.35); }
+
+/* ---------- Text inputs ---------- */
+.ui-field-label { display: block; font-size: 14px; font-weight: 700; margin-bottom: 10px; }
+.ui-input { width: 100%; height: 54px; border-radius: var(--ui-r-sm); background: var(--ui-surface); border: 1px solid var(--ui-edge-strong); padding: 0 16px; font-size: 16px; font-weight: 600; outline: none; transition: border-color 0.15s, box-shadow 0.15s; }
+.ui-input::placeholder { color: var(--ui-faint); font-weight: 500; }
+.ui-input:focus { border-color: var(--ui-accent); box-shadow: 0 0 0 4px var(--ui-accent-soft); outline: none; }
+.ui-input.is-big { height: 56px; font-size: 24px; font-weight: 800; letter-spacing: -0.02em; padding: 0 14px; }
+.ui-input.is-area { display: block; height: auto; min-height: 88px; padding: 14px 16px; font-size: 15px; font-weight: 500; line-height: 1.6; resize: none; overflow: hidden; }
+.ui-hint { margin-top: 10px; }
+
+/* ---------- Fields, rows, groups ---------- */
+.ui-field { padding: 18px 0; border-top: 1px solid var(--ui-line); }
+.ui-field.is-first { border-top: 0; padding-top: 0; }
+.ui-field-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 32px; }
+.ui-field-head .ui-label { flex: 1; }
+.ui-field-value { margin-top: 4px; }
+.ui-rows > .ui-row { padding: 16px 0; border-top: 1px solid var(--ui-line); }
+.ui-rows > .ui-row:last-child { border-bottom: 1px solid var(--ui-line); }
+.ui-row-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.ui-row-title { font-weight: 800; font-size: 16px; letter-spacing: -0.015em; line-height: 1.25; }
+.ui-row-meta { font-size: 12px; color: var(--ui-muted); margin-top: 4px; line-height: 1.5; }
+.ui-group { background: var(--ui-surface); border: 1px solid var(--ui-edge); border-radius: var(--ui-r-lg); overflow: hidden; }
+.ui-group-row { display: flex; align-items: center; gap: 14px; width: 100%; padding: 15px 16px; text-align: left; }
+.ui-group-row + .ui-group-row { border-top: 1px solid var(--ui-line); }
+.ui-group-row .ui-tile { width: 36px; height: 36px; border-radius: 10px; background: var(--ui-surface-2); display: grid; place-items: center; color: var(--ui-muted); flex-shrink: 0; }
+.ui-grow { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.ui-group-row .ui-name { font-size: 15px; font-weight: 700; }
+.ui-chevron { color: var(--ui-faint); }
+.ui-section-head { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; }
+.ui-section-head .ui-section { flex: 1; }
+.ui-count { font-size: 13px; font-weight: 700; color: var(--ui-faint); }
+
+/* ---------- Photos ---------- */
+.ui-thumb { width: 56px; height: 56px; border-radius: var(--ui-r-sm); background: var(--ui-surface-2); object-fit: cover; flex-shrink: 0; display: grid; place-items: center; color: var(--ui-muted); }
+
+/* ---------- Report status (three dots) ---------- */
+.ui-stepper { display: flex; align-items: center; padding: 0 2px; }
+.ui-dot { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; background: var(--ui-fg); color: var(--ui-ink); flex-shrink: 0; }
+.ui-dot.is-now { box-shadow: 0 0 0 4px rgba(244, 244, 242, 0.16); }
+.ui-dot.is-todo { background: transparent; border: 1px solid var(--ui-track); color: var(--ui-faint); }
+.ui-dot.is-ok { background: var(--ui-success); color: var(--ui-ink); box-shadow: 0 0 0 4px var(--ui-success-soft); }
+.ui-ln { flex: 1; height: 1.5px; background: var(--ui-fg); margin: 0 8px; border-radius: 1px; }
+.ui-ln.is-todo { background: repeating-linear-gradient(90deg, var(--ui-track) 0 6px, transparent 6px 10px); }
+.ui-status-line { margin-top: 12px; font-size: 13px; font-weight: 500; color: var(--ui-muted); }
+.ui-status-line.is-ok { color: var(--ui-success); }
+
+/* ---------- Status timeline (a report's own page) ---------- */
+.ui-timeline { list-style: none; margin: 0; padding: 0; }
+.ui-timeline li { display: flex; gap: 14px; position: relative; padding-bottom: 20px; }
+.ui-timeline li:last-child { padding-bottom: 0; }
+.ui-timeline li::before { content: ""; position: absolute; left: 13.5px; top: 34px; bottom: 4px; width: 1.5px; background: var(--ui-fg); }
+.ui-timeline li.is-to-todo::before { background: repeating-linear-gradient(180deg, var(--ui-track) 0 5px, transparent 5px 9px); }
+.ui-timeline li:last-child::before { display: none; }
+.ui-timeline-title { display: block; font-size: 15px; font-weight: 700; line-height: 28px; }
+.ui-timeline li.is-todo .ui-timeline-title { color: var(--ui-faint); }
+.ui-timeline .ui-small { display: block; }
+
+/* ---------- Report card and report row ---------- */
+.ui-card { display: block; width: 100%; text-align: left; background: var(--ui-surface); border: 1px solid var(--ui-edge); border-radius: var(--ui-r-lg); padding: 16px; }
+.ui-card-top { display: flex; justify-content: space-between; gap: 10px; align-items: flex-start; }
+.ui-card-top > span:first-child { display: flex; flex-direction: column; }
+.ui-card-photo { display: block; width: 100%; margin: 12px 0 16px; height: 118px; border-radius: 14px; object-fit: cover; background: var(--ui-surface-2); }
+.ui-carousel { display: flex; gap: 12px; overflow-x: auto; padding: 0 var(--ui-gutter); scroll-snap-type: x mandatory; scroll-padding: 0 var(--ui-gutter); scrollbar-width: none; }
+.ui-carousel::-webkit-scrollbar { display: none; }
+.ui-carousel > .ui-card { flex: 0 0 264px; scroll-snap-align: start; }
+.ui-report-row { display: flex; align-items: center; gap: 14px; width: 100%; padding: 14px 16px; text-align: left; }
+.ui-report-row + .ui-report-row { border-top: 1px solid var(--ui-line); }
+.ui-report-row .ui-place { font-size: 12.5px; color: var(--ui-muted); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ui-rstatus { display: flex; align-items: center; gap: 6px; margin-top: 7px; font-size: 12.5px; font-weight: 600; color: var(--ui-fg); }
+.ui-rstatus .ui-icon { color: var(--ui-muted); }
+.ui-rstatus.is-ok, .ui-rstatus.is-ok .ui-icon { color: var(--ui-success); }
+
+/* ---------- Working's step list ---------- */
+.ui-steps { list-style: none; margin: 0; padding: 0; }
+.ui-step { display: flex; gap: 14px; position: relative; padding-bottom: 24px; }
+.ui-step:last-child { padding-bottom: 0; }
+.ui-step::before { content: ""; position: absolute; left: 13.5px; top: 34px; bottom: 6px; width: 1px; background: var(--ui-track); }
+.ui-step:last-child::before { display: none; }
+.ui-step.is-done::before { background: var(--ui-fg); }
+.ui-mark { width: 28px; height: 28px; border-radius: 50%; flex-shrink: 0; display: grid; place-items: center; border: 1px solid var(--ui-track); color: var(--ui-faint); }
+.ui-mark .ui-wait { width: 6px; height: 6px; border-radius: 50%; background: var(--ui-edge-strong); }
+.ui-mark .ui-spin { width: 16px; height: 16px; border-radius: 50%; border: 2px solid var(--ui-accent-soft); border-top-color: var(--ui-accent); animation: ui-spin 0.8s linear infinite; }
+.ui-step.is-current .ui-mark { border-color: var(--ui-accent); box-shadow: 0 0 14px var(--ui-accent-glow); }
+.ui-step.is-done .ui-mark { background: var(--ui-fg); border-color: var(--ui-fg); color: var(--ui-ink); }
+.ui-step.is-failed .ui-mark { background: var(--ui-notice-soft); border-color: var(--ui-notice); color: var(--ui-notice); }
+.ui-step-title { display: block; font-size: 15px; font-weight: 700; line-height: 28px; }
+.ui-step.is-waiting .ui-step-title { color: var(--ui-faint); }
+.ui-step-detail { display: block; font-size: 13px; line-height: 1.5; color: var(--ui-muted); }
+.ui-step.is-done .ui-step-detail { color: var(--ui-fg); font-weight: 600; }
+.ui-step.is-failed .ui-step-detail { color: var(--ui-notice); }
+@keyframes ui-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .ui-mark .ui-spin { animation-duration: 2.4s; } }
+
+/* ---------- Numbered steps and quote ---------- */
+.ui-nsteps { list-style: none; margin: 0; padding: 0; counter-reset: ui-n; display: flex; flex-direction: column; gap: 14px; }
+.ui-nsteps li { counter-increment: ui-n; display: flex; gap: 12px; font-size: 14px; line-height: 1.55; }
+.ui-nsteps li::before { content: counter(ui-n); width: 26px; height: 26px; margin-top: -1px; border-radius: 50%; border: 1px solid var(--ui-edge-strong); display: grid; place-items: center; font-size: 12px; font-weight: 800; color: var(--ui-muted); flex-shrink: 0; }
+.ui-quote { margin: 0; padding: 2px 0 2px 14px; border-left: 2px solid var(--ui-edge-strong); font-size: 14.5px; line-height: 1.6; }
+
+/* ---------- Tab bar and photo button ---------- */
+.ui-dock { position: sticky; bottom: 0; display: flex; align-items: center; gap: 10px; padding: 4px 16px calc(22px + env(safe-area-inset-bottom)); background: var(--ui-bg); }
+.ui-tabbar { flex: 1; display: flex; padding: 6px; border-radius: 30px; background: var(--ui-surface); border: 1px solid var(--ui-edge); }
+.ui-tab { flex: 1; height: 50px; border-radius: 24px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; font-size: 10.5px; font-weight: 600; color: var(--ui-muted); }
+.ui-tab.active, .ui-tab[aria-current="page"] { background: var(--ui-accent-soft); color: var(--ui-accent); font-weight: 800; box-shadow: inset 0 0 0 var(--ui-hair) rgba(76, 154, 255, 0.35); }
+.ui-photo { position: relative; flex-shrink: 0; }
+.ui-fab { position: relative; z-index: 31; width: 64px; height: 64px; border-radius: 50%; display: grid; place-items: center; background: var(--ui-accent-fill); color: var(--ui-accent); border: var(--ui-hair) solid var(--ui-accent); box-shadow: 0 0 22px var(--ui-accent-glow), 0 10px 28px rgba(0, 0, 0, 0.5); transition: transform 0.25s ease; }
+.ui-photo.is-open .ui-fab { transform: rotate(90deg); }
+.ui-scrim { position: fixed; inset: 0; z-index: 30; background: rgba(10, 11, 13, 0.72); backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px); }
+.ui-photo-menu { position: absolute; right: 0; bottom: 76px; z-index: 31; display: flex; flex-direction: column; align-items: flex-end; gap: 12px; }
+.ui-photo-menu button { height: 50px; padding: 0 20px 0 16px; border-radius: var(--ui-r-pill); display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 15px; white-space: nowrap; animation: ui-rise 0.2s ease both; }
+.ui-photo-menu .is-take { background: var(--ui-accent-fill); color: var(--ui-accent); border: var(--ui-hair) solid var(--ui-accent); }
+.ui-photo-menu .is-choose { background: var(--ui-surface-2); color: var(--ui-fg); border: var(--ui-hair) solid var(--ui-edge-strong); animation-delay: 0.05s; }
+@keyframes ui-rise { from { opacity: 0; transform: translateY(10px); } }
+
+/* ---------- Sheet and toast ---------- */
+.ui-sheet-layer { position: fixed; inset: 0; z-index: 40; display: flex; flex-direction: column; justify-content: flex-end; }
+.ui-backdrop { position: absolute; inset: 0; background: rgba(5, 6, 8, 0.62); }
+.ui-sheet { position: relative; max-width: 480px; width: 100%; margin: 0 auto; background: var(--ui-bg); color: var(--ui-fg); font-family: var(--ui-font); border-radius: var(--ui-r-sheet) var(--ui-r-sheet) 0 0; border-top: 1px solid var(--ui-edge); padding: 12px 0 0; animation: ui-up 0.3s cubic-bezier(0.2, 0.8, 0.2, 1); }
+.ui-sheet .ui-grab { width: 40px; height: 4px; border-radius: 2px; background: #34353a; margin: 0 auto 18px; }
+.ui-sheet-body { padding: 0 var(--ui-gutter); }
+.ui-sheet-body .ui-small { margin-top: 8px; }
+.ui-sheet .ui-actions { position: static; border-top: 0; padding-top: 20px; }
+@keyframes ui-up { from { transform: translateY(100%); } }
+.ui-toast { position: fixed; left: 50%; bottom: 140px; z-index: 50; transform: translateX(-50%); display: flex; align-items: center; gap: 8px; height: 40px; padding: 0 16px; border-radius: var(--ui-r-pill); background: var(--ui-surface-2); border: 1px solid var(--ui-edge-strong); color: var(--ui-fg); font-family: var(--ui-font); font-size: 13px; font-weight: 700; white-space: nowrap; animation: ui-rise 0.2s ease both; }
+.ui-toast .ui-icon { color: var(--ui-success); }
+
+/* ---------- Brand row ---------- */
+.ui-brand { display: flex; align-items: center; justify-content: space-between; font-weight: 800; font-size: 18px; letter-spacing: -0.01em; }
+.ui-logo { display: flex; align-items: center; gap: 8px; }
+.ui-logo .ui-icon { color: var(--ui-accent); }
+.ui-avatar { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; border: var(--ui-hair) solid var(--ui-edge-strong); }
+
+/* On a wide screen, keep the content in a phone-width column. */
+.ui-body, .ui-actions, .ui-dock { width: 100%; max-width: 480px; margin-inline: auto; }
+
+/* ---------- The /parts page (for the team, not part of the app) ---------- */
+.ui-part { display: flex; flex-direction: column; gap: 14px; padding-top: 24px; border-top: 1px solid var(--ui-line); }
+.ui-part-rule { margin: -6px 0 4px; }
+.ui-part-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.ui-photo-demo { position: relative; height: 120px; border-radius: var(--ui-r-md); overflow: hidden; }
+.ui-photo-demo img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.ui-photo-demo .ui-float { position: absolute; top: 14px; left: 14px; }
+.ui-swatches { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.ui-swatch { border-radius: 14px; border: 1px solid var(--ui-edge); overflow: hidden; font-size: 11px; line-height: 1.45; color: var(--ui-muted); }
+.ui-swatch-color { height: 44px; }
+.ui-swatch-name { display: block; padding: 8px 10px 0; font-size: 12px; font-weight: 700; color: var(--ui-fg); }
+.ui-swatch-role { display: block; padding: 0 10px 10px; }
+.ui-swatch-color.is-accent { background: var(--ui-accent); }
+.ui-swatch-color.is-notice { background: var(--ui-notice); }
+.ui-swatch-color.is-success { background: var(--ui-success); }
+.ui-swatch-color.is-sample { background: var(--ui-sample-bg); }
+.ui-swatch-color.is-bg { background: var(--ui-bg); }
+.ui-swatch-color.is-surface { background: var(--ui-surface); }
+.ui-swatch-color.is-edge { background: var(--ui-edge); }
+.ui-swatch-color.is-edge-strong { background: var(--ui-edge-strong); }
+.ui-icon-grid { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px 6px; }
+.ui-icon-cell { display: flex; flex-direction: column; align-items: center; gap: 6px; font-size: 10px; color: var(--ui-faint); }
+.ui-icon-cell .ui-icon { color: var(--ui-fg); }
+.ui-part .ui-carousel { margin-inline: calc(-1 * var(--ui-gutter)); }

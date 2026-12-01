@@ -1,0 +1,47 @@
+import type { ReactNode } from "react";
+import { Icon, type IconName } from "./Icon.tsx";
+
+/**
+ * A small label beside a field name.
+ * sample: content that isn't FixFinder's real answer.
+ * yours: the user changed it (Your edit, Your pick). Told apart by an outline, not a new color.
+ * ok: a step worked, or a problem was fixed.
+ */
+export function Chip({ tone, icon, children }: { tone: "sample" | "yours" | "ok"; icon?: IconName; children: ReactNode }) {
+  return (
+    <span className={`ui-chip is-${tone}`}>
+      {icon && <Icon name={icon} size={11} strokeWidth={2.2} />}
+      {children}
+    </span>
+  );
+}
+
+/** Something went wrong or needs the user. Says what happened and what to do next (Nielsen 9). Amber, never red. */
+export function Notice({ children, alert = true }: { children: ReactNode; alert?: boolean }) {
+  return (
+    <div className="ui-notice" role={alert ? "alert" : undefined}>
+      <Icon name="alert" size={18} />
+      <span>{children}</span>
+    </div>
+  );
+}
+
+/** Top of a screen that stops the flow (Location needed). A screen where things went well doesn't get one. */
+export function BigMark({ icon }: { icon: IconName }) {
+  return (
+    <span className="ui-bigmark">
+      <Icon name={icon} size={30} />
+    </span>
+  );
+}
+
+/** A short confirmation of something that happened out of sight (copied, opening your mail app). Never holds
+ * anything the user must read: it goes away by itself. Render it only while it should show. */
+export function Toast({ children }: { children: ReactNode }) {
+  return (
+    <div className="ui-toast" role="status">
+      <Icon name="check" size={16} />
+      {children}
+    </div>
+  );
+}

@@ -1,0 +1,63 @@
+# FixFinder design system
+
+How every FixFinder screen looks, so the app reads as one app however many people (and agents) build it. Dark only for now; a light theme can come later from the same tokens.
+
+- **The parts:** React components in [src/ui/](src/ui/index.ts). Import from `src/ui` and build screens from them.
+- **The parts, live:** run the app (`bun run dev`) and open `/parts`. Every part is there with its rule.
+- **How screens look and flow:** [design/system/prototype.html](design/system/prototype.html), a clickable prototype of every screen. Open it in a browser. Match it; build it from `src/ui`.
+- **The values:** tokens in [src/ui/ui.css](src/ui/ui.css) (`--ui-accent`, `--ui-line`, and so on). Don't write a color, size, or font anywhere else.
+
+The older screens still use the classes in `src/styles.css`. They move over to `src/ui` in their own issue. New UI uses `src/ui` even when the screen next to it hasn't moved yet.
+
+## Rules
+
+1. **Each color has one job.** Blue (`--ui-accent`): things you can tap, plus the one highlighted word in Home's headline. Amber (`--ui-notice`): something needs the user; never red, nothing here is dangerous. Green (`--ui-success`): a step worked or a problem was fixed. Grey chip: sample content. Everything else is greys.
+2. **One primary button per screen**, at the bottom: the step forward. The quieter choice is a text button under it. No solid blocks of color and no glow.
+3. **A card is something that opens.** It gets an edge and a chevron. Anything that doesn't open sits on the page, in rows split by thin lines.
+4. **Lines are thin.** Dividers and card edges are 1 px in faint greys; button edges are a hairline (`--ui-hair`) in the stronger grey, so buttons still read as buttons.
+5. **One Display heading per screen, at the top.** A screen in the report flow uses Title instead. Muted grey text is for details, never for what the user came to read. Keep a screen to a few text styles.
+6. **Say who wrote it.** AI output is labeled: "Drafted by FixFinder" beside text FixFinder wrote, a Sample chip on stand-in answers, a Your edit or Your pick chip once the user changes something.
+7. **Short words over explanations.** A line under the title can carry a screen's one rule ("Nothing is sent until you submit it."). Don't repeat the same fact in a note, a label, and a button.
+8. **Thumb first.** Primary actions sit at the bottom; the photo button sits beside the tab bar; tap targets are at least 40 px tall.
+
+## Which part to use
+
+| You need | Use |
+|---|---|
+| A screen | `Screen` (with `actions` for the bottom buttons, `footer` for `Dock`) |
+| Home's top row | `BrandRow` |
+| Back or Cancel, top left | `TopBar` with `BackButton` |
+| A heading | `Display` (one per screen), `Title`, `SectionTitle`, `SectionHead` (with a count) |
+| The step forward | `Button` (primary) |
+| The quieter choice under it | `Button variant="text"` |
+| An action next to what it acts on | `Button variant="outline"`, two side by side in `ButtonPair` |
+| Edit, Change, Copy beside a field | `ActionButton` |
+| A link to another site | `ExternalLink` |
+| A button on a photo | `PhotoOverlayButton` |
+| The tab bar and photo button | `Dock` (it contains `PhotoButton`) |
+| One fact with its name | `Field` with `Value` |
+| A list that doesn't open | `Rows` and `Row` |
+| A list where each row opens | `Group` and `GroupRow` |
+| A report on its own | `ReportCard` (in a `Carousel` on Home) |
+| A report in a list | `ReportRow` in a `Group` |
+| Where a report stands | `ReportStatus` (card), `StatusTimeline` (a report's own page) |
+| What FixFinder is doing | `StepList` |
+| Steps the user takes elsewhere | `NumberedSteps` |
+| Text the user sent, shown back | `Quote` |
+| A label beside a field name | `Chip` (`sample`, `yours`, `ok`) |
+| Something went wrong | `Notice`; `BigMark` at the top of a screen that stops the flow |
+| A question FixFinder can't answer | `Sheet` |
+| A quick confirmation | `Toast` |
+| Text entry | `TextInput` (one line), `TextArea` (grows with its text) |
+| A photo or its placeholder | `Thumb` |
+| An icon | `Icon name="..."` |
+
+## Adding a part
+
+If what you need isn't here, add it in the same PR as the screen that needs it:
+
+1. The component in `src/ui/`, exported from `src/ui/index.ts`, styled in `src/ui/ui.css` with the existing tokens. No new colors; if a color seems missing, ask the team first.
+2. A `Part` on the parts page (`src/ui/PartsPage.tsx`) with a one-line rule.
+3. A row in the table above, and a rule above if it needs one.
+
+Change an existing part the same way: in `src/ui`, so every screen that uses it changes together.

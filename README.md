@@ -44,6 +44,8 @@ We build FixFinder partly with AI coding agents, tools like Claude Code, Cursor,
 
 **[GLOSSARY.md](GLOSSARY.md) gives everyone one word for each thing in FixFinder.** It defines the app's own terms (problem, report, responsible party, case) and lists the words to avoid, so teammates and agents mean the same thing in conversation, issues, code, and on screen. It also names the screens and UI elements, so "x on the y screen" has an answer. A term gets added when the team settles on a word.
 
+**[DESIGN-SYSTEM.md](DESIGN-SYSTEM.md) keeps every screen looking like the same app.** It points at the components in `src/ui/`, lists which one to use for what, and holds a few rules (one job per color, one primary button per screen, cards only for things that open). Run the app and open `/parts` to see every component; [design/system/prototype.html](design/system/prototype.html) shows how the screens look and flow. A screen that needs a part the library doesn't have adds it there.
+
 **[AGENTS.md](AGENTS.md) holds the standing rules for agents.** Agents read it at the start of every session. It points them at the three files above and at this README's build section, and sets how they write design findings. A rule we want every agent to follow goes here.
 
 **[REVIEWING.md](REVIEWING.md) is the checklist a reviewing agent follows.** It is not session context like the four files above: agents read it only when they review a PR, so it costs nothing the rest of the time.

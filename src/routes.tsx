@@ -29,4 +29,12 @@ export const routes: RouteObject[] = [
       { path: "/result", element: <Result /> },
     ],
   },
+  // The parts page shows every part of the design system (src/ui). It sits outside ReportFlow, so opening it never
+  // touches a report in progress. It loads on its own, so the app's main bundle doesn't carry it.
+  {
+    path: "/parts",
+    lazy: async () => ({ Component: (await import("./ui/PartsPage.tsx")).PartsPage }),
+    // Shown for the moment the page's code loads when /parts is opened directly.
+    HydrateFallback: () => null,
+  },
 ];
