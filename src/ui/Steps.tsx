@@ -1,0 +1,43 @@
+import type { ReactNode } from "react";
+import { Icon } from "./Icon.tsx";
+
+export type StepStatusName = "waiting" | "current" | "done" | "failed";
+
+/**
+ * What FixFinder is doing, one row per step (Working). A blue spinner on the current step; once a step is done its
+ * detail becomes what it found.
+ */
+export function StepList({ steps, label = "Steps" }: { steps: { title: ReactNode; detail: ReactNode; status: StepStatusName }[]; label?: string }) {
+  return (
+    <ol className="ui-steps" aria-label={label}>
+      {steps.map((step, i) => (
+        <li key={i} className={`ui-step is-${step.status}`}>
+          <span className="ui-mark">
+            {step.status === "done" && <Icon name="check" size={14} strokeWidth={2.2} />}
+            {step.status === "failed" && <Icon name="alert" size={14} strokeWidth={2.2} />}
+            {step.status === "current" && <span className="ui-spin" />}
+            {step.status === "waiting" && <span className="ui-wait" />}
+          </span>
+          <span>
+            <span className="ui-step-title">{step.title}</span>
+            <span className="ui-step-detail">{step.detail}</span>
+          </span>
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+/** What to do somewhere FixFinder can't reach: another site's form, the phone's settings. One action per step. */
+export function NumberedSteps({ steps, label }: { steps: ReactNode[]; label?: string }) {
+  return (
+    <ol className="ui-nsteps" aria-label={label}>
+      {steps.map((step, i) => <li key={i}>{step}</li>)}
+    </ol>
+  );
+}
+
+/** Text the user wrote or sent, shown back to them. A grey bar on the left and no box, since it doesn't open. */
+export function Quote({ children, id }: { children: ReactNode; id?: string }) {
+  return <p className="ui-quote" id={id}>{children}</p>;
+}

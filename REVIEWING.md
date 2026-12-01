@@ -15,10 +15,11 @@ Treat the PR description's claims (what was tested, what works) as claims to che
 1. Look for where the PR fails its criteria or fights a Core invariant. A pass means you looked for failure and found none.
 2. Run the tests, or say there are none.
 3. If the PR changes what a user sees and a preview exists, open it at a phone viewport (390 by 844), walk the flow the PR touches, and check the result after each step. Write design findings as `[heuristic][severity] problem + fix`, using the terms in [DESIGN-VOCABULARY.md](DESIGN-VOCABULARY.md).
-4. Check for secrets: no API keys, tokens, or `.env` contents in the diff. This repo is public.
-5. Check that the AI step uses the stand-in by default. Never turn on real AI calls yourself.
-6. If the PR touches the AI step, sign-in, or stored user data, read every changed line for bugs and security problems, not only the flow.
-7. Change nothing: no edits, commits, or pushes.
+4. If the PR adds or changes UI, check it against [DESIGN-SYSTEM.md](DESIGN-SYSTEM.md): built from `src/ui`, no new colors or sizes outside its tokens, and any new part added to `src/ui`, the `/parts` page, and the table in DESIGN-SYSTEM.md.
+5. Check for secrets: no API keys, tokens, or `.env` contents in the diff. This repo is public.
+6. Check that the AI step uses the stand-in by default. Never turn on real AI calls yourself.
+7. If the PR touches the AI step, sign-in, or stored user data, read every changed line for bugs and security problems, not only the flow.
+8. Change nothing: no edits, commits, or pushes.
 
 ## What to report
 

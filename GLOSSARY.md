@@ -89,6 +89,10 @@ A screen whose real content is not built yet. It shows sample content that gives
 **Placeholder section**:
 A section of a real screen that shows sample content, marked with a Sample chip under a Placeholder note. Home's placeholder sections (Your latest report, Problems near you, Is this still there?) come from the mockup, and the team will likely put something different there.
 
+**Parts page**:
+The page at `/parts` that shows every part of the design system in `src/ui/`, each with its rule. It is for the team and its agents, not for users. See [DESIGN-SYSTEM.md](DESIGN-SYSTEM.md).
+_Avoid_: storybook, style guide, component gallery
+
 **Working**:
 The screen FixFinder shows after the photo is taken, listing each step it takes (reading the photo, pinning down the location, finding who is responsible) and whether each one worked. When reading the photo doesn't work, Working stops there with a notice and next steps: Retake photo or Try again, and Describe it yourself.
 

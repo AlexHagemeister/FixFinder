@@ -1,0 +1,240 @@
+/* Styles for design/system/prototype.html only. The app's real tokens and parts are in src/ui/ui.css. */
+
+/* ---------- Tokens ---------- */
+:root{
+  /* Surfaces and text */
+  --bg:#0F1012; --surface:#17181B; --surface-2:#222327;
+  --fg:#F4F4F2; --muted:#A1A3AA; --faint:#6E7077;
+  --line:#1E1F23;        /* dividers between rows: just enough to see */
+  --edge:#27282C;        /* card edges: decoration, so they can be faint */
+  --track:#34363C;       /* status marks not reached yet: dashed lines, empty dots */
+  --edge-strong:#70747E; /* button edges: they say "tap here", so 4:1 on --bg */
+  --ink:#111214;
+
+  /* Color roles: each color has one job. */
+  --accent:#4C9AFF;                      /* things you can tap, and the one word in Home's headline */
+  --accent-soft:rgba(76,154,255,.12);
+  --accent-fill:#16212E;                 /* --accent-soft on --bg, solid, for things that float */
+  --accent-glow:rgba(76,154,255,.2);
+  --notice:#E9C46A; --notice-soft:rgba(233,196,106,.12);    /* something needs your attention */
+  --success:#6CCB8E; --success-soft:rgba(108,203,142,.12);  /* a step worked, a problem was fixed */
+  --sample:#A1A3AA; --sample-bg:#26272B;                    /* sample content */
+
+  /* Shape and space */
+  --hair:.5px;           /* button edges: one screen pixel on a phone */
+  --r-sm:12px; --r-md:16px; --r-lg:22px; --r-sheet:28px; --r-pill:999px;
+  --gutter:22px;
+  --font:"Plus Jakarta Sans",system-ui,sans-serif;
+}
+
+*{box-sizing:border-box}
+button{font:inherit;color:inherit;cursor:pointer;background:none;border:0;padding:0;text-align:inherit}
+input,textarea{font:inherit;color:inherit}
+a{color:inherit;text-decoration:none}
+:focus{outline:none}
+:focus-visible{outline:1.5px solid rgba(76,154,255,.7);outline-offset:2px}
+svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0}
+svg.i.sm{width:15px;height:15px}
+svg.i.lg{width:24px;height:24px}
+
+/* ---------- Type ---------- */
+.display{margin:0;font-size:38px;line-height:1.04;font-weight:800;letter-spacing:-.03em}
+.title{margin:0;font-size:28px;line-height:1.12;font-weight:800;letter-spacing:-.025em}
+.section{margin:0;font-size:17px;font-weight:800;letter-spacing:-.01em}
+.value{font-size:17px;font-weight:700;letter-spacing:-.01em;line-height:1.35}
+.body-text{margin:0;font-size:15px;line-height:1.6;color:var(--muted)}
+.small{font-size:13px;line-height:1.55;color:var(--muted)}
+.label{display:flex;align-items:center;gap:6px;font-size:12px;font-weight:600;color:var(--muted)}
+.hl{color:var(--accent)}
+
+/* ---------- Buttons ---------- */
+/* Primary: one per screen, the step forward. Blue outline on a faint blue fill, no solid block. */
+.btn{width:100%;height:54px;border-radius:var(--r-pill);display:flex;align-items:center;justify-content:center;gap:10px;font-weight:800;font-size:17px;background:var(--accent-fill);color:var(--accent);border:var(--hair) solid var(--accent);transition:background .15s,box-shadow .15s,color .15s,border-color .15s}
+.btn:active{background:rgba(76,154,255,.22)}
+.btn:disabled{background:transparent;color:var(--faint);border-color:var(--track);box-shadow:none;cursor:not-allowed}
+/* Text button: the quieter choice under a primary one. */
+.btn-text{width:100%;height:46px;display:flex;align-items:center;justify-content:center;gap:6px;font-weight:700;font-size:15px;color:var(--accent)}
+/* Outline button: actions inside the page (Follow, Still there). Grey edge at 4:1, no fill. */
+.obtn{height:40px;padding:0 16px;border-radius:var(--r-pill);border:var(--hair) solid var(--edge-strong);color:var(--fg);font-weight:700;font-size:13px;display:inline-flex;align-items:center;justify-content:center;gap:6px;flex-shrink:0;transition:background .15s,border-color .15s,color .15s}
+.obtn.wide{flex:1;height:46px}
+.obtn.on{border-color:var(--accent);color:var(--accent);background:var(--accent-soft)}
+.obtn.blue{border-color:var(--accent);color:var(--accent);background:var(--accent-fill)}
+/* Back and Cancel at the top of a screen. */
+.back{display:inline-flex;align-items:center;gap:6px;height:40px;font-weight:700;font-size:15px;color:var(--accent)}
+/* Floating button over a photo. */
+.float{display:inline-flex;gap:6px;align-items:center;height:40px;padding:0 15px 0 11px;border-radius:var(--r-pill);background:rgba(15,16,18,.62);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);color:#fff;font-weight:700;font-size:14px;border:var(--hair) solid rgba(255,255,255,.55)}
+/* Inline action beside a field name (Edit, Change) and links. */
+.action,.link{display:inline-flex;align-items:center;gap:5px;color:var(--accent);font-weight:700;font-size:13.5px}
+.action{height:32px}
+
+/* ---------- Chips ---------- */
+.chip{display:inline-flex;align-items:center;gap:4px;height:22px;padding:0 8px;border-radius:var(--r-pill);font-size:11px;font-weight:700;white-space:nowrap;letter-spacing:0;flex-shrink:0}
+.chip svg.i{width:11px;height:11px;stroke-width:2.2}
+.chip.sample{background:var(--sample-bg);color:var(--sample)}
+/* Yours: the user's own wording or pin. Told apart by shape (an outline), not by another color. */
+.chip.yours{border:1px solid var(--edge-strong);color:var(--fg)}
+.chip.ok{background:var(--success-soft);color:var(--success)}
+
+/* ---------- Notice ---------- */
+.notice{display:flex;gap:10px;align-items:flex-start;padding:12px 14px;border-radius:var(--r-sm);background:var(--notice-soft);color:var(--notice);font-size:13.5px;font-weight:600;line-height:1.45}
+.notice svg.i{width:18px;height:18px;margin-top:1px}
+.notice[hidden]{display:none}
+
+/* ---------- Text input ---------- */
+.field-label{display:block;font-size:14px;font-weight:700;margin-bottom:10px}
+.input{width:100%;height:54px;border-radius:var(--r-sm);background:var(--surface);border:1px solid var(--edge-strong);padding:0 16px;font-size:16px;font-weight:600;outline:none;transition:border-color .15s,box-shadow .15s}
+.input::placeholder{color:var(--faint);font-weight:500}
+.input:focus{border-color:var(--accent);box-shadow:0 0 0 4px var(--accent-soft)}
+.input.big{height:56px;font-size:24px;font-weight:800;letter-spacing:-.02em;padding:0 14px}
+.hint{margin-top:10px}
+
+/* ---------- Report status stepper ---------- */
+.stepper{display:flex;align-items:center;margin-top:16px;padding:0 2px}
+.dot{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:var(--fg);color:var(--ink);flex-shrink:0}
+.dot svg.i{width:13px;height:13px;stroke-width:2}
+.dot.now{box-shadow:0 0 0 4px rgba(244,244,242,.16)}
+.dot.todo{background:transparent;border:1px solid var(--track);color:var(--faint)}
+.dot.ok{background:var(--success);color:var(--ink);box-shadow:0 0 0 4px var(--success-soft)}
+.ln{flex:1;height:1.5px;background:var(--fg);margin:0 8px;border-radius:1px}
+.ln.todo{background:repeating-linear-gradient(90deg,var(--track) 0 6px,transparent 6px 10px)}
+.status-line{margin-top:12px;font-size:13px;font-weight:500;color:var(--muted)}
+.status-line.ok{color:var(--success)}
+
+/* ---------- Working's step list ---------- */
+.steps{list-style:none;margin:0;padding:0}
+.step{display:flex;gap:14px;position:relative;padding-bottom:24px}
+.step:last-child{padding-bottom:0}
+.step::before{content:"";position:absolute;left:13.5px;top:34px;bottom:6px;width:1px;background:var(--track)}
+.step:last-child::before{display:none}
+.step.done::before{background:var(--fg)}
+.mark{width:28px;height:28px;border-radius:50%;flex-shrink:0;display:grid;place-items:center;border:1px solid var(--track);color:var(--faint)}
+.mark svg.i{width:14px;height:14px;stroke-width:2.2}
+.mark .wait{width:6px;height:6px;border-radius:50%;background:var(--edge-strong)}
+.mark .spin{width:16px;height:16px;border-radius:50%;border:2px solid var(--accent-soft);border-top-color:var(--accent);animation:spin .8s linear infinite}
+.step.current .mark{border-color:var(--accent);box-shadow:0 0 14px var(--accent-glow)}
+.step.done .mark{background:var(--fg);border-color:var(--fg);color:var(--ink)}
+.step.failed .mark{background:var(--notice-soft);border-color:var(--notice);color:var(--notice)}
+.step-title{display:block;font-size:15px;font-weight:700;line-height:28px}
+.step.waiting .step-title{color:var(--faint)}
+.step-detail{display:block;font-size:13px;line-height:1.5;color:var(--muted)}
+.step.done .step-detail{color:var(--fg);font-weight:600}
+.step.failed .step-detail{color:var(--notice)}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* ---------- Fields (Result) ---------- */
+.field{padding:18px 0;border-top:1px solid var(--line)}
+.field-head{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:32px}
+.field-head .label{flex:1}
+.field .value{margin-top:4px}
+.credit{display:flex;align-items:center;gap:4px;font-size:11.5px;color:var(--faint);margin-top:8px}
+.srclink{margin-top:8px}
+
+/* ---------- Map ---------- */
+.map{display:block;width:100%;margin-top:12px;height:130px;border-radius:14px;overflow:hidden;border:1px solid var(--edge);padding:0}
+.map svg{display:block;width:100%;height:100%}
+
+/* ---------- Cards and rows ---------- */
+/* A card is something that opens: it gets an edge and a chevron. Everything else sits on the page. */
+.rcard{display:block;background:var(--surface);border:1px solid var(--edge);border-radius:var(--r-lg);padding:16px;color:inherit;width:100%}
+.rtop{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
+.rtop .go{color:var(--muted);margin-top:2px}
+.t{font-weight:800;font-size:17px;letter-spacing:-.015em;line-height:1.25}
+.t.sm{font-size:16px}
+.s{font-size:12px;color:var(--muted);margin-top:4px;line-height:1.5}
+.rimg{margin-top:12px;height:118px;border-radius:14px;background:#2A2B2F center/cover no-repeat}
+.thumb{width:64px;height:64px;border-radius:var(--r-sm);background:#2A2B2F center/cover no-repeat;flex-shrink:0;display:grid;place-items:center;color:var(--muted)}
+.rows .row{padding:16px 0;border-top:1px solid var(--line)}
+.rows .row:last-child{border-bottom:1px solid var(--line)}
+.rowtop{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.pair{display:flex;gap:10px;margin-top:14px}
+.sec-h{display:flex;align-items:center;gap:8px;margin-bottom:14px}
+.sec-h .section{flex:1}
+
+/* Grouped list (Settings): one card, rows inside. */
+.group{background:var(--surface);border:1px solid var(--edge);border-radius:var(--r-lg);overflow:hidden}
+.srow{display:flex;align-items:center;gap:14px;width:100%;padding:15px 16px;text-align:left}
+.srow+.srow{border-top:1px solid var(--line)}
+.srow .ic{width:36px;height:36px;border-radius:10px;background:var(--surface-2);display:grid;place-items:center;color:var(--muted);flex-shrink:0}
+.srow .grow{flex:1;min-width:0}
+.srow .name{display:block;font-size:15px;font-weight:700}
+.srow .small{display:block;margin-top:1px}
+.srow .go{color:var(--faint)}
+
+/* Report row: one report in a grouped list. Title, place, and one status line; the full status lives on its own page. */
+.rrow{display:flex;align-items:center;gap:14px;width:100%;padding:14px 16px;text-align:left}
+.rrow+.rrow{border-top:1px solid var(--line)}
+.rrow .thumb{width:56px;height:56px}
+.rrow .grow{flex:1;min-width:0;display:flex;flex-direction:column}
+.rrow .where{font-size:12.5px;color:var(--muted);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rrow .go{color:var(--faint)}
+.rstatus{display:flex;align-items:center;gap:6px;margin-top:7px;font-size:12.5px;font-weight:600;color:var(--fg)}
+.rstatus svg.i{width:13px;height:13px;stroke-width:2;color:var(--muted)}
+.rstatus.ok,.rstatus.ok svg.i{color:var(--success)}
+
+/* ---------- Tab bar and photo button ---------- */
+.dock{display:flex;align-items:center;gap:10px;padding:4px 16px 22px;flex-shrink:0;background:var(--bg)}
+.tabbar{flex:1;display:flex;padding:6px;border-radius:30px;background:var(--surface);border:1px solid var(--edge)}
+.tab{flex:1;height:50px;border-radius:24px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:10.5px;font-weight:600;color:var(--muted)}
+.tab.on{background:var(--accent-soft);color:var(--accent);font-weight:800;box-shadow:inset 0 0 0 var(--hair) rgba(76,154,255,.35)}
+.fab{position:relative;z-index:4;flex-shrink:0;width:64px;height:64px;border-radius:50%;display:grid;place-items:center;background:var(--accent-fill);color:var(--accent);border:var(--hair) solid var(--accent);box-shadow:0 0 22px var(--accent-glow),0 10px 28px rgba(0,0,0,.5);transition:transform .25s ease}
+.fab svg.i{width:24px;height:24px}
+.fab .ic-x{display:none}
+.menu-open .fab{transform:rotate(90deg)}
+.menu-open .fab .ic-cam{display:none}
+.menu-open .fab .ic-x{display:block}
+.scrim{position:absolute;inset:0;z-index:3;background:rgba(10,11,13,.72);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);opacity:0;pointer-events:none;transition:opacity .2s ease}
+.menu{position:absolute;right:16px;bottom:100px;z-index:4;display:flex;flex-direction:column;align-items:flex-end;gap:12px;visibility:hidden}
+.menu button{height:50px;padding:0 20px 0 16px;border-radius:var(--r-pill);display:flex;align-items:center;gap:10px;font-weight:700;font-size:15px;white-space:nowrap;opacity:0;transform:translateY(10px);transition:opacity .2s ease,transform .2s ease}
+.menu .m-take{background:var(--accent-fill);color:var(--accent);border:var(--hair) solid var(--accent)}
+.menu .m-choose{background:var(--surface-2);color:var(--fg);border:var(--hair) solid var(--edge-strong)}
+.menu-open .scrim{opacity:1;pointer-events:auto}
+.menu-open .menu{visibility:visible}
+.menu-open .menu button{opacity:1;transform:none}
+.menu-open .menu .m-choose{transition-delay:.05s}
+
+/* ---------- Brand row ---------- */
+.brand{display:flex;align-items:center;justify-content:space-between;font-weight:800;font-size:18px;letter-spacing:-.01em}
+.logo{display:flex;align-items:center;gap:8px}
+.logo .ic{display:grid;place-items:center;color:var(--accent)}
+.logo .ic svg.i{width:22px;height:22px;stroke-width:1.8}
+.avatar{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;border:var(--hair) solid var(--edge-strong);color:var(--fg)}
+
+/* ---------- Carousel (Your latest report) ---------- */
+.carousel{display:flex;gap:12px;overflow-x:auto;padding:0 var(--gutter);scroll-snap-type:x mandatory;scroll-padding:0 var(--gutter);scrollbar-width:none}
+.carousel::-webkit-scrollbar{display:none}
+.carousel .rcard{flex:0 0 264px;scroll-snap-align:start;text-align:left}
+.seeall{flex:0 0 112px;scroll-snap-align:start;border-radius:var(--r-lg);border:var(--hair) dashed var(--edge-strong);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;color:var(--accent);font-weight:700;font-size:13px;text-align:center;padding:14px;line-height:1.35}
+.seeall .arrow{display:grid;place-items:center}
+.seeall .arrow svg.i{width:24px;height:24px}
+
+/* ---------- Big status mark (Location needed) ---------- */
+.bigmark{width:72px;height:72px;border-radius:50%;display:grid;place-items:center;background:var(--notice-soft);color:var(--notice);border:1px solid rgba(233,196,106,.35)}
+.bigmark svg.i{width:30px;height:30px}
+.bigmark.ok{background:var(--success-soft);color:var(--success);border-color:rgba(108,203,142,.35)}
+
+/* ---------- Long text input (report text) ---------- */
+.input.area{display:block;height:auto;min-height:88px;overflow:hidden;padding:14px 16px;font-size:15px;font-weight:500;line-height:1.6;resize:none}
+
+/* ---------- Quote: text the user sent, shown back to them ---------- */
+.quote{margin:0;padding:2px 0 2px 14px;border-left:2px solid var(--edge-strong);font-size:14.5px;line-height:1.6;color:var(--fg)}
+
+/* ---------- Numbered steps: what to do somewhere FixFinder can't reach ---------- */
+.nsteps{list-style:none;margin:0;padding:0;counter-reset:n;display:flex;flex-direction:column;gap:14px}
+.nsteps li{counter-increment:n;display:flex;gap:12px;font-size:14px;line-height:1.55;color:var(--fg)}
+.nsteps li::before{content:counter(n);width:26px;height:26px;margin-top:-1px;border-radius:50%;border:1px solid var(--edge-strong);display:grid;place-items:center;font-size:12px;font-weight:800;color:var(--muted);flex-shrink:0}
+
+/* ---------- Status timeline: the report status, top to bottom, with dates ---------- */
+.tl{list-style:none;margin:0;padding:0}
+.tl li{display:flex;gap:14px;position:relative;padding-bottom:20px}
+.tl li:last-child{padding-bottom:0}
+.tl li::before{content:"";position:absolute;left:13.5px;top:34px;bottom:4px;width:1.5px;background:var(--fg)}
+.tl li.to-todo::before{background:repeating-linear-gradient(180deg,var(--track) 0 5px,transparent 5px 9px)}
+.tl li:last-child::before{display:none}
+.tl-title{display:block;font-size:15px;font-weight:700;line-height:28px}
+.tl li.todo .tl-title{color:var(--faint)}
+.tl .small{display:block}
+
+/* ---------- Toast: a short confirmation that goes away by itself ---------- */
+.toast{position:absolute;left:50%;bottom:150px;z-index:9;transform:translate(-50%,10px);opacity:0;display:flex;align-items:center;gap:8px;height:40px;padding:0 16px;border-radius:var(--r-pill);background:var(--surface-2);border:1px solid var(--edge-strong);font-size:13px;font-weight:700;white-space:nowrap;transition:opacity .2s,transform .2s;pointer-events:none}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+.toast svg.i{color:var(--success);width:16px;height:16px}

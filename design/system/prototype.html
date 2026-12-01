@@ -1,0 +1,1036 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>FixFinder · Clickable prototype, tech blue</title>
+<!-- The visual reference for FixFinder's design system (issue #19). Not part of the app.
+     Every screen the app has, plus the ones planned in #17, #23, #38, and #39, drawn in the design system's style and
+     clickable. Use it for how a screen should look and flow. Build the real thing from the components in src/ui
+     (rules in DESIGN-SYSTEM.md); the live parts are at /parts when the app runs. Sample data is made up. -->
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="prototype.css">
+<style>
+body{margin:0;background:radial-gradient(circle at 40% 20%,#26282D,#111215);min-height:100vh;font-family:var(--font);color:var(--fg);-webkit-font-smoothing:antialiased}
+.canvas{display:flex;gap:36px;justify-content:center;align-items:flex-start;padding:24px 32px 40px}
+
+/* Phone frame and screens */
+.phone{width:375px;height:812px;border-radius:40px;background:var(--bg);overflow:hidden;display:flex;flex-direction:column;position:relative;box-shadow:0 30px 60px rgba(0,0,0,.5),0 0 0 1px #2A2B2F;flex-shrink:0}
+.statusbar{position:absolute;top:0;left:0;right:0;height:44px;z-index:6;display:flex;align-items:center;padding:0 30px;font-size:14px;font-weight:700;pointer-events:none}
+.stage{flex:1;min-height:0;position:relative}
+/* Content scrolls under a solid status bar, except on Result, where the photo runs to the top. */
+.phone:not(.photo-top) .statusbar{background:var(--bg)}
+.screen{position:absolute;inset:0;display:flex;flex-direction:column;background:var(--bg);opacity:0;visibility:hidden;transform:translateX(14px);transition:opacity .22s ease,transform .22s ease,visibility 0s linear .22s}
+.screen.active{opacity:1;visibility:visible;transform:none;transition:opacity .22s ease,transform .22s ease}
+.body,.rbody{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;display:flex;flex-direction:column;scrollbar-width:none}
+.body::-webkit-scrollbar,.rbody::-webkit-scrollbar{display:none}
+.body>*,.rbody>*{flex-shrink:0}
+.body{padding:52px 0 28px;gap:28px}
+.pad{padding:0 var(--gutter)}
+.actions{flex-shrink:0;padding:12px var(--gutter) 28px;border-top:1px solid var(--line);background:var(--bg);display:flex;flex-direction:column;gap:4px}
+.actions[hidden],[hidden]{display:none !important}
+.phone .dock{display:none}
+.phone.tabs .dock{display:flex}
+.topbar{display:flex;align-items:center;justify-content:space-between;margin-bottom:-14px}
+
+/* Home */
+.home .body{gap:32px}
+.home .brand{margin-bottom:-8px}
+.hero{display:flex;flex-direction:column;gap:16px}
+
+/* Working */
+.wphoto{height:200px;margin:0 var(--gutter);border-radius:var(--r-lg);background:#2A2B2F url(pothole.webp) center 60%/cover no-repeat;position:relative;overflow:hidden}
+.wphoto .scan{position:absolute;left:0;right:0;top:0;height:70px;background:linear-gradient(180deg,rgba(76,154,255,0),rgba(76,154,255,.25));border-bottom:1.5px solid var(--accent);box-shadow:0 6px 18px rgba(76,154,255,.35);opacity:0;transform:translateY(-70px)}
+.wphoto.reading .scan{opacity:1;animation:scan 1.5s ease-in-out infinite}
+@keyframes scan{from{transform:translateY(-70px)}to{transform:translateY(200px)}}
+.working .body{gap:24px}
+
+/* Describe it yourself */
+.photo-head{display:flex;align-items:center;gap:16px}
+.photo-head .thumb{background-image:url(pothole.webp)}
+
+/* Location needed */
+.ln-head{display:flex;flex-direction:column;gap:16px;padding-top:36px}
+.turnon{border-top:1px solid var(--line);padding-top:20px}
+.turnon p{margin:8px 0 0}
+
+/* Result */
+.rphoto{height:330px;position:relative;background:#3a3c40 url(pothole.webp) center 60%/cover no-repeat}
+.rphoto::before{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.45),transparent 28%)}
+.rphoto .float{position:absolute;top:52px;left:16px;z-index:1}
+.sheet{flex:1 0 auto;margin-top:-28px;background:var(--bg);border-radius:var(--r-sheet) var(--r-sheet) 0 0;position:relative;padding:12px 24px 28px}
+.grab{width:40px;height:4px;border-radius:2px;background:#34353A;margin:0 auto 18px}
+.kicker{margin:0 0 10px;font-size:13.5px;font-weight:600;color:var(--muted)}
+.desc-view{margin-bottom:22px}
+.desc-row{display:flex;align-items:flex-end;justify-content:space-between;gap:12px}
+.desc-row .display{overflow-wrap:anywhere}
+.desc-row .action{margin-bottom:2px}
+.desc-view .chip{margin-top:12px}
+.desc-edit{display:none;margin-bottom:22px}
+.sheet.editing .desc-view{display:none}
+.sheet.editing .desc-edit{display:block}
+.edit-btns{display:flex;gap:10px;margin-top:12px}
+.loc-note{margin:8px 0 0}
+
+/* Change location */
+.modal{position:absolute;inset:0;z-index:8;visibility:hidden;transition:visibility 0s linear .32s}
+.modal.open{visibility:visible;transition:none}
+.backdrop{position:absolute;inset:0;background:rgba(5,6,8,.62);opacity:0;transition:opacity .25s}
+.modal.open .backdrop{opacity:1}
+.msheet{position:absolute;left:0;right:0;bottom:0;top:54px;background:var(--bg);border-radius:var(--r-sheet) var(--r-sheet) 0 0;border-top:1px solid var(--edge);transform:translateY(100%);transition:transform .32s cubic-bezier(.2,.8,.2,1);display:flex;flex-direction:column;padding-top:12px}
+.modal.open .msheet{transform:none}
+.msheet .small.help{margin:8px 0 0}
+.pickmap{flex:1;min-height:0;margin:18px var(--gutter) 0;border-radius:18px;overflow:hidden;border:1px solid var(--edge);position:relative;cursor:grab;touch-action:none;background:#1A1B1E;user-select:none}
+.pickmap.dragging{cursor:grabbing}
+.pickmap svg.base{position:absolute;left:50%;top:50%;width:900px;height:900px;margin:-450px 0 0 -450px}
+.pickpin{position:absolute;left:50%;top:50%;width:34px;height:44px;margin:-44px 0 0 -17px;pointer-events:none;transition:transform .15s}
+.pickpin svg{display:block;width:34px;height:44px}
+.pickmap.dragging .pickpin{transform:translateY(-8px)}
+.pickshadow{position:absolute;left:50%;top:50%;width:12px;height:5px;margin:-2px 0 0 -6px;border-radius:50%;background:rgba(0,0,0,.7);pointer-events:none}
+.pk-status{margin:12px 0 0;min-height:21px}
+
+/* My reports */
+.reports .body{gap:30px}
+.reports .sec-h{margin-bottom:12px}
+.count{font-size:13px;font-weight:700;color:var(--faint)}
+
+/* Check the report */
+.check-head{display:flex;flex-direction:column;gap:8px}
+.sec-label{margin-bottom:8px;font-size:12px;font-weight:600;color:var(--muted)}
+.goes .v{font-size:16px;font-weight:700;letter-spacing:-.01em}
+.goes .small{margin-top:2px}
+.goes .small .link{font-size:inherit;font-weight:600;gap:3px}
+.summary{display:flex;gap:14px;align-items:center}
+.summary .thumb{background-image:url(pothole.webp);background-position:center 60%}
+.summary .grow{flex:1;min-width:0}
+.text-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px}
+.text-head .field-label{margin:0}
+.text-head .by{font-size:12px;font-weight:600;color:var(--muted)}
+
+/* Finish on the form */
+.copied-h{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+
+/* Did you send it? (a short sheet) */
+.msheet.short{top:auto;padding:12px 0 0}
+.msheet.short .ask-body{padding:6px var(--gutter) 4px}
+.msheet.short .ask-body .small{margin:8px 0 0}
+.msheet.short .actions{border-top:0;padding-top:20px}
+
+/* Sent */
+.sent-head{padding-top:28px}
+
+/* Report detail */
+.dphoto{height:210px;margin:0 var(--gutter);border-radius:var(--r-lg);background:#2A2B2F center/cover no-repeat;display:grid;place-items:center;color:var(--muted)}
+.dphoto svg.i{width:40px;height:40px}
+.dhead .small{margin-top:6px}
+.detail .field:last-child{border-bottom:1px solid var(--line)}
+
+/* Panel beside the phone (for the team, not part of the app) */
+.panel{width:270px;flex-shrink:0;background:#16171A;border:1px solid #2A2B2F;border-radius:22px;padding:18px 14px 16px;position:sticky;top:24px}
+.p-title{font-size:15px;font-weight:800;padding:0 8px}
+.p-note{margin:6px 8px 12px;font-size:12px;line-height:1.5;color:var(--muted)}
+.p-group{margin:14px 8px 6px;font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--faint)}
+.panel button{display:block;width:100%;padding:8px 10px;border-radius:10px;font-size:13px;font-weight:600;color:#C9CBD1;text-align:left}
+.panel button:hover{background:#1F2024}
+.panel button.on{background:var(--accent-soft);color:var(--accent)}
+.p-link{display:block;margin:16px 8px 0;padding-top:14px;border-top:1px solid #2A2B2F;font-size:13px;font-weight:700;color:var(--accent)}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="wrench" viewBox="0 0 24 24"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></symbol>
+  <symbol id="cam" viewBox="0 0 24 24"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3z"/><circle cx="12" cy="13" r="3"/></symbol>
+  <symbol id="img" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.09-3.09a2 2 0 0 0-2.82 0L6 21"/></symbol>
+  <symbol id="pin" viewBox="0 0 24 24"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></symbol>
+  <symbol id="pinoff" viewBox="0 0 24 24"><path d="M12.75 7.09a3 3 0 0 1 2.16 2.16"/><path d="M17.07 17.07c-1.63 2.17-3.53 3.91-4.47 4.73a1 1 0 0 1-1.2 0C9.54 20.19 4 14.99 4 10a8 8 0 0 1 1.43-4.57"/><path d="m2 2 20 20"/><path d="M8.48 2.82A8 8 0 0 1 20 10c0 1.18-.31 2.38-.81 3.53"/><path d="M9.13 9.13a3 3 0 0 0 3.74 3.74"/></symbol>
+  <symbol id="home" viewBox="0 0 24 24"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M9 22V12h6v10"/></symbol>
+  <symbol id="list" viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></symbol>
+  <symbol id="sliders" viewBox="0 0 24 24"><path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1"/><circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/></symbol>
+  <symbol id="back" viewBox="0 0 24 24"><path d="m12 19-7-7 7-7M19 12H5"/></symbol>
+  <symbol id="bldg" viewBox="0 0 24 24"><rect x="4" y="2" width="16" height="20" rx="2"/><path d="M9 22v-4h6v4M8 6h.01M12 6h.01M16 6h.01M8 10h.01M12 10h.01M16 10h.01M8 14h.01M12 14h.01M16 14h.01"/></symbol>
+  <symbol id="ext" viewBox="0 0 24 24"><path d="M15 3h6v6M10 14 21 3M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></symbol>
+  <symbol id="send" viewBox="0 0 24 24"><path d="M14.54 21.69a.5.5 0 0 0 .94-.03l6.5-19a.5.5 0 0 0-.64-.63l-19 6.5a.5.5 0 0 0-.02.93l7.93 3.18a2 2 0 0 1 1.11 1.11zM21.85 2.15 10.91 13.09"/></symbol>
+  <symbol id="inbox" viewBox="0 0 24 24"><path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></symbol>
+  <symbol id="check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+  <symbol id="x" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></symbol>
+  <symbol id="plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="arrow" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+  <symbol id="chev" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol>
+  <symbol id="user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></symbol>
+  <symbol id="alert" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 8v4M12 16h.01"/></symbol>
+  <symbol id="pencil" viewBox="0 0 24 24"><path d="M21.17 6.81a1 1 0 0 0-3.99-3.99L3.84 16.17a2 2 0 0 0-.5.83l-1.32 4.35a.5.5 0 0 0 .62.62l4.35-1.32a2 2 0 0 0 .83-.5z"/><path d="m15 5 4 4"/></symbol>
+  <symbol id="retry" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/></symbol>
+  <symbol id="mail" viewBox="0 0 24 24"><rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></symbol>
+  <symbol id="contrast" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 18a6 6 0 0 0 0-12v12z"/></symbol>
+  <symbol id="copy" viewBox="0 0 24 24"><rect width="14" height="14" x="8" y="8" rx="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></symbol>
+  <symbol id="hash" viewBox="0 0 24 24"><path d="M4 9h16M4 15h16M10 3 8 21M16 3l-2 18"/></symbol>
+  <symbol id="sign" viewBox="0 0 24 24"><path d="M12 13v8M12 3v3"/><path d="M18 6a2 2 0 0 1 1.39.56l2.3 2.22a1 1 0 0 1 0 1.44l-2.3 2.22A2 2 0 0 1 18 13H6a2 2 0 0 1-1.39-.56L2.3 10.22a1 1 0 0 1 0-1.44l2.3-2.22A2 2 0 0 1 6 6z"/></symbol>
+</svg>
+
+<div class="canvas">
+<div class="phone tabs" id="phone">
+  <div class="statusbar">9:41</div>
+  <div class="stage">
+
+    <!-- ============ HOME ============ -->
+    <section class="screen home active" data-screen="home" aria-label="Home">
+      <div class="body">
+        <div class="pad brand">
+          <span class="logo"><span class="ic"><svg class="i"><use href="#wrench"/></svg></span>FixFinder</span>
+          <button class="avatar" aria-label="Log in"><svg class="i"><use href="#user"/></svg></button>
+        </div>
+        <div class="pad hero">
+          <h1 class="display">See something <span class="hl">broken?</span></h1>
+          <div class="notice" id="home-notice" role="alert" hidden><svg class="i"><use href="#alert"/></svg><span id="home-notice-text"></span></div>
+        </div>
+
+        <section>
+          <div class="pad sec-h"><h2 class="section">Your latest report</h2></div>
+          <div class="carousel">
+            <button class="rcard" data-detail="streetlight">
+              <div class="rtop"><div><div class="t">Broken streetlight</div><div class="s">Telegraph Ave &amp; Dwight Way</div></div><svg class="i go"><use href="#chev"/></svg></div>
+              <div class="rimg" role="img" aria-label="Photo of the problem" style="background-image:url(streetlight.png);background-position:center 40%"></div>
+              <div class="stepper" aria-label="Report status: Received">
+                <span class="dot"><svg class="i"><use href="#send"/></svg></span><span class="ln"></span>
+                <span class="dot now"><svg class="i"><use href="#inbox"/></svg></span><span class="ln todo"></span>
+                <span class="dot todo"><svg class="i"><use href="#check"/></svg></span>
+              </div>
+              <div class="status-line">Berkeley Public Works received it.</div>
+            </button>
+            <button class="rcard" data-detail="pothole">
+              <div class="rtop"><div><div class="t">Pothole</div><div class="s">Ashby Ave &amp; College Ave</div></div><svg class="i go"><use href="#chev"/></svg></div>
+              <div class="rimg" role="img" aria-label="Photo of the problem" style="background-image:url(potholes-street.webp)"></div>
+              <div class="stepper" aria-label="Report status: Submitted">
+                <span class="dot now"><svg class="i"><use href="#send"/></svg></span><span class="ln todo"></span>
+                <span class="dot todo"><svg class="i"><use href="#inbox"/></svg></span><span class="ln todo"></span>
+                <span class="dot todo"><svg class="i"><use href="#check"/></svg></span>
+              </div>
+              <div class="status-line">Sent to Caltrans.</div>
+            </button>
+            <button class="seeall" data-go="reports"><span class="arrow"><svg class="i"><use href="#arrow"/></svg></span>See all your reports</button>
+          </div>
+        </section>
+
+        <section class="pad">
+          <div class="sec-h"><h2 class="section">Problems near you</h2></div>
+          <div class="rows">
+            <div class="row">
+              <div class="rowtop"><div class="t sm">Pothole</div><button class="obtn" data-follow aria-pressed="false"><svg class="i sm"><use href="#plus"/></svg>Follow</button></div>
+              <div class="s">Shattuck Ave &amp; Rose St<br>Reported by 4 people · 2 days ago</div>
+            </div>
+            <div class="row">
+              <div class="rowtop"><div class="t sm">Damaged sidewalk</div><button class="obtn" data-follow aria-pressed="false"><svg class="i sm"><use href="#plus"/></svg>Follow</button></div>
+              <div class="s">Vine St &amp; Walnut St<br>Reported by 2 people · last week</div>
+            </div>
+          </div>
+        </section>
+
+        <section class="pad">
+          <div class="sec-h"><h2 class="section">Is this still there?</h2></div>
+          <div class="rows">
+            <div class="row">
+              <div class="t sm">Graffiti</div>
+              <div class="s">Milvia St &amp; Allston Way · reported 3 weeks ago</div>
+              <div class="pair" data-pair>
+                <button class="obtn wide" aria-pressed="false"><svg class="i sm"><use href="#check"/></svg>Still there</button>
+                <button class="obtn wide" aria-pressed="false"><svg class="i sm"><use href="#x"/></svg>It is gone</button>
+              </div>
+            </div>
+          </div>
+        </section>
+      </div>
+    </section>
+
+    <!-- ============ WORKING ============ -->
+    <section class="screen working" data-screen="working" aria-label="Working">
+      <div class="body">
+        <div class="pad topbar">
+          <button class="back" data-go="home">Cancel</button>
+          <span class="small" id="w-progress" aria-live="polite">Step 1 of 3</span>
+        </div>
+        <div class="wphoto" id="w-photo" role="img" aria-label="Your photo"><span class="scan"></span></div>
+        <div class="pad"><h1 class="title">Working on your report</h1></div>
+        <ol class="pad steps" id="w-steps" aria-label="Steps">
+          <li class="step waiting" data-step="photo"><span class="mark"></span><span><span class="step-title"></span><span class="step-detail"></span></span></li>
+          <li class="step waiting" data-step="location"><span class="mark"></span><span><span class="step-title"></span><span class="step-detail"></span></span></li>
+          <li class="step waiting" data-step="party"><span class="mark"></span><span><span class="step-title"></span><span class="step-detail"></span></span></li>
+        </ol>
+        <div class="pad" id="w-notice-wrap" hidden><div class="notice" role="alert"><svg class="i"><use href="#alert"/></svg><span id="w-notice"></span></div></div>
+      </div>
+      <div class="actions" id="w-actions" hidden>
+        <button class="btn" id="w-main"></button>
+        <button class="btn-text" id="w-describe">Describe it yourself</button>
+      </div>
+    </section>
+
+    <!-- ============ DESCRIBE IT YOURSELF ============ -->
+    <section class="screen" data-screen="describe" aria-label="Describe it yourself">
+      <div class="body">
+        <div class="pad topbar"><button class="back" data-go="working"><svg class="i sm"><use href="#back"/></svg>Back</button></div>
+        <div class="pad photo-head"><div class="thumb" role="img" aria-label="Your photo"></div><h1 class="title">Describe the problem</h1></div>
+        <form class="pad" id="d-form">
+          <label class="field-label" for="d-input">What is wrong?</label>
+          <input class="input" id="d-input" type="text" maxlength="60" autocomplete="off" placeholder="Like: Overflowing trash can">
+          <p class="small hint">A few words is enough. FixFinder uses it to find who is responsible.</p>
+        </form>
+      </div>
+      <div class="actions"><button class="btn" id="d-continue" type="submit" form="d-form" disabled>Continue</button></div>
+    </section>
+
+    <!-- ============ LOCATION NEEDED ============ -->
+    <section class="screen" data-screen="locneeded" aria-label="Location needed">
+      <div class="body">
+        <div class="pad ln-head">
+          <span class="bigmark"><svg class="i"><use href="#pinoff"/></svg></span>
+          <h1 class="title">FixFinder needs your location</h1>
+          <p class="body-text">Who fixes a problem depends on where it is. Without your location, FixFinder cannot find the responsible party, so it stops here.</p>
+        </div>
+        <div class="pad" id="ln-still" hidden><div class="notice" role="alert"><svg class="i"><use href="#alert"/></svg>Location is still off for FixFinder.</div></div>
+        <div class="pad"><div class="turnon">
+          <div class="section">To turn it on</div>
+          <p class="small">Tap Ask again, then choose Allow when your phone asks. If it does not ask, turn on location for this site in your browser settings.</p>
+        </div></div>
+      </div>
+      <div class="actions">
+        <button class="btn" id="ln-ask">Ask again</button>
+        <button class="btn-text" data-go="home">Not now</button>
+      </div>
+    </section>
+
+    <!-- ============ RESULT ============ -->
+    <section class="screen" data-screen="result" aria-label="Result">
+      <div class="rbody">
+        <div class="rphoto" role="img" aria-label="Your photo"><button class="float" id="r-retake"><svg class="i sm"><use href="#back"/></svg>Retake photo</button></div>
+        <div class="sheet" id="r-sheet">
+          <div class="grab"></div>
+          <p class="kicker">Here is what FixFinder found</p>
+          <div class="desc-view">
+            <div class="desc-row"><h1 class="display" id="r-desc">Pothole</h1><button class="action" id="r-edit" aria-label="Edit the description"><svg class="i sm"><use href="#pencil"/></svg>Edit</button></div>
+            <span class="chip yours" id="r-desc-chip" hidden><svg class="i"><use href="#pencil"/></svg>Your edit</span>
+          </div>
+          <form class="desc-edit" id="r-form">
+            <label class="field-label" for="r-input">Description</label>
+            <input class="input big" id="r-input" type="text" maxlength="60" autocomplete="off">
+            <div class="edit-btns"><button type="button" class="obtn wide" id="r-cancel">Cancel</button><button type="submit" class="obtn wide blue">Save</button></div>
+          </form>
+          <div class="field">
+            <div class="field-head">
+              <span class="label"><svg class="i sm"><use href="#pin"/></svg>Location<span class="chip yours" id="r-loc-chip" hidden><svg class="i"><use href="#pin"/></svg>Your pick</span></span>
+              <button class="action" id="r-change">Change</button>
+            </div>
+            <div class="value" id="r-loc">2160 Shattuck Avenue, Berkeley</div>
+            <button class="map" id="r-map" aria-label="Change the location on a map">
+              <svg viewBox="0 0 300 130" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+                <rect width="300" height="130" fill="#1A1B1E"/>
+                <rect x="262" y="0" width="38" height="130" fill="#1B2620"/>
+                <g fill="#2E3035">
+                  <rect x="0" y="12" width="300" height="7"/><rect x="0" y="60" width="300" height="9"/><rect x="0" y="108" width="300" height="7"/>
+                  <rect x="48" y="0" width="7" height="130"/><rect x="146" y="0" width="13" height="130"/><rect x="246" y="0" width="9" height="130"/>
+                </g>
+                <g font-family="Plus Jakarta Sans, sans-serif" font-size="8" font-weight="600" fill="#6E7077">
+                  <text x="8" y="56">Center St</text><text x="8" y="104">Allston Way</text><text x="8" y="9">Addison St</text>
+                  <text transform="translate(142 126) rotate(-90)">Shattuck Ave</text>
+                </g>
+                <circle cx="152" cy="64" r="15" fill="rgba(244,244,242,.12)"/>
+                <path d="M152 66c0 0-9-8.6-9-15a9 9 0 0 1 18 0c0 6.4-9 15-9 15z" fill="#F4F4F2" stroke="#0F1012" stroke-width="2"/>
+                <circle cx="152" cy="51" r="3.2" fill="#0F1012"/>
+              </svg>
+            </button>
+            <span class="credit">Location names © OpenStreetMap contributors<svg class="i sm"><use href="#ext"/></svg></span>
+            <p class="small loc-note" id="r-loc-note" hidden>FixFinder used its original location for this lookup.</p>
+          </div>
+          <div class="field">
+            <div class="field-head"><span class="label"><svg class="i sm"><use href="#bldg"/></svg>Responsible party</span></div>
+            <div class="value">Berkeley Public Works</div>
+            <a class="link srclink" href="#" onclick="return false">Source: City of Berkeley Street Repair<svg class="i sm"><use href="#ext"/></svg></a>
+          </div>
+        </div>
+      </div>
+      <div class="actions" id="r-actions">
+        <button class="btn" id="r-draft">Draft the report<svg class="i"><use href="#arrow"/></svg></button>
+        <button class="btn-text" data-go="home">Done for now</button>
+      </div>
+    </section>
+
+    <!-- ============ CHECK THE REPORT (#17) ============ -->
+    <section class="screen check" data-screen="check" aria-label="Check the report">
+      <div class="body">
+        <div class="pad topbar"><button class="back" data-go="result"><svg class="i sm"><use href="#back"/></svg>Back</button></div>
+        <div class="pad check-head"><h1 class="title">Check the report</h1><p class="body-text">Nothing is sent until you submit it.</p></div>
+        <div class="pad">
+          <div class="field goes" style="border-top:0;padding-top:0">
+            <div class="sec-label">Goes to</div>
+            <div class="v">Berkeley Public Works</div>
+            <div class="small"><span id="c-how"></span> · <a class="link" href="#" onclick="return false">Source<svg class="i sm"><use href="#ext"/></svg></a></div>
+          </div>
+          <div class="field summary">
+            <div class="thumb" role="img" aria-label="Your photo"></div>
+            <div class="grow"><div class="t sm" id="c-desc"></div><div class="s" id="c-loc"></div></div>
+          </div>
+          <div class="field">
+            <div class="text-head">
+              <label class="field-label" for="c-text">Report text</label>
+              <span class="by" id="c-by">Drafted by FixFinder</span>
+              <span class="chip yours" id="c-text-chip" hidden><svg class="i"><use href="#pencil"/></svg>Your edit</span>
+            </div>
+            <textarea class="input area" id="c-text" maxlength="600"></textarea>
+          </div>
+        </div>
+      </div>
+      <div class="actions">
+        <button class="btn" id="c-submit"></button>
+      </div>
+    </section>
+
+    <!-- ============ FINISH ON THE FORM (#39) ============ -->
+    <section class="screen" data-screen="handoff" aria-label="Finish on the form">
+      <div class="body">
+        <div class="pad topbar"><button class="back" data-go="check"><svg class="i sm"><use href="#back"/></svg>Back to the report</button></div>
+        <div class="pad check-head">
+          <h1 class="title">Finish on Berkeley 311</h1>
+          <p class="body-text">FixFinder can't fill in their form, so you finish it there.</p>
+        </div>
+        <ol class="pad nsteps">
+          <li>Tap Open the form. Your report text is copied.</li>
+          <li>Paste it where the form asks what's wrong. Add your photo if it asks for one.</li>
+          <li>Submit the form, then come back here.</li>
+        </ol>
+        <div class="pad">
+          <div class="copied-h"><span class="label">Your report text</span><button class="action" id="h-copy"><svg class="i sm"><use href="#copy"/></svg>Copy</button></div>
+          <p class="quote" id="h-text"></p>
+        </div>
+      </div>
+      <div class="actions"><button class="btn" id="h-open">Open the form<svg class="i"><use href="#ext"/></svg></button></div>
+    </section>
+
+    <!-- ============ SENT (#38, #39) ============ -->
+    <section class="screen sent" data-screen="sent" aria-label="Sent">
+      <div class="body">
+        <div class="pad check-head sent-head">
+          <h1 class="title">Sent to Berkeley Public Works</h1>
+          <p class="body-text" id="s-how"></p>
+        </div>
+        <div class="pad"><div class="rows"><div class="row summary">
+          <div class="thumb" role="img" aria-label="Your photo"></div>
+          <div class="grow"><div class="t sm" id="s-desc"></div><div class="s" id="s-loc"></div></div>
+        </div></div></div>
+      </div>
+      <div class="actions">
+        <button class="btn" data-go="home">Done</button>
+        <button class="btn-text" data-go="reports">See it in My reports</button>
+      </div>
+    </section>
+
+    <!-- ============ REPORT DETAIL ============ -->
+    <section class="screen detail" data-screen="detail" aria-label="Report">
+      <div class="body">
+        <div class="pad topbar"><button class="back" data-go="reports"><svg class="i sm"><use href="#back"/></svg>My reports</button></div>
+        <div class="dphoto" id="dt-photo" role="img" aria-label="Photo of the problem"></div>
+        <div class="pad dhead"><h1 class="title" id="dt-title"></h1><div class="small" id="dt-meta"></div></div>
+        <div class="pad">
+          <div class="sec-h"><h2 class="section">Report status</h2></div>
+          <ol class="tl" id="dt-tl"></ol>
+        </div>
+        <div class="pad">
+          <div class="field">
+            <div class="field-head"><span class="label"><svg class="i sm"><use href="#bldg"/></svg>Responsible party</span></div>
+            <div class="value" id="dt-party"></div>
+            <a class="link srclink" href="#" onclick="return false"><span id="dt-source"></span><svg class="i sm"><use href="#ext"/></svg></a>
+          </div>
+          <div class="field" id="dt-case-field">
+            <div class="field-head"><span class="label"><svg class="i sm"><use href="#hash"/></svg>Case number</span></div>
+            <div class="value" id="dt-case"></div>
+          </div>
+          <div class="field">
+            <div class="field-head"><span class="label"><svg class="i sm"><use href="#mail"/></svg>What you sent</span></div>
+            <p class="quote" id="dt-text" style="margin-top:10px"></p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ MY REPORTS ============ -->
+    <section class="screen reports" data-screen="reports" aria-label="My reports">
+      <div class="body">
+        <div class="pad"><h1 class="display">My reports</h1></div>
+        <div class="pad">
+          <div class="sec-h"><h2 class="section">In progress</h2><span class="count">2</span></div>
+          <div class="group">
+            <button class="rrow" data-detail="pothole">
+              <span class="thumb" role="img" aria-label="Photo of the problem" style="background-image:url(potholes-street.webp);background-position:center"></span>
+              <span class="grow">
+                <span class="t sm">Pothole</span>
+                <span class="where">Ashby Ave &amp; College Ave</span>
+                <span class="rstatus"><svg class="i"><use href="#send"/></svg>Submitted · Nov 27</span>
+              </span>
+              <svg class="i go"><use href="#chev"/></svg>
+            </button>
+            <button class="rrow" data-detail="streetlight">
+              <span class="thumb" role="img" aria-label="Photo of the problem" style="background-image:url(streetlight.png);background-position:center 40%"></span>
+              <span class="grow">
+                <span class="t sm">Broken streetlight</span>
+                <span class="where">Telegraph Ave &amp; Dwight Way</span>
+                <span class="rstatus"><svg class="i"><use href="#inbox"/></svg>Received · Nov 14</span>
+              </span>
+              <svg class="i go"><use href="#chev"/></svg>
+            </button>
+          </div>
+        </div>
+        <div class="pad">
+          <div class="sec-h"><h2 class="section">Resolved</h2><span class="count">1</span></div>
+          <div class="group">
+            <button class="rrow" data-detail="sign">
+              <span class="thumb" role="img" aria-label="Photo of the problem" style="background-image:url(street-sign.webp);background-position:center 40%"></span>
+              <span class="grow">
+                <span class="t sm">Missing street sign</span>
+                <span class="where">Hearst Ave &amp; Oxford St</span>
+                <span class="rstatus ok"><svg class="i"><use href="#check"/></svg>Resolved · Nov 6</span>
+              </span>
+              <svg class="i go"><use href="#chev"/></svg>
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ SETTINGS ============ -->
+    <section class="screen" data-screen="settings" aria-label="Settings">
+      <div class="body">
+        <div class="pad"><h1 class="display">Settings</h1></div>
+        <div class="pad"><div class="group">
+          <button class="srow"><span class="ic"><svg class="i"><use href="#mail"/></svg></span><span class="grow"><span class="name">Reports are sent from</span><span class="small">Your email</span></span><svg class="i go"><use href="#chev"/></svg></button>
+          <button class="srow"><span class="ic"><svg class="i"><use href="#pin"/></svg></span><span class="grow"><span class="name">Location</span><span class="small">Asked when you report</span></span><svg class="i go"><use href="#chev"/></svg></button>
+          <button class="srow"><span class="ic"><svg class="i"><use href="#contrast"/></svg></span><span class="grow"><span class="name">Appearance</span><span class="small">Matches your phone</span></span><svg class="i go"><use href="#chev"/></svg></button>
+        </div></div>
+      </div>
+    </section>
+  </div>
+
+  <!-- Tab bar and photo button: only on Home, My reports, and Settings. Hidden during the report flow. -->
+  <div class="dock">
+    <nav class="tabbar" aria-label="Tabs">
+      <button class="tab on" data-go="home"><svg class="i"><use href="#home"/></svg>Home</button>
+      <button class="tab" data-go="reports"><svg class="i"><use href="#list"/></svg>My reports</button>
+      <button class="tab" data-go="settings"><svg class="i"><use href="#sliders"/></svg>Settings</button>
+    </nav>
+    <button class="fab" id="fab" aria-label="Add a photo" aria-expanded="false" aria-controls="photo-menu"><svg class="i ic-cam"><use href="#cam"/></svg><svg class="i ic-x"><use href="#x"/></svg></button>
+  </div>
+  <div class="scrim" id="scrim"></div>
+  <div class="menu" id="photo-menu">
+    <button class="m-choose" data-start><svg class="i sm"><use href="#img"/></svg>Choose a photo</button>
+    <button class="m-take" data-start><svg class="i"><use href="#cam"/></svg>Take a photo</button>
+  </div>
+
+  <!-- ============ CHANGE LOCATION (a sheet over Result) ============ -->
+  <div class="modal" id="picker" aria-hidden="true">
+    <div class="backdrop" data-picker-cancel></div>
+    <div class="msheet" role="dialog" aria-modal="true" aria-labelledby="pk-title">
+      <div class="grab"></div>
+      <div class="pad"><h2 class="title" id="pk-title">Change location</h2><p class="small help">Move the map until the pin points to the problem.</p></div>
+      <div class="pickmap" id="pk-map" role="region" aria-label="Location map">
+        <svg class="base" id="pk-svg" viewBox="0 0 900 900" aria-hidden="true">
+          <defs><pattern id="blocks" width="62" height="48" patternUnits="userSpaceOnUse"><rect x="7" y="7" width="48" height="34" rx="4" fill="#1F2024"/></pattern></defs>
+          <rect width="900" height="900" fill="#1A1B1E"/>
+          <rect width="900" height="900" fill="url(#blocks)"/>
+          <rect x="62" y="500" width="160" height="210" rx="6" fill="#1B2620"/>
+          <rect x="720" y="90" width="180" height="230" rx="6" fill="#1B2620"/>
+          <g fill="#2E3035">
+            <rect x="0" y="52" width="900" height="16"/><rect x="0" y="325" width="900" height="10"/><rect x="0" y="474" width="900" height="12"/><rect x="0" y="715" width="900" height="10"/>
+            <rect x="32" y="0" width="14" height="900"/><rect x="226" y="0" width="10" height="900"/><rect x="440" y="0" width="20" height="900"/><rect x="696" y="0" width="10" height="900"/>
+          </g>
+          <g font-family="Plus Jakarta Sans, sans-serif" font-size="12" font-weight="600" fill="#6E7077">
+            <text x="300" y="48">University Ave</text><text x="300" y="320">Addison St</text><text x="300" y="470">Center St</text><text x="300" y="710">Allston Way</text>
+            <text x="480" y="320">Addison St</text><text x="480" y="470">Center St</text>
+            <text transform="translate(436 640) rotate(-90)">Shattuck Ave</text><text transform="translate(222 640) rotate(-90)">Milvia St</text><text transform="translate(692 640) rotate(-90)">Oxford St</text>
+          </g>
+        </svg>
+        <span class="pickshadow"></span>
+        <span class="pickpin"><svg viewBox="0 0 34 44" aria-hidden="true"><path d="M17 43s15-12.5 15-25.5a15 15 0 0 0-30 0C2 30.5 17 43 17 43z" fill="#4C9AFF" stroke="#0F1012" stroke-width="2"/><circle cx="17" cy="17" r="5.5" fill="#0F1012"/></svg></span>
+      </div>
+      <p class="pad small pk-status" id="pk-status" role="status"></p>
+      <div class="actions">
+        <button class="btn" id="pk-use" disabled>Use this location</button>
+        <button class="btn-text" data-picker-cancel>Cancel</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ DID YOU SEND IT? (a short sheet, on coming back to FixFinder) ============ -->
+  <div class="modal" id="ask" aria-hidden="true">
+    <div class="backdrop"></div>
+    <div class="msheet short" role="dialog" aria-modal="true" aria-labelledby="ask-title">
+      <div class="grab"></div>
+      <div class="ask-body"><h2 class="title" id="ask-title"></h2><p class="small" id="ask-help"></p></div>
+      <div class="actions">
+        <button class="btn" id="ask-yes"></button>
+        <button class="btn-text" id="ask-no">Not yet</button>
+      </div>
+    </div>
+  </div>
+  <div class="toast" id="toast" role="status"><svg class="i"><use href="#check"/></svg><span id="toast-text"></span></div>
+</div>
+
+<aside class="panel" aria-label="Jump to a screen">
+  <div class="p-title">FixFinder prototype</div>
+  <p class="p-note">Tap through the phone like the app: the camera button starts a report. Or jump to any screen or state:</p>
+  <div class="p-group">Home</div>
+  <button data-jump="home">Home</button>
+  <button data-jump="home-notice">Home · a report stopped</button>
+  <button data-jump="menu">Photo menu open</button>
+  <div class="p-group">Report flow</div>
+  <button data-jump="working">Working (plays through)</button>
+  <button data-jump="unclear">Working · couldn't read the photo</button>
+  <button data-jump="unreachable">Working · couldn't reach the photo reader</button>
+  <button data-jump="describe">Describe it yourself</button>
+  <button data-jump="locneeded">Location needed</button>
+  <button data-jump="stilloff">Location needed · still off</button>
+  <button data-jump="result">Result</button>
+  <button data-jump="edit">Result · editing the description</button>
+  <button data-jump="picker">Change location</button>
+  <div class="p-group">Sending the report</div>
+  <button data-jump="check-form">Check the report · online form</button>
+  <button data-jump="check-email">Check the report · email</button>
+  <button data-jump="handoff">Finish on the form</button>
+  <button data-jump="ask">Did you send it?</button>
+  <button data-jump="sent">Sent</button>
+  <div class="p-group">Tabs</div>
+  <button data-jump="reports">My reports</button>
+  <button data-jump="detail">Report detail</button>
+  <button data-jump="settings">Settings</button>
+  <p class="p-note">Every part, live: run the app and open /parts.</p>
+</aside>
+</div>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const phone = $('phone');
+const TABS = ['home', 'reports', 'settings'];
+// Which tab a screen belongs to. Screens not listed are in the report flow, where the tab bar hides.
+const TAB_OF = { home: 'home', reports: 'reports', settings: 'settings', detail: 'reports' };
+const NOTICE_LOCATION = 'FixFinder could not find your location, so it stopped. Tap Take a photo to try again.';
+const FOUND = { desc: 'Pothole', loc: '2160 Shattuck Avenue, Berkeley', party: 'Berkeley Public Works' };
+const S = {};
+function newReport() {
+  Object.assign(S, FOUND, { edited: false, picked: false, channel: 'form', text: null, textEdited: false });
+}
+newReport();
+let run = 0;
+let current = 'home';
+const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+const icon = (name, size = '') => `<svg class="i ${size}"><use href="#${name}"/></svg>`;
+const norm = (text) => text.replace(/\s+/g, ' ').trim();
+
+// ---------- Navigation ----------
+function show(id) {
+  setMenu(false);
+  closePicker();
+  closeAsk();
+  // Leaving Home for another tab clears a stopped report's notice; landing on Home ends any report in progress.
+  if (TABS.includes(id) && id !== 'home') setHomeNotice(null);
+  if (id === 'home') run++;
+  document.querySelectorAll('.screen').forEach((s) => s.classList.toggle('active', s.dataset.screen === id));
+  phone.classList.toggle('tabs', Boolean(TAB_OF[id]));
+  phone.classList.toggle('photo-top', id === 'result');
+  document.querySelectorAll('.tab').forEach((t) => t.classList.toggle('on', t.dataset.go === TAB_OF[id]));
+  if (id !== current) {
+    const scroller = document.querySelector(`[data-screen="${id}"] .body, [data-screen="${id}"] .rbody`);
+    if (scroller) scroller.scrollTop = 0;
+  }
+  current = id;
+}
+document.addEventListener('click', (event) => {
+  const go = event.target.closest('[data-go]');
+  if (go) { event.preventDefault(); show(go.dataset.go); }
+});
+
+// ---------- Home ----------
+function setHomeNotice(text) {
+  $('home-notice').hidden = !text;
+  $('home-notice-text').textContent = text || '';
+}
+document.querySelectorAll('[data-follow]').forEach((button) => {
+  button.addEventListener('click', () => {
+    const on = button.classList.toggle('on');
+    button.setAttribute('aria-pressed', String(on));
+    button.innerHTML = on ? `${icon('check', 'sm')}Following` : `${icon('plus', 'sm')}Follow`;
+  });
+});
+document.querySelectorAll('[data-pair]').forEach((pair) => {
+  pair.querySelectorAll('button').forEach((button) => {
+    button.addEventListener('click', () => {
+      pair.querySelectorAll('button').forEach((b) => {
+        b.classList.toggle('on', b === button);
+        b.setAttribute('aria-pressed', String(b === button));
+      });
+    });
+  });
+});
+
+// ---------- Photo menu ----------
+function setMenu(open) {
+  phone.classList.toggle('menu-open', open);
+  $('fab').setAttribute('aria-expanded', String(open));
+  $('fab').setAttribute('aria-label', open ? 'Close' : 'Add a photo');
+}
+$('fab').addEventListener('click', () => setMenu(!phone.classList.contains('menu-open')));
+$('scrim').addEventListener('click', () => setMenu(false));
+document.querySelectorAll('[data-start]').forEach((b) => b.addEventListener('click', () => { setHomeNotice(null); startReport(); }));
+
+// ---------- Working ----------
+const STEP = {
+  photo: { title: 'Reading the photo', current: 'Looking at what the photo shows' },
+  location: { title: 'Pinning down the location', current: 'Getting your location' },
+  party: { title: 'Finding who is responsible', current: 'Checking who maintains this location' },
+};
+function setStep(id, status, detail, title) {
+  const li = document.querySelector(`#w-steps [data-step="${id}"]`);
+  li.className = `step ${status}`;
+  li.querySelector('.mark').innerHTML =
+    status === 'done' ? icon('check') : status === 'failed' ? icon('alert') : status === 'current' ? '<span class="spin"></span>' : '<span class="wait"></span>';
+  li.querySelector('.step-title').textContent = title || STEP[id].title;
+  li.querySelector('.step-detail').textContent = detail ?? (status === 'current' ? STEP[id].current : 'Waiting');
+  const done = document.querySelectorAll('#w-steps .step.done').length;
+  $('w-progress').textContent = done === 3 ? 'All 3 steps done' : `Step ${done + 1} of 3`;
+}
+function resetWorking() {
+  ['photo', 'location', 'party'].forEach((id) => setStep(id, 'waiting'));
+  $('w-notice-wrap').hidden = true;
+  $('w-actions').hidden = true;
+  $('w-photo').classList.remove('reading');
+}
+// from 'photo' is a new report. from 'location' keeps the description (Ask again, Describe it yourself).
+async function startReport({ from = 'photo', byUser = false } = {}) {
+  const me = ++run;
+  const alive = () => run === me;
+  if (from === 'photo') newReport();
+  resetWorking();
+  show('working');
+  if (from === 'photo') {
+    setStep('photo', 'current');
+    $('w-photo').classList.add('reading');
+    await wait(1600); if (!alive()) return;
+    $('w-photo').classList.remove('reading');
+    setStep('photo', 'done', S.desc);
+  } else {
+    setStep('photo', 'done', S.desc, byUser ? 'Described by you' : undefined);
+  }
+  setStep('location', 'current');
+  await wait(1200); if (!alive()) return;
+  setStep('location', 'done', S.loc);
+  setStep('party', 'current');
+  await wait(1300); if (!alive()) return;
+  setStep('party', 'done', S.party);
+  await wait(700); if (!alive()) return;
+  renderResult();
+  show('result');
+}
+function failPhoto(kind) {
+  run++;
+  newReport();
+  resetWorking();
+  show('working');
+  const unclear = kind === 'unclear';
+  setStep('photo', 'failed', unclear ? "Couldn't tell what the problem is" : "Couldn't reach the photo reader");
+  $('w-notice').textContent = unclear
+    ? "FixFinder couldn't tell what the problem is from this photo."
+    : "FixFinder couldn't reach its photo reader. Try again, or describe the problem yourself.";
+  $('w-notice-wrap').hidden = false;
+  $('w-actions').hidden = false;
+  // A photo FixFinder couldn't make out leads with Retake photo, since reading it again would not help.
+  $('w-main').innerHTML = unclear ? `${icon('cam')}Retake photo` : `${icon('retry')}Try again`;
+}
+$('w-main').addEventListener('click', () => startReport());
+$('w-describe').addEventListener('click', openDescribe);
+
+// ---------- Describe it yourself ----------
+function openDescribe() {
+  $('d-input').value = '';
+  $('d-continue').disabled = true;
+  show('describe');
+  setTimeout(() => $('d-input').focus(), 250);
+}
+$('d-input').addEventListener('input', () => { $('d-continue').disabled = !norm($('d-input').value); });
+$('d-form').addEventListener('submit', (event) => {
+  event.preventDefault();
+  const text = norm($('d-input').value);
+  if (!text) return;
+  S.desc = text;
+  startReport({ from: 'location', byUser: true });
+});
+
+// ---------- Location needed ----------
+$('ln-ask').addEventListener('click', () => startReport({ from: 'location' }));
+
+// ---------- Result ----------
+function renderResult() {
+  $('r-desc').textContent = S.desc;
+  $('r-desc-chip').hidden = !S.edited;
+  $('r-loc').textContent = S.loc;
+  $('r-loc-chip').hidden = !S.picked;
+  $('r-loc-note').hidden = !S.picked;
+  $('r-sheet').classList.remove('editing');
+  $('r-actions').hidden = false;
+}
+function startEditing() {
+  $('r-input').value = S.desc;
+  $('r-sheet').classList.add('editing');
+  $('r-actions').hidden = true; // Done waits until the edit is saved or cancelled
+  $('r-input').focus();
+  $('r-input').select();
+}
+function cancelEditing() {
+  $('r-sheet').classList.remove('editing');
+  $('r-actions').hidden = false;
+  $('r-edit').focus();
+}
+$('r-edit').addEventListener('click', startEditing);
+$('r-cancel').addEventListener('click', cancelEditing);
+$('r-input').addEventListener('keydown', (event) => { if (event.key === 'Escape') cancelEditing(); });
+$('r-form').addEventListener('submit', (event) => {
+  event.preventDefault();
+  const text = norm($('r-input').value);
+  if (text && text !== S.desc) { S.desc = text; S.edited = true; }
+  renderResult();
+  $('r-edit').focus();
+});
+$('r-retake').addEventListener('click', () => startReport());
+$('r-change').addEventListener('click', openPicker);
+$('r-map').addEventListener('click', openPicker);
+
+// ---------- Change location ----------
+const pk = { x: 0, y: 0, drag: null };
+const clamp = (n, lo, hi) => Math.max(lo, Math.min(hi, n));
+function setPkStatus(text) { $('pk-status').textContent = text; }
+function openPicker() {
+  pk.x = 0; pk.y = 0; pk.drag = null;
+  $('pk-svg').style.transform = '';
+  setPkStatus(`Current location: ${S.loc}`);
+  $('pk-use').disabled = true;
+  $('picker').classList.add('open');
+  $('picker').setAttribute('aria-hidden', 'false');
+}
+function closePicker() {
+  $('picker').classList.remove('open');
+  $('picker').setAttribute('aria-hidden', 'true');
+}
+$('pk-map').addEventListener('pointerdown', (event) => {
+  pk.drag = { sx: event.clientX, sy: event.clientY, ox: pk.x, oy: pk.y };
+  $('pk-map').setPointerCapture(event.pointerId);
+  $('pk-map').classList.add('dragging');
+  setPkStatus('Adjusting the pin…');
+  $('pk-use').disabled = true;
+});
+$('pk-map').addEventListener('pointermove', (event) => {
+  if (!pk.drag) return;
+  pk.x = clamp(pk.drag.ox + event.clientX - pk.drag.sx, -380, 380);
+  pk.y = clamp(pk.drag.oy + event.clientY - pk.drag.sy, -380, 380);
+  $('pk-svg').style.transform = `translate(${pk.x}px, ${pk.y}px)`;
+});
+function endDrag() {
+  if (!pk.drag) return;
+  pk.drag = null;
+  $('pk-map').classList.remove('dragging');
+  const moved = Math.hypot(pk.x, pk.y) >= 6;
+  setPkStatus(moved ? 'Use this location to confirm the pin and look up its name.' : `Current location: ${S.loc}`);
+  $('pk-use').disabled = !moved;
+}
+$('pk-map').addEventListener('pointerup', endDrag);
+$('pk-map').addEventListener('pointercancel', endDrag);
+// A name the way a person would say it: an address on Shattuck, or the nearest corner.
+function nameFor(x, y) {
+  const px = 450 - x;
+  const py = 450 - y;
+  if (Math.abs(px - 450) < 30) return `${Math.round((2160 + (py - 450) * 0.4) / 10) * 10} Shattuck Avenue, Berkeley`;
+  const across = [['Martin Luther King Jr Way', 39], ['Milvia St', 231], ['Shattuck Ave', 450], ['Oxford St', 701]];
+  const along = [['University Ave', 60], ['Addison St', 330], ['Center St', 480], ['Allston Way', 720]];
+  const near = (list, at) => list.reduce((best, s) => (Math.abs(s[1] - at) < Math.abs(best[1] - at) ? s : best))[0];
+  return `${near(across, px)} & ${near(along, py)}, Berkeley`;
+}
+$('pk-use').addEventListener('click', async () => {
+  $('pk-use').disabled = true;
+  setPkStatus('Finding a name for this location…');
+  await wait(800);
+  S.loc = nameFor(pk.x, pk.y);
+  S.picked = true;
+  closePicker();
+  renderResult();
+});
+document.querySelectorAll('[data-picker-cancel]').forEach((b) => b.addEventListener('click', closePicker));
+document.addEventListener('keydown', (event) => {
+  if (event.key !== 'Escape') return;
+  if ($('ask').classList.contains('open')) closeAsk();
+  else if ($('picker').classList.contains('open')) closePicker();
+  else if (phone.classList.contains('menu-open')) setMenu(false);
+});
+
+// ---------- Check the report (#17) ----------
+const HOW = {
+  form: {
+    goes: "Berkeley 311's online form",
+    button: () => `Continue to the form${icon('arrow')}`,
+  },
+  email: {
+    goes: 'Email, from your own mail app',
+    button: () => `${icon('mail')}Submit by email`,
+  },
+};
+// A fill-in-the-blanks draft until the AI writes one (#17).
+function autoDraft() {
+  const thing = S.desc.charAt(0).toLowerCase() + S.desc.slice(1);
+  const article = /^[aeiou]/i.test(thing) ? 'an' : 'a';
+  return `Hello, I'd like to report ${article} ${thing} at ${S.loc}. I noticed it today and attached a photo. Could you please take a look? Thank you.`;
+}
+function reportText() { return S.textEdited ? S.text : autoDraft(); }
+function openCheck() {
+  const how = HOW[S.channel];
+  $('c-how').textContent = how.goes;
+  $('c-desc').textContent = S.desc;
+  $('c-loc').textContent = S.loc;
+  $('c-text').value = reportText();
+  $('c-text-chip').hidden = !S.textEdited;
+  $('c-by').hidden = S.textEdited;
+  $('c-submit').innerHTML = how.button();
+  show('check');
+  fitText($('c-text'));
+}
+$('r-draft').addEventListener('click', openCheck);
+// Going back to Result and returning keeps the user's edits (#17).
+// The box grows with the text, so there's no empty space under a short draft.
+function fitText(box) {
+  box.style.height = 'auto';
+  box.style.height = `${box.scrollHeight + 2}px`;
+}
+$('c-text').addEventListener('input', () => {
+  fitText($('c-text'));
+  S.text = $('c-text').value;
+  S.textEdited = norm(S.text) !== autoDraft();
+  $('c-text-chip').hidden = !S.textEdited;
+  $('c-by').hidden = S.textEdited;
+});
+let toastTimer;
+function toast(text) {
+  $('toast-text').textContent = text;
+  $('toast').classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => $('toast').classList.remove('show'), 1800);
+}
+// Leaving for the mail app or the form is drawn as a short pause; coming back, FixFinder asks how it went.
+async function leaveAndReturn(message) {
+  const me = ++run;
+  toast(message);
+  await wait(1700); if (run !== me) return;
+  openAsk();
+}
+$('c-submit').addEventListener('click', () => {
+  if (S.channel === 'email') { leaveAndReturn('Opening your mail app…'); return; }
+  $('h-text').textContent = reportText();
+  show('handoff');
+});
+
+// ---------- Finish on the form (#39) ----------
+$('h-copy').addEventListener('click', () => toast('Report text copied'));
+$('h-open').addEventListener('click', () => leaveAndReturn('Report text copied. Opening the form…'));
+
+// ---------- Did you send it? (#38, #39) ----------
+function openAsk() {
+  const email = S.channel === 'email';
+  $('ask-title').textContent = email ? 'Did you send the email?' : 'Did you submit the form?';
+  $('ask-help').textContent = email
+    ? "FixFinder can't see your mail app, so it asks. If you didn't send it, your report is still here."
+    : "FixFinder can't see Berkeley 311's site, so it asks. If you didn't submit it, you can open the form again.";
+  $('ask-yes').textContent = email ? 'Yes, I sent it' : 'Yes, I submitted it';
+  $('toast').classList.remove('show');
+  $('ask').classList.add('open');
+  $('ask').setAttribute('aria-hidden', 'false');
+}
+function closeAsk() {
+  $('ask').classList.remove('open');
+  $('ask').setAttribute('aria-hidden', 'true');
+}
+$('ask-yes').addEventListener('click', openSent);
+$('ask-no').addEventListener('click', closeAsk); // stays where the user was, with their edits
+
+// ---------- Sent ----------
+function openSent() {
+  $('s-how').textContent = S.channel === 'email'
+    ? 'It went by email, from your own address.'
+    : "You submitted it on Berkeley 311's form.";
+  $('s-desc').textContent = S.desc;
+  $('s-loc').textContent = S.loc;
+  show('sent');
+}
+
+// ---------- Report detail ----------
+const REPORTS = {
+  streetlight: { title: 'Broken streetlight', where: 'Telegraph Ave & Dwight Way', when: 'Nov 12', photo: 'streetlight.png', pos: 'center 40%',
+    party: 'Berkeley Public Works', source: 'City of Berkeley Public Works', caseNo: '2411-0382', at: 1, dates: ['Nov 12', 'Nov 14'],
+    text: "Hello, I'd like to report a broken streetlight at Telegraph Ave & Dwight Way. It has been dark for a few nights and I attached a photo. Could you please take a look? Thank you." },
+  pothole: { title: 'Pothole', where: 'Ashby Ave & College Ave', when: 'Nov 27', photo: 'potholes-street.webp', pos: 'center',
+    party: 'Caltrans', source: 'Caltrans', caseNo: null, at: 0, dates: ['Nov 27'],
+    text: "Hello, I'd like to report a pothole at Ashby Ave & College Ave. I noticed it today and attached a photo. Could you please take a look? Thank you." },
+  sign: { title: 'Missing street sign', where: 'Hearst Ave & Oxford St', when: 'Oct 28', photo: 'street-sign.webp', pos: 'center 40%',
+    party: 'Berkeley Public Works', source: 'City of Berkeley Public Works', caseNo: '2410-1177', at: 2, dates: ['Oct 28', 'Oct 29', 'Nov 6'],
+    text: "Hello, I'd like to report a street sign that was knocked down at Hearst Ave & Oxford St. I attached a photo. Could you please take a look? Thank you." },
+};
+const STAGES = [
+  { name: 'Submitted', icon: 'send', line: (r) => `Sent to ${r.party}` },
+  { name: 'Received', icon: 'inbox', line: (r) => `${r.party} received it` },
+  { name: 'Resolved', icon: 'check', line: (r) => `${r.party} marked it fixed` },
+];
+function openDetail(key) {
+  const r = REPORTS[key];
+  $('dt-photo').style.backgroundImage = r.photo ? `url(${r.photo})` : '';
+  $('dt-photo').style.backgroundPosition = r.pos || '';
+  $('dt-photo').innerHTML = r.photo ? '' : icon('sign');
+  $('dt-title').textContent = r.title;
+  $('dt-meta').textContent = `${r.where} · reported ${r.when}`;
+  $('dt-tl').innerHTML = STAGES.map((stage, i) => {
+    const reached = i <= r.at;
+    const dot = !reached ? 'dot todo' : i === 2 ? 'dot ok' : i === r.at ? 'dot now' : 'dot';
+    const detail = reached ? `${stage.line(r)} · ${r.dates[i]}` : i === r.at + 1 ? `Waiting for ${r.party}` : '';
+    const cls = `${reached ? '' : 'todo'} ${i >= r.at ? 'to-todo' : ''}`;
+    return `<li class="${cls}"><span class="${dot}">${icon(stage.icon)}</span><span><span class="tl-title">${stage.name}</span>${detail ? `<span class="small">${detail}</span>` : ''}</span></li>`;
+  }).join('');
+  $('dt-party').textContent = r.party;
+  $('dt-source').textContent = `Source: ${r.source}`;
+  $('dt-case-field').hidden = !r.caseNo;
+  $('dt-case').textContent = r.caseNo || '';
+  $('dt-text').textContent = r.text;
+  show('detail');
+}
+document.querySelectorAll('[data-detail]').forEach((card) => card.addEventListener('click', () => openDetail(card.dataset.detail)));
+
+// ---------- Panel ----------
+function showResult() { run++; newReport(); renderResult(); show('result'); }
+const JUMPS = {
+  home: () => { show('home'); setHomeNotice(null); },
+  'home-notice': () => { show('home'); setHomeNotice(NOTICE_LOCATION); },
+  menu: () => { show('home'); setMenu(true); },
+  working: () => startReport(),
+  unclear: () => failPhoto('unclear'),
+  unreachable: () => failPhoto('unreachable'),
+  describe: () => { failPhoto('unclear'); openDescribe(); },
+  locneeded: () => { run++; $('ln-still').hidden = true; show('locneeded'); },
+  stilloff: () => { run++; $('ln-still').hidden = false; show('locneeded'); },
+  result: showResult,
+  edit: () => { showResult(); startEditing(); },
+  picker: () => { showResult(); openPicker(); },
+  'check-form': () => { showResult(); S.channel = 'form'; openCheck(); },
+  'check-email': () => { showResult(); S.channel = 'email'; openCheck(); },
+  handoff: () => { showResult(); openCheck(); $('h-text').textContent = reportText(); show('handoff'); },
+  ask: () => { showResult(); openCheck(); $('h-text').textContent = reportText(); show('handoff'); openAsk(); },
+  sent: () => { showResult(); openSent(); },
+  detail: () => openDetail('streetlight'),
+  reports: () => show('reports'),
+  settings: () => show('settings'),
+};
+document.querySelectorAll('[data-jump]').forEach((button) => {
+  button.addEventListener('click', () => {
+    document.querySelectorAll('[data-jump]').forEach((b) => b.classList.toggle('on', b === button));
+    JUMPS[button.dataset.jump]();
+  });
+});
+resetWorking();
+</script>
+</body>
+</html>
