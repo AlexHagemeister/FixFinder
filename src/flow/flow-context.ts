@@ -19,6 +19,12 @@ export function normalizeDescription(text: string): string {
   return text.replace(/\s+/g, " ").trim();
 }
 
+/** Builds the initial fill-in-the-blanks report text from the current description and location. */
+export function buildDefaultReportText(description: string, location: FoundLocation | null): string {
+  const place = location?.location ?? "the reported location";
+  return `${description} at ${place}. Photo attached.`;
+}
+
 /** The description FixFinder suggests from the photo, like "Overflowing trash can". */
 export interface PhotoDescription {
   text: string;
@@ -41,8 +47,10 @@ export interface FlowState {
   location: FoundLocation | null;
   /** The location the user confirmed on the map. The original location remains associated with the lookup. */
   correctedLocation?: FoundLocation;
-  /** What the photo step found, or what the user typed in Describe it yourself. */
+    /** What the photo step found, or what the user typed in Describe it yourself. */
   description: PhotoDescription | null;
+  /** The user-edited report text on Check the report, or null until the user edits it. */
+  reportText: string | null;
   /** Set when the photo step did not work. Working then offers next steps instead of carrying on. */
   photoProblem: PhotoProblem | null;
   result: LookupResponse | null;
@@ -71,6 +79,8 @@ export interface FlowActions {
   describeItYourself: (text: string) => void;
   /** Updates the description from Result. Empty or unchanged text leaves it as it was. */
   editDescription: (text: string) => void;
+  /** Saves the user's edited report text on Check the report. */
+  setReportText: (text: string) => void;
 }
 
 export type FlowValue = FlowState & FlowActions;

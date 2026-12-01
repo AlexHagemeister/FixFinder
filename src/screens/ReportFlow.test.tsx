@@ -233,9 +233,9 @@ describe("Report flow", () => {
     // Location is asked for after the photo is read, on the location step. The photo step shows what it found.
     await vi.waitFor(() => expect(geo.getCurrentPosition).toHaveBeenCalledTimes(1));
     expect(describePhoto).toHaveBeenCalledWith(file);
-    expect(screen.getByText("Overflowing trash can")).toBeInTheDocument();
     // The ask goes out in the same moment the step changes, so the screen can show it a moment after the ask.
     expect(await screen.findByText("Getting your location")).toBeInTheDocument();
+    expect(screen.getByText("Overflowing trash can")).toBeInTheDocument();
     geo.allow();
 
     expect(await screen.findByRole("heading", { name: "Here is what FixFinder found" })).toBeInTheDocument();
@@ -615,7 +615,7 @@ describe("Report flow", () => {
     expect(screen.getByRole("navigation", { name: "Main" })).toBeInTheDocument();
   });
 
-  it.each(["/working", "/location-needed", "/result"])("sends a direct visit to %s with no photo back to Home", async (path) => {
+  it.each(["/working", "/location-needed", "/result", "/report"])("sends a direct visit to %s with no photo back to Home", async (path) => {
     const router = await renderAt(path);
 
     expect(await screen.findByRole("heading", { level: 1, name: "See something broken?" })).toBeInTheDocument();
@@ -989,5 +989,109 @@ describe("Editing the description on Result", () => {
 
     expect(screen.getByText("Overflowing trash can")).toBeInTheDocument();
     expect(screen.queryByText("Your edit")).not.toBeInTheDocument();
+  });
+});
+
+describe("Check the report", () => {
+  async function reachResult() {
+    const geo = stubGeolocation();
+    const router = await renderAt("/");
+    await takePhoto();
+    await vi.waitFor(() => expect(geo.getCurrentPosition).toHaveBeenCalledTimes(1));
+    geo.allow();
+    await screen.findByRole("heading", { name: "Here is what FixFinder found" });
+    return router;
+  }
+
+  it("opens from Result with destination, source, photo, description, location, drafted text, and no tab bar", async () => {
+    const router = await reachResult();
+
+    fireEvent.click(screen.getByRole("button", { name: "Looks right, draft the report" }));
+
+    expect(await screen.findByRole("heading", { name: "Check the report" })).toBeInTheDocument();
+    expect(router.state.location.pathname).toBe("/report");
+    expect(screen.queryByRole("navigation", { name: "Main" })).not.toBeInTheDocument();
+    expect(screen.getByText("Berkeley Public Works")).toBeInTheDocument();
+    expect(screen.getByText("Goes to").parentElement).toHaveTextContent("Sample");
+    expect(screen.getByText(/Reporting channel:/)).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /Source: City of Berkeley, Street Repair page/ })).toHaveAttribute(
+      "href",
+      "https://berkeleyca.gov/street-repair",
+    );
+    expect(screen.getByRole("img", { name: "Your photo" })).toHaveAttribute("src", "blob:photo");
+    expect(screen.getByText("Overflowing trash can")).toBeInTheDocument();
+    expect(screen.getByText("2160 Shattuck Avenue, Berkeley")).toBeInTheDocument();
+    expect(screen.getByText("Photo attached")).toBeInTheDocument();
+    expect(screen.getByLabelText("Report text")).toHaveValue(
+      "Overflowing trash can at 2160 Shattuck Avenue, Berkeley. Photo attached.",
+    );
+    expect(screen.getByText("Nothing is sent until you tap Submit.")).toBeInTheDocument();
+  });
+
+  it("matches description and location corrected on Result", async () => {
+    Object.defineProperties(HTMLDialogElement.prototype, {
+      showModal: { configurable: true, value(this: HTMLDialogElement) { this.open = true; } },
+      close: { configurable: true, value(this: HTMLDialogElement) { this.open = false; } },
+    });
+    await reachResult();
+
+    fireEvent.click(screen.getByRole("button", { name: /Description.*Overflowing trash can/ }));
+    fireEvent.change(screen.getByLabelText("Description"), { target: { value: "Broken curb" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+
+    vi.mocked(reverseGeocode).mockResolvedValueOnce({
+      ...SHATTUCK,
+      address: { house_number: "2000", road: "Oxford Street", city: "Berkeley" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Change location" }));
+    await screen.findByRole("dialog", { name: "Change location" });
+    act(() => {
+      mapEvents.tilesLoaded();
+      mapEvents.moveEnd();
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Use this location" }));
+    await screen.findByText("2000 Oxford Street, Berkeley");
+
+    fireEvent.click(screen.getByRole("button", { name: "Looks right, draft the report" }));
+
+    expect(await screen.findByRole("heading", { name: "Check the report" })).toBeInTheDocument();
+    expect(screen.getByText("Broken curb")).toBeInTheDocument();
+    expect(screen.getByText("2000 Oxford Street, Berkeley")).toBeInTheDocument();
+    expect(screen.getByLabelText("Report text")).toHaveValue(
+      "Broken curb at 2000 Oxford Street, Berkeley. Photo attached.",
+    );
+  });
+
+  it("keeps user-edited report text across Back and return without overwriting it on later Result edits", async () => {
+    const router = await reachResult();
+
+    fireEvent.click(screen.getByRole("button", { name: "Looks right, draft the report" }));
+    const field = await screen.findByLabelText("Report text");
+    fireEvent.change(field, { target: { value: "Custom wording from user." } });
+
+    fireEvent.click(screen.getByRole("button", { name: "Back to the guess" }));
+    expect(await screen.findByRole("heading", { name: "Here is what FixFinder found" })).toBeInTheDocument();
+    expect(router.state.location.pathname).toBe("/result");
+
+    fireEvent.click(screen.getByRole("button", { name: /Description.*Overflowing trash can/ }));
+    fireEvent.change(screen.getByLabelText("Description"), { target: { value: "Damaged trash bin" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+
+    fireEvent.click(screen.getByRole("button", { name: "Looks right, draft the report" }));
+    expect(await screen.findByRole("heading", { name: "Check the report" })).toBeInTheDocument();
+    expect(screen.getByText("Damaged trash bin")).toBeInTheDocument();
+    expect(screen.getByLabelText("Report text")).toHaveValue("Custom wording from user.");
+  });
+
+  it("plainly tells the user the report was not sent when tapping Submit", async () => {
+    await reachResult();
+
+    fireEvent.click(screen.getByRole("button", { name: "Looks right, draft the report" }));
+    await screen.findByRole("heading", { name: "Check the report" });
+
+    fireEvent.click(screen.getByRole("button", { name: "Submit report" }));
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "Your report was not sent. Sending isn't built yet, so nothing left your phone.",
+    );
   });
 });

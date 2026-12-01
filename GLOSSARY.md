@@ -104,7 +104,10 @@ _Avoid_: manual entry, enter description
 The screen FixFinder shows when the user denies location. It says FixFinder needs the location to find who is responsible and stops there, and offers Ask again, which carries on with the same photo. When the phone will likely not ask again, it lists the steps for turning location back on in the phone's settings.
 
 **Result**:
-The screen that shows what FixFinder found: the user's photo, the description, the location, the responsible party, and its source. Retake photo opens the camera for a new report, and Done goes back to Home.
+The screen that shows what FixFinder found: the user's photo, the description, the location, the responsible party, and its source. Retake photo opens the camera for a new report, Looks right, draft the report opens Check the report, and Done goes back to Home.
+
+**Check the report**:
+The screen after Result where the user reviews who the report goes to (with its source and reporting channel), the photo, the description, the location, and the drafted report text, and edits the report text before submitting.
 
 **Sample chip**:
 The small grey "Sample" chip beside a field on Result whose content is sample output, not FixFinder's real answer: the responsible party while FixFinder does not look it up yet, and the description when it came from the stand-in (until the user edits it, when the Your edit chip replaces it). Home's placeholder sections use the same chip.
@@ -134,4 +137,4 @@ The panel on Result that scrolls up over the bottom of the photo. It shows what 
 A short orange message that says why FixFinder stopped, like Home's message when FixFinder could not find the location, Working's message when it couldn't read the photo, or Location needed's line when location is still off after Ask again.
 
 **Report flow**:
-The path one photo takes through the screens: Home, then Working, then Result, or Location needed when the user denies location, or Describe it yourself when FixFinder couldn't read the photo. In code, `ReportFlow` holds the report in progress.
+The path one photo takes through the screens: Home, then Working, then Result, then Check the report, or Location needed when the user denies location, or Describe it yourself when FixFinder couldn't read the photo. In code, `ReportFlow` holds the report in progress.

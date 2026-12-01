@@ -1,6 +1,7 @@
 import type { RouteObject } from "react-router";
 import { ReportFlow } from "./flow/ReportFlow.tsx";
 import { DescribeYourself } from "./screens/DescribeYourself.tsx";
+import { CheckReport } from "./screens/CheckReport.tsx";
 import { Home } from "./screens/Home.tsx";
 import { LocationNeeded } from "./screens/LocationNeeded.tsx";
 import { MyReports } from "./screens/MyReports.tsx";
@@ -27,6 +28,7 @@ export const routes: RouteObject[] = [
       { path: "/describe", element: <DescribeYourself /> },
       { path: "/location-needed", element: <LocationNeeded /> },
       { path: "/result", element: <Result /> },
+      { path: "/report", element: <CheckReport /> },
     ],
   },
 ];
