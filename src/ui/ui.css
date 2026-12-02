@@ -67,6 +67,9 @@
 .ui-value { font-size: 17px; font-weight: 700; letter-spacing: -0.01em; line-height: 1.35; }
 .ui-body-text { margin: 0; font-size: 15px; line-height: 1.6; color: var(--ui-muted); }
 .ui-small { margin: 0; font-size: 13px; line-height: 1.55; color: var(--ui-muted); }
+.ui-title-head { display: flex; flex-direction: column; gap: 8px; }
+.ui-title-head.is-alone { padding-top: 28px; }
+.ui-title-row { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
 .ui-label { display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; color: var(--ui-muted); }
 .ui-highlight { color: var(--ui-accent); }
 
@@ -121,6 +124,7 @@
 .ui-row-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .ui-row-title { font-weight: 800; font-size: 16px; letter-spacing: -0.015em; line-height: 1.25; }
 .ui-row-meta { font-size: 12px; color: var(--ui-muted); margin-top: 4px; line-height: 1.5; }
+.ui-summary-row { display: flex; align-items: center; gap: 12px; }
 .ui-group { background: var(--ui-surface); border: 1px solid var(--ui-edge); border-radius: var(--ui-r-lg); overflow: hidden; }
 .ui-group-row { display: flex; align-items: center; gap: 14px; width: 100%; padding: 15px 16px; text-align: left; }
 .ui-group-row + .ui-group-row { border-top: 1px solid var(--ui-line); }
@@ -130,6 +134,8 @@
 .ui-chevron { color: var(--ui-faint); }
 .ui-section-head { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; }
 .ui-section-head .ui-section { flex: 1; }
+/* A one-line note right under a section heading (a placeholder section's note), before the section's content. */
+.ui-section-head + .ui-small { margin: -4px 0 12px; }
 .ui-count { font-size: 13px; font-weight: 700; color: var(--ui-faint); }
 
 /* ---------- Photos ---------- */

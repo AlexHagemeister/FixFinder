@@ -3,7 +3,7 @@ import {
   ActionButton, BackButton, BigMark, BodyText, BrandRow, Button, ButtonPair, Carousel, Chip, Display, Dock,
   ExternalLink, Field, Group, GroupRow, Highlight, Icon, ICON_NAMES, Label, Notice, NumberedSteps,
   PhotoOverlayButton, Quote, ReportCard, ReportRow, ReportStatus, Row, Rows, Screen, SectionHead, SectionTitle,
-  Sheet, Small, StatusTimeline, StepList, TextArea, TextInput, Title, Toast, TopBar, Value,
+  Sheet, Small, StatusTimeline, StepList, SummaryRow, TextArea, TextInput, Title, TitleHead, Toast, TopBar, Value,
 } from "./index.ts";
 import pothole from "./parts/pothole.webp";
 
@@ -90,6 +90,12 @@ export function PartsPage() {
         <BodyText>Who fixes a problem depends on where it is.</BodyText>
         <Small>A few words is enough. FixFinder uses it to find who is responsible.</Small>
         <Label icon="pin">Location</Label>
+      </Part>
+
+      <Part name="Title head" rule="The top of a report-flow screen: the Title, a Sample chip beside it when the content is sample, and the screen's one line under it.">
+        <TitleHead title="Sent to Berkeley Public Works" chip={<Chip tone="sample">Sample</Chip>}>
+          <BodyText>It went by email, from your own address.</BodyText>
+        </TitleHead>
       </Part>
 
       <Part name="Primary button" rule="At most one per screen, at the bottom: the step forward. Greyed out until it can do something.">
@@ -195,6 +201,16 @@ export function PartsPage() {
             </div>
           </Row>
         </Rows>
+      </Part>
+
+      <Part name="Summary row" rule="One report summed up, photo beside what and where (Sent). It doesn't open, so it sits in Rows with no chevron. A note under a section heading sits right under it.">
+        <div>
+          <SectionHead title="Will be saved to My reports" end={<Chip tone="sample">Sample</Chip>} />
+          <Small>This is what will be saved to My reports once saving is built.</Small>
+          <Rows>
+            <SummaryRow photo={pothole} alt="Your photo" title="Pothole" meta="2160 Shattuck Avenue, Berkeley" />
+          </Rows>
+        </div>
       </Part>
 
       <Part name="Group" rule="Rows that each open something, in one card: icon tile, name, current value, chevron.">

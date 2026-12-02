@@ -12,6 +12,22 @@ export function Title({ children, as: Tag = "h1", id }: { children: ReactNode; a
   return <Tag className="ui-title" id={id}>{children}</Tag>;
 }
 
+/**
+ * The top of a report-flow screen: its Title, a chip beside it when the content is sample, and the screen's one line
+ * under it (Sent: "It went by email, from your own address."). `alone` adds room above when no TopBar sits there.
+ */
+export function TitleHead({ title, chip, alone, children }: { title: ReactNode; chip?: ReactNode; alone?: boolean; children?: ReactNode }) {
+  return (
+    <div className={alone ? "ui-title-head is-alone" : "ui-title-head"}>
+      <div className="ui-title-row">
+        <Title>{title}</Title>
+        {chip}
+      </div>
+      {children}
+    </div>
+  );
+}
+
 export function SectionTitle({ children }: { children: ReactNode }) {
   return <h2 className="ui-section">{children}</h2>;
 }

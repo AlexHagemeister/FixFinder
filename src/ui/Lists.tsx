@@ -40,6 +40,22 @@ export function Row({ title, meta, action, children }: { title: ReactNode; meta?
   );
 }
 
+/**
+ * One report summed up in Rows, with its photo beside what and where (Sent). It doesn't open, so no chevron; a report
+ * that opens is a ReportRow in a Group.
+ */
+export function SummaryRow({ photo, alt, title, meta }: { photo?: string; alt?: string; title: ReactNode; meta?: ReactNode }) {
+  return (
+    <div className="ui-row ui-summary-row">
+      <Thumb src={photo} alt={alt} />
+      <div className="ui-grow">
+        <div className="ui-row-title">{title}</div>
+        {meta && <div className="ui-row-meta">{meta}</div>}
+      </div>
+    </div>
+  );
+}
+
 /** Rows that each open something, in one card (Settings, My reports). */
 export function Group({ children, label }: { children: ReactNode; label?: string }) {
   return <div className="ui-group" role="list" aria-label={label}>{children}</div>;
