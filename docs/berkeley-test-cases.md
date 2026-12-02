@@ -11,7 +11,7 @@ All in `src/routing/`:
 - `berkeley-routing.ts`: the routing table. `PARTIES` holds each responsible party with its public name, what it handles, its source, its row in Brian's sheet, and its reporting channels, each with a source. `ROUTES` maps a kind of problem in a context (city street, state highway, campus, and so on) to a party and channel, with a short reason.
 - `channel-rule.ts`: the channel rule below, as a pure function `pickChannel(party, problem, emergency)`. It reads only the channels, never the routes.
 - `berkeley-test-cases.ts`: Brian's cases, each with one expected party and channel (or out of bounds), its emergency reading, a note, and its photos. Case 19 is split into 19a (fallen tree) and 19b (knocked-over streetlight).
-- `berkeley-routing.test.ts`: fails when a case or route names a party or channel the table doesn't have, when its channel isn't the one the rule picks, when a party or channel has no source, or when an out-of-bounds case names a party.
+- `berkeley-routing.test.ts`: fails when a case or route names a party or channel the table doesn't have, when its channel isn't the one the rule picks, when a party or channel has no source, or when an out-of-bounds case has a context or channel.
 
 The sheet's "intake" column is `namedForProblem` in the table. The lookup that uses all of this is #26.
 
