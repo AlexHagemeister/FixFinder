@@ -6,6 +6,7 @@ import {
   buildReportSubject,
   resolveEmailRecipient,
   TEST_REPORT_EMAIL,
+  savedPhotoName,
   testModeLine,
   USE_REAL_REPORT_ADDRESSES,
 } from "./email-report.ts";
@@ -74,5 +75,12 @@ describe("email-report", () => {
     expect(decodeURIComponent(url)).toContain("Overflowing trash can — 2160 Shattuck Avenue, Berkeley");
     expect(decodeURIComponent(url)).toContain("Custom wording from user.");
     expect(decodeURIComponent(url)).toContain("Responsible party: Berkeley Public Works");
+  });
+
+  it("names the saved photo after its type, and falls back to jpg", () => {
+    expect(savedPhotoName("image/jpeg")).toBe("fixfinder-photo.jpg");
+    expect(savedPhotoName("image/webp")).toBe("fixfinder-photo.webp");
+    expect(savedPhotoName("image/png")).toBe("fixfinder-photo.png");
+    expect(savedPhotoName("")).toBe("fixfinder-photo.jpg");
   });
 });

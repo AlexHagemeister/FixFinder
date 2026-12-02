@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Navigate, useNavigate } from "react-router";
-import { buildReportMailto, MAIL_APP_PAUSE_MS, openMailto, testModeLine } from "../flow/email-report.ts";
+import { buildReportMailto, MAIL_APP_PAUSE_MS, openMailto, savedPhotoName, testModeLine } from "../flow/email-report.ts";
 import { buildDefaultReportText, useReportFlow } from "../flow/flow-context.ts";
 import { BackIcon, ExternalIcon } from "../icons.tsx";
 import type { LookupChannel } from "../lookup/lookup.ts";
@@ -111,24 +111,6 @@ export function CheckReport() {
               {!isEmail && <span className="field-name">Photo attached</span>}
             </div>
           </div>
-          {isEmail && (
-            <div className="stack">
-              <span className="small">FixFinder can&apos;t attach your photo to the email.</span>
-              <NumberedSteps
-                label="Sending your photo"
-                steps={[
-                  <>
-                    <a className="link-btn" href={photo.url} download="fixfinder-photo.jpg">
-                      Save photo
-                    </a>{" "}
-                    if it isn&apos;t on your phone yet.
-                  </>,
-                  "Tap Submit by email.",
-                  "In your mail app, add the photo as an attachment before you send.",
-                ]}
-              />
-            </div>
-          )}
           <div className="stack report-text-field">
             <label className="field-label" htmlFor="report-text">
               Report text
@@ -144,6 +126,24 @@ export function CheckReport() {
               }}
             />
           </div>
+          {isEmail && (
+            <div className="stack">
+              <span className="small">FixFinder can&apos;t attach your photo to the email.</span>
+              <NumberedSteps
+                label="Sending your photo"
+                steps={[
+                  <>
+                    <a className="link-btn" href={photo.url} download={savedPhotoName(photo.file.type)}>
+                      Save photo
+                    </a>{" "}
+                    if it isn&apos;t on your phone yet.
+                  </>,
+                  "Tap Submit by email.",
+                  "In your mail app, add the photo as an attachment before you send.",
+                ]}
+              />
+            </div>
+          )}
         </div>
         {!isEmail && submitted && (
           <p className="notice" role="alert">
@@ -153,7 +153,9 @@ export function CheckReport() {
       </div>
       <div className="actions">
         <p className="small center">
-          {isEmail ? "Nothing is sent until you send it there." : "Nothing is sent until you tap Submit."}
+          {isEmail
+            ? "Opens in your mail app and goes out from your own email address. Nothing is sent until you send it there."
+            : "Nothing is sent until you tap Submit."}
         </p>
         <button type="button" className="btn primary" onClick={handleSubmit}>
           {isEmail ? "Submit by email" : "Submit report"}

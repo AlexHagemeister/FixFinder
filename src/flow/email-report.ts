@@ -57,3 +57,16 @@ export function buildReportMailto(draft: EmailReportDraft): string {
 export function openMailto(url: string): void {
   window.location.href = url;
 }
+
+const PHOTO_EXTENSIONS: Record<string, string> = {
+  "image/jpeg": "jpg",
+  "image/png": "png",
+  "image/webp": "webp",
+  "image/heic": "heic",
+  "image/heif": "heif",
+};
+
+/** The file name Save photo downloads under, with the extension that matches the photo's type (jpg when unknown). */
+export function savedPhotoName(type: string): string {
+  return `fixfinder-photo.${PHOTO_EXTENSIONS[type] ?? "jpg"}`;
+}

@@ -1448,8 +1448,12 @@ describe("Check the report", () => {
     expect(
       screen.getByText(`Test mode: the email goes to ${TEST_REPORT_EMAIL} instead.`),
     ).toBeInTheDocument();
-    expect(screen.getByText("Nothing is sent until you send it there.")).toBeInTheDocument();
-    expect(screen.getAllByText(/own (mail app|email address)/)).toHaveLength(1);
+    expect(
+      screen.getByText(
+        "Opens in your mail app and goes out from your own email address. Nothing is sent until you send it there.",
+      ),
+    ).toBeInTheDocument();
+    expect(screen.getAllByText(/own email address/)).toHaveLength(1);
   });
 
   it("matches description and location corrected on Result", async () => {
@@ -1539,6 +1543,8 @@ describe("Check the report", () => {
     const sheet = await screen.findByRole("dialog", { name: "Did you send the email?" });
     expect(screen.queryByRole("status")).not.toBeInTheDocument();
     expect(within(sheet).getByText("Did you attach your photo? If not, add it in your mail app before you send.")).toBeInTheDocument();
+    // Focus is inside the sheet, so Enter or Space can't reach Submit by email behind it.
+    expect(sheet).toHaveFocus();
     fireEvent.click(within(sheet).getByRole("button", { name: "Not yet" }));
 
     expect(screen.queryByRole("dialog", { name: "Did you send the email?" })).not.toBeInTheDocument();
