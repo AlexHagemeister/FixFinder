@@ -730,7 +730,7 @@ describe("Filling in Result, and Next", () => {
 
     // The gate sits between the rows it checks and the row it holds back, which just waits.
     const gate = screen.getByRole("group", { name: "Check before the lookup" });
-    expect(within(gate).getByText("Check these two and edit them if needed, then tap Next.")).toBeInTheDocument();
+    expect(within(gate).getByText("Look right?")).toBeInTheDocument();
     expect(within(gate).getByRole("button", { name: "Next" })).toBeInTheDocument();
     const row = screen.getByText("Responsible party").closest(".row")!;
     expect(gate.compareDocumentPosition(row) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();

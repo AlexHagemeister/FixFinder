@@ -219,7 +219,8 @@ div.result-photo { background: var(--photo-bg); }
   background: var(--accent-soft);
   border-bottom: 1px solid var(--line-soft);
 }
-.result-gate-text { flex: 1; font-size: 15px; line-height: 1.35; color: var(--fg); }
+.result-gate-text { flex: 1; display: flex; align-items: center; gap: 8px; font-size: 16px; font-weight: 600; color: var(--fg); }
+.result-gate-text svg { flex-shrink: 0; color: var(--warn-text); }
 /* A step that has not started yet is greyed out, so it reads as not yet reachable. */
 .row-waiting .stack { opacity: 0.55; }
 .row-wrap { flex-wrap: wrap; row-gap: 10px; }

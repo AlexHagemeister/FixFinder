@@ -9,7 +9,7 @@ import {
   type StepStatus,
 } from "../flow/flow-context.ts";
 import { AlertIcon, CheckIcon, ExternalIcon } from "../icons.tsx";
-import { PhotoOverlayButton } from "../ui/index.ts";
+import { Icon, PhotoOverlayButton } from "../ui/index.ts";
 import { PhotoInput } from "./PhotoInput.tsx";
 import { ChangeLocation } from "./ChangeLocation.tsx";
 import { LocationMapPreview } from "./LocationMapPreview.tsx";
@@ -366,7 +366,12 @@ export function Result() {
                 Save and Cancel. */}
             {readyForNext && !editing && (
               <div className="result-gate" role="group" aria-label="Check before the lookup">
-                <span className="result-gate-text">Check these two and edit them if needed, then tap Next.</span>
+                {/* The arrow points at the two rows to check; their own Edit and Change say how to fix them, so the
+                    words only need to ask. */}
+                <span className="result-gate-text">
+                  <Icon name="arrowUp" size={18} strokeWidth={2} />
+                  Look right?
+                </span>
                 <button type="button" className="btn small primary row-next" onClick={next}>
                   Next
                 </button>
