@@ -775,8 +775,10 @@ describe("Filling in Result, and Next", () => {
     const { file } = await reachNext();
 
     fireEvent.click(screen.getByRole("button", { name: /Description.*Fallen street sign pole/ }));
-    // The editor has its own Cancel, so Next and the top bar's Cancel step aside while it is open.
+    // The editor has its own Cancel, so Next and the Cancel on the photo step aside while it is open, and the row no
+    // longer points at Next.
     expect(screen.queryByRole("button", { name: "Next" })).not.toBeInTheDocument();
+    expect(screen.queryByText(/then tap Next/)).not.toBeInTheDocument();
     fireEvent.change(screen.getByLabelText("Description"), { target: { value: "  Downed   streetlight " } });
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
 

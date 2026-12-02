@@ -365,7 +365,8 @@ export function Result() {
                 id="responsibleParty"
                 status={steps.responsibleParty}
                 detail={
-                  readyForNext
+                  // While the description editor is open, Next steps aside, so the row just waits.
+                  readyForNext && !editing
                     ? "Check the two above, then tap Next"
                     : steps.responsibleParty === "failed"
                       ? "Couldn't finish the lookup"
