@@ -142,56 +142,44 @@ button { font: inherit; color: inherit; }
   font-size: 15px; line-height: 1.45; font-weight: 500;
 }
 
-/* Working: one row per step, with a mark for done, in progress, or waiting. */
-.steps { list-style: none; margin: 0; padding: 4px 16px; }
-.step { display: flex; gap: 14px; align-items: flex-start; padding: 14px 0; border-bottom: 1px solid var(--line-soft); }
-.step:last-child { border-bottom: none; }
+/* Result's step marks: one per row, for done, in progress, waiting, or failed. */
 .mark { width: 28px; height: 28px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; }
 .mark.done { border-radius: 14px; background: var(--ok); }
 .mark.failed { border-radius: 14px; background: var(--accent); }
 .spin { width: 22px; height: 22px; border-radius: 50%; border: 3px solid var(--accent-track); border-top-color: var(--accent); animation: spin 0.9s linear infinite; }
 .wait { width: 20px; height: 20px; border-radius: 50%; border: 2px solid var(--pending); }
-.step-title { font-size: 16px; font-weight: 600; }
-.step.waiting .step-title { color: var(--muted); }
 @keyframes spin { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) {
   .spin { animation: none; border-right-color: var(--accent); }
 }
 
-/* Result: what FixFinder found, one row per answer. */
-.result-scroll {
-  display: block;
-  padding: 0;
-  isolation: isolate;
-  scrollbar-width: none;
-}
-.result-scroll::-webkit-scrollbar { display: none; }
-.result-scroll > .top, .result-details {
+/* Result: the photo on top, then one row per step. The photo stays put above the details, which scroll under its
+   rounded bottom edge, so the photo is always in view, even on a short screen. */
+.result-top, .result-details {
   padding-left: max(20px, env(safe-area-inset-left, 0px));
   padding-right: max(20px, env(safe-area-inset-right, 0px));
 }
+.result-top { flex-shrink: 0; }
 .result-photo {
-  position: sticky;
-  top: -64px;
-  z-index: 0;
+  flex-shrink: 0;
   display: block;
   width: 100%;
-  height: clamp(180px, 36dvh, 320px);
+  height: clamp(140px, 30dvh, 300px);
   object-fit: cover;
   background: var(--photo-bg);
 }
-.result-details {
+.result-scroll {
+  display: block;
+  padding: 0;
   position: relative;
-  z-index: 1;
   margin-top: -24px;
-  padding-block: 20px;
   border-radius: 24px 24px 0 0;
   background: var(--bg);
+  scrollbar-width: none;
 }
+.result-scroll::-webkit-scrollbar { display: none; }
+.result-details { padding-block: 20px; }
 .result-details > * + * { margin-top: 16px; }
-@media (prefers-reduced-motion: reduce) {
-  .result-photo { position: static; }
-}
 .rows { display: flex; flex-direction: column; overflow: hidden; }
 .row { display: flex; align-items: flex-start; gap: 12px; padding: 14px 16px; border-bottom: 1px solid var(--line-soft); }
 .row:last-child { border-bottom: none; }

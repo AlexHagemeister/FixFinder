@@ -5,5 +5,4 @@ export const NOTICES = {
   locationFailed: "FixFinder could not find your location, so it stopped. Tap Take a photo to try again.",
   locationUnsupported: "This browser cannot share your location with FixFinder, so it stopped.",
   outsideBerkeley: "FixFinder covers Berkeley only for now, and this location is outside Berkeley, so it stopped.",
-  lookupFailed: "FixFinder could not find who is responsible, so it stopped. Tap Take a photo to try again.",
 } as const;

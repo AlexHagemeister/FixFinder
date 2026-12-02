@@ -4,7 +4,7 @@ import { MAX_DESCRIPTION_CHARS, normalizeDescription, useReportFlow } from "../f
 import { BackIcon } from "../icons.tsx";
 
 // Describe it yourself: when FixFinder couldn't read the photo, the user types the description, and the report carries
-// on to Working and Result with the same photo. Back returns to Working, where the other next step still waits.
+// on to Result with the same photo. Back returns to Result, where the other next step still waits.
 export function DescribeYourself() {
   const { photo, describeItYourself } = useReportFlow();
   const navigate = useNavigate();
@@ -23,7 +23,7 @@ export function DescribeYourself() {
     <main className="screen">
       <div className="scroll">
         <div className="top">
-          <button type="button" className="back" onClick={() => navigate("/working", { replace: true })}>
+          <button type="button" className="back" onClick={() => navigate("/result", { replace: true })}>
             <BackIcon />
             Back
           </button>

@@ -172,7 +172,7 @@
 .ui-rstatus .ui-icon { color: var(--ui-muted); }
 .ui-rstatus.is-ok, .ui-rstatus.is-ok .ui-icon { color: var(--ui-success); }
 
-/* ---------- Working's step list ---------- */
+/* ---------- Step list ---------- */
 .ui-steps { list-style: none; margin: 0; padding: 0; }
 .ui-step { display: flex; gap: 14px; position: relative; padding-bottom: 24px; }
 .ui-step:last-child { padding-bottom: 0; }

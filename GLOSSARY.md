@@ -97,25 +97,19 @@ A section of a real screen that shows sample content, marked with a Sample chip 
 The page at `/parts` that shows every part of the design system in `src/ui/`, each with its rule. It is for the team and its agents, not for users. See [DESIGN-SYSTEM.md](DESIGN-SYSTEM.md).
 _Avoid_: storybook, style guide, component gallery
 
-**Working**:
-The screen FixFinder shows after the photo is taken, listing each step it takes (reading the photo, pinning down the location, finding who is responsible) and whether each one worked. Once the photo is read, Working shows Check the description, and finding who is responsible waits for it. When reading the photo doesn't work, Working stops there with a notice and next steps: Retake photo or Try again, and Describe it yourself.
-
-**Check the description**:
-The field on Working, filled with the photo reader's description, where the user fixes it if it's wrong and confirms it. The location step carries on meanwhile, and the lookup starts only once the user confirms, with the description as they left it. A description from Describe it yourself skips it, and so does a report picked back up after Ask again whose description was already checked.
-
 **Try again**:
-Working's main next step when FixFinder couldn't reach the photo reader. It reads the same photo again. On Result, Try again looks up the responsible party again when the lookup for an edited description failed.
+Result's main next step when FixFinder couldn't reach the photo reader. It reads the same photo again. When a lookup of the responsible party fails, Try again in that row looks it up again.
 _Avoid_: retry, reload
 
 **Describe it yourself**:
-Working's quieter next step when reading the photo didn't work, and the screen it opens. The user types the description, and the report carries on with the same photo to Working and Result.
+Result's quieter next step when reading the photo didn't work, and the screen it opens. The user types the description, and the report carries on with the same photo back on Result.
 _Avoid_: manual entry, enter description
 
 **Location needed**:
 The screen FixFinder shows when the user denies location. It says FixFinder needs the location to find who is responsible and stops there, and offers Ask again, which carries on with the same photo. When the phone will likely not ask again, it lists the steps for turning location back on in the phone's settings.
 
 **Result**:
-The screen that shows what FixFinder found: the user's photo, the description, the location, the responsible party, and its source. Editing the description here looks up the responsible party again, with the same photo and the location the report uses now; drafting waits for that, and if it fails, Result keeps the earlier answer with a notice and Try again. Retake photo opens the camera for a new report, Looks right, draft the report opens Check the report, and Done goes back to Home.
+The screen FixFinder shows right after the photo is taken, and the one it works on: the user's photo on top, then one row each for the description, the location, and the responsible party with its source. Each row fills in place with a mark for where its step stands (waiting, running, done, or failed). Once the description and location are in, a line asks the user to check them, edit if needed, and tap Next, and only Next starts the lookup, with the description and location as Result shows them. After the lookup, editing the description looks up the responsible party again; drafting waits for that, and if it fails, Result keeps the earlier answer with a notice and Try again. When reading the photo doesn't work, the Description row says so with a notice, and Result offers Retake photo or Try again, and Describe it yourself. Cancel goes back to Home until there is an answer; then Retake photo opens the camera for a new report, Looks right, draft the report opens Check the report, and Done goes back to Home.
 
 **Check the report**:
 The screen after Result where the user reviews who the report goes to (with its source and reporting channel), the photo, the description, the location, and the drafted report text, and edits the report text before submitting.
@@ -142,10 +136,10 @@ The location picker opened from Result. The user moves the map beneath a centere
 The small map on Result that shows the pin alongside the location. Tapping the map preview opens Change location.
 
 **Result details**:
-The panel on Result that scrolls up over the bottom of the photo. It shows what FixFinder found and includes the map preview.
+The panel on Result below the photo, which scrolls under the photo's bottom edge while the photo stays in view. It holds the rows and the map preview.
 
 **Notice**:
-A short orange message that says why FixFinder stopped, like Home's message when FixFinder could not find the location, Working's message when it couldn't read the photo, or Location needed's line when location is still off after Ask again.
+A short orange message that says why FixFinder stopped, like Home's message when FixFinder could not find the location, Result's message when it couldn't read the photo or look up who is responsible, or Location needed's line when location is still off after Ask again.
 
 **Report flow**:
-The path one photo takes through the screens: Home, then Working, then Result, then Check the report, or Location needed when the user denies location, or Describe it yourself when FixFinder couldn't read the photo. In code, `ReportFlow` holds the report in progress.
+The path one photo takes through the screens: Home, then Result, then Check the report, or Location needed when the user denies location, or Describe it yourself when FixFinder couldn't read the photo. In code, `ReportFlow` holds the report in progress.

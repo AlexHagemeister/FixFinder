@@ -7,7 +7,7 @@ export function Display({ children }: { children: ReactNode }) {
   return <h1 className="ui-display">{children}</h1>;
 }
 
-/** The screen title on screens that aren't Home or a tab (Working, Check the report). */
+/** The screen title on screens that aren't Home or a tab (Result, Check the report). */
 export function Title({ children, as: Tag = "h1", id }: { children: ReactNode; as?: "h1" | "h2"; id?: string }) {
   return <Tag className="ui-title" id={id}>{children}</Tag>;
 }

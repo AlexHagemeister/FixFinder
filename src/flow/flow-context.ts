@@ -2,7 +2,7 @@ import { createContext, useContext } from "react";
 import type { FoundLocation } from "../location/location-detail.ts";
 import type { LookupResponse } from "../lookup/lookup.ts";
 
-/** The three steps the Working screen shows, in order. */
+/** The three steps Result fills in, in order: one row each for the description, the location, and the responsible party. */
 export type StepId = "photo" | "location" | "responsibleParty";
 export const STEP_ORDER: readonly StepId[] = ["photo", "location", "responsibleParty"];
 
@@ -30,20 +30,10 @@ export interface PhotoDescription {
   text: string;
   /** True when it came from the stand-in (`bun run dev`), not from reading this photo. Result says so. */
   sample: boolean;
-  /** True when the user typed it on Describe it yourself, so Working does not credit FixFinder with it. */
+  /** True when the user typed it on Describe it yourself, so Result does not mark it as FixFinder's sample output. */
   byUser?: boolean;
-  /** True when the user changed FixFinder's suggestion, on Working's check or on Result, so Result marks it as their edit. */
+  /** True when the user changed FixFinder's suggestion on Result, so Result marks it as their edit. */
   edited?: boolean;
-  /**
-   * True once the user has checked the description on Working. The lookup waits for that check, so a misread photo
-   * does not send the report to the wrong place. A description typed on Describe it yourself needs no check.
-   */
-  confirmed?: boolean;
-}
-
-/** True when Working should ask the user to check the description before the lookup runs. */
-export function needsCheck(description: PhotoDescription): boolean {
-  return !description.byUser && !description.confirmed;
 }
 
 export interface FlowState {
@@ -61,14 +51,15 @@ export interface FlowState {
   description: PhotoDescription | null;
   /** The user-edited report text on Check the report, or null until the user edits it. */
   reportText: string | null;
-  /** Set when the photo step did not work. Working then offers next steps instead of carrying on. */
+  /** Set when the photo step did not work. Result then offers next steps instead of carrying on. */
   photoProblem: PhotoProblem | null;
   result: LookupResponse | null;
-  /** The location `result` was looked up with: the one the location step found, or Change location's pick after a lookup again. */
+  /** The location `result` was looked up with: the one the location step found, or Change location's pick. */
   lookupLocation?: FoundLocation;
   /**
-   * Where the lookup again stands after the user edits the description on Result: running, failed, or answered that
-   * the location is outside Berkeley. Unset when there is none. A failed or outside answer keeps the previous result.
+   * Where the lookup again stands after the user edits the description once there is an answer: running, failed, or
+   * answered that the location is outside Berkeley. Unset when there is none. A failed or outside answer keeps the
+   * previous result. The first lookup shows in `steps.responsibleParty` instead.
    */
   recheck?: "running" | "failed" | "outsideBerkeley";
   /** A short message for Home when a run stopped early, such as when the location could not be found. */
@@ -82,7 +73,7 @@ export interface FlowState {
 }
 
 export interface FlowActions {
-  /** Starts a report from a photo the user just took. Opens the Working screen and runs the steps. */
+  /** Starts a report from a photo the user just took. Opens Result and runs the steps. */
   startReport: (file: File) => void;
   /**
    * Asks for location again after a denial. The report in progress carries on from the location step, same photo.
@@ -95,16 +86,17 @@ export interface FlowActions {
   /** Describe it yourself: carries on with the description the user typed, with the same photo. */
   describeItYourself: (text: string) => void;
   /**
-   * Confirms the description on Working's check, with any change the user made, and lets the lookup start with it.
-   * Empty text does nothing.
+   * Next on Result, once the description and location are done: looks up the responsible party with the description
+   * and the location as Result shows them, including any edit or Change location pick made before it.
    */
-  confirmDescription: (text: string) => void;
+  next: () => void;
   /**
-   * Updates the description from Result and looks up the responsible party again with it, the same photo, and the
-   * location the report uses now. Empty or unchanged text leaves it as it was and looks nothing up.
+   * Updates the description from Result. Before Next it only changes the text Next sends. Once the lookup has started,
+   * it also looks up the responsible party again with it, the same photo, and the location the report uses now.
+   * Empty or unchanged text leaves it as it was and looks nothing up.
    */
   editDescription: (text: string) => void;
-  /** Try again on Result, after a lookup again failed: looks up the responsible party again with what Result shows. */
+  /** Try again on Result, after a lookup failed: looks up the responsible party again with what Result shows. */
   tryLookupAgain: () => void;
   /** Saves the user's edited report text on Check the report. */
   setReportText: (text: string) => void;

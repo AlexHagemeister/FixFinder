@@ -56,7 +56,7 @@ export interface OutsideBerkeley {
   outsideBerkeley: true;
 }
 
-/** How long the stand-in pretends to work, so the Working screen shows its last step. */
+/** How long the stand-in pretends to work, so Result's Responsible party row shows its spinner. */
 export const PLACEHOLDER_DELAY_MS = 1200;
 
 export async function lookup(request: LookupRequest): Promise<LookupResponse | OutsideBerkeley> {
