@@ -76,8 +76,12 @@ function searchQueries(location: string): string[] {
   const [place = "", ...rest] = cleaned.split(/,\s*/);
   const area = rest.join(", ");
   const queries = [cleaned];
-  const streets = place.split(/\s+(?:&|at|and)\s+/i);
-  if (streets.length > 1) queries.push(...streets.map((street) => [street, area].filter(Boolean).join(", ")));
+  // "Sather Gate / Sproul Plaza, UC Berkeley Campus": each part, in the area given and then in Berkeley, CA.
+  const parts = place.split(/\s*\/\s*|\s+(?:&|at|and|near)\s+/i);
+  const areas = /\bCA\b/.test(area) ? [area] : [area, "Berkeley, CA"];
+  if (parts.length > 1 || areas.length > 1) {
+    for (const where of areas) queries.push(...parts.map((part) => [part, where].filter(Boolean).join(", ")));
+  }
   // "Wildcat Gorge Trail, Tilden Regional Park, Berkeley, CA": the park, if the trail isn't found.
   if (rest.length >= 3) queries.push(area);
   return [...new Set(queries)];

@@ -217,7 +217,7 @@ export const TEST_CASES: readonly TestCase[] = [
     expectedChannel: "ac-transit-stop-shelter-form",
     emergency: false,
     note: "Checked 2026-12-01: AC Transit has owned Berkeley's 51 shelters since March 31 2023 and its contractors maintain them, with City funding (Council report 2023-07-25, Item 21; actransit.org/planning/better-bus-stops). Not confirmed that this exact stop is one of the 51. Core example from VISION.",
-    photos: [{ title: "Broken bus shelter", url: "https://commons.wikimedia.org/wiki/File:Broken_Bus_Shelter_(49961037992).jpg", credit: "Eden, Janine and Jim from NYC, 2020-06-01" }],
+    photos: [{ title: "Shattered glass pane at a bus shelter", url: "https://commons.wikimedia.org/wiki/File:Shattered_glass_pane_at_Reisterstown_Metro_station_bus_shelter,_Baltimore_MD.jpg", credit: "Middle river exports, 2022-02-01" }],
   },
   {
     id: "17",
