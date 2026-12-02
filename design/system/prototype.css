@@ -100,7 +100,7 @@ svg.i.lg{width:24px;height:24px}
 .status-line{margin-top:12px;font-size:13px;font-weight:500;color:var(--muted)}
 .status-line.ok{color:var(--success)}
 
-/* ---------- Working's step list ---------- */
+/* ---------- Result's rows while they fill in ---------- */
 .steps{list-style:none;margin:0;padding:0}
 .step{display:flex;gap:14px;position:relative;padding-bottom:24px}
 .step:last-child{padding-bottom:0}

@@ -20,7 +20,7 @@ export const USE_REAL_PHOTO_READER = import.meta.env.PROD || import.meta.env.VIT
 /** How long FixFinder waits for the photo reader. The Worker gives the model a little less than this. */
 export const PHOTO_READER_TIMEOUT_MS = 20_000;
 
-/** How long the stand-in pretends to read, so the Working screen shows the step. */
+/** How long the stand-in pretends to read, so Result's Description row shows its spinner. */
 const STAND_IN_DELAY_MS = 800;
 
 export async function describePhoto(photo: Blob): Promise<PhotoReading> {

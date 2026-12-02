@@ -4,7 +4,7 @@ import { Icon } from "./Icon.tsx";
 export type StepStatusName = "waiting" | "current" | "done" | "failed";
 
 /**
- * What FixFinder is doing, one row per step (Working). A blue spinner on the current step; once a step is done its
+ * What FixFinder is doing, one row per step (the report flow's steps). A blue spinner on the current step; once a step is done its
  * detail becomes what it found.
  */
 export function StepList({ steps, label = "Steps" }: { steps: { title: ReactNode; detail: ReactNode; status: StepStatusName }[]; label?: string }) {

@@ -43,7 +43,7 @@ vi.mock("leaflet", () => ({
 vi.mock("../lookup/lookup.ts", () => ({ lookup: vi.fn() }));
 // The photo reader is a paid AI call, so tests answer for it.
 vi.mock("../lookup/describe-photo.ts", () => ({ describePhoto: vi.fn() }));
-vi.mock("../flow/timing.ts", () => ({ STEP_MIN_MS: 0, FINISH_PAUSE_MS: 0 }));
+vi.mock("../flow/timing.ts", () => ({ STEP_MIN_MS: 0 }));
 // Place names come from Nominatim over the network, so tests answer for it.
 vi.mock("../location/nominatim.ts", () => ({ reverseGeocode: vi.fn() }));
 // jsdom has no IndexedDB and cannot reload a page, so the saved photo and the reload are stand-ins too.
@@ -63,9 +63,17 @@ vi.mock("../flow/email-report.ts", async (importOriginal) => ({
 
 const SAMPLE: LookupResponse = {
   responsibleParty: "Berkeley Public Works",
-  reportingChannel: { kind: "email", address: "publicworks@berkeleyca.gov" },
   source: { name: "City of Berkeley, Street Repair page", url: "https://berkeleyca.gov/street-repair" },
+  channel: { id: "berkeley-311-pothole-form", kind: "form", value: "https://berkeleyca.qscend.com/311/request/add?typeId=631" },
+  emergency: false,
+  generalRoute: false,
   placeholder: true,
+};
+
+// The same party over an email channel from the routing table, for the email path on Check the report.
+const EMAIL_SAMPLE: LookupResponse = {
+  ...SAMPLE,
+  channel: { id: "berkeley-public-works-streets-email", kind: "email", value: "pwworks@berkeleyca.gov" },
 };
 
 const DESCRIPTION = { text: "Overflowing trash can", sample: false };
@@ -145,6 +153,25 @@ async function choosePhoto(files: File[] = [photoFile()]) {
   return files[0];
 }
 
+// Waits for the lookup to start. It starts on its own once the description and location are done.
+async function lookupStarts() {
+  await vi.waitFor(() => expect(lookup).toHaveBeenCalled());
+}
+
+// Waits for the responsible party's answer on Result. Result's heading stays the same through every stage, so the
+// answer's arrival shows in its step forward, which appears only then.
+function findAnswer() {
+  return screen.findByRole("button", { name: "Looks right, draft the report" });
+}
+
+// The mark on the Result row named `name`: waiting, current (a spinner), done, or failed.
+function markOf(name: string) {
+  const mark = screen.getByText(name).closest(".row")!.querySelector(".mark")!;
+  if (mark.classList.contains("done")) return "done";
+  if (mark.classList.contains("failed")) return "failed";
+  return mark.querySelector(".spin") ? "current" : "waiting";
+}
+
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ["Date"] });
   // jsdom has no object URLs.
@@ -184,7 +211,9 @@ describe("Report flow", () => {
     await takePhoto();
     await vi.waitFor(() => expect(geo.getCurrentPosition).toHaveBeenCalledTimes(1));
     geo.allow();
-    const edit = await screen.findByRole("button", { name: "Change location" });
+    await lookupStarts();
+    await findAnswer();
+    const edit = screen.getByRole("button", { name: "Change location" });
 
     fireEvent.click(screen.getByRole("button", { name: /Description.*Edit/ }));
     fireEvent.change(screen.getByLabelText("Description"), { target: { value: "Broken curb" } });
@@ -222,33 +251,38 @@ describe("Report flow", () => {
     expect(screen.getByRole("button", { name: "Change location on the map" }))
       .toHaveAccessibleDescription("2000 Oxford Street, Berkeley");
     expect(reverseGeocode).toHaveBeenLastCalledWith(37.87, -122.27);
-    expect(lookup).toHaveBeenCalledTimes(1);
+    // The edit looked the responsible party up again, and so did the pick, with the edited description.
+    await vi.waitFor(() => expect(lookup).toHaveBeenCalledTimes(3));
+    expect(lookup).toHaveBeenLastCalledWith(expect.objectContaining({ description: "Broken curb" }));
   });
 
-  it("goes from Home to Working to Result, with the photo, description, responsible party, and source", async () => {
+  it("goes from Home to Result, which fills in the description, location, responsible party, and source", async () => {
     const geo = stubGeolocation();
     const router = await renderAt("/");
 
     const file = await takePhoto();
 
-    expect(await screen.findByRole("heading", { name: "Working on your report" })).toBeInTheDocument();
-    expect(router.state.location.pathname).toBe("/working");
+    expect(await screen.findByRole("heading", { name: "Your report" })).toBeInTheDocument();
+    expect(router.state.location.pathname).toBe("/result");
     expect(screen.getByRole("img", { name: "Your photo" })).toHaveAttribute("src", "blob:photo");
-    expect(screen.getByText("Reading the photo")).toBeInTheDocument();
-    expect(screen.getByText("Pinning down the location")).toBeInTheDocument();
-    expect(screen.getByText("Finding who is responsible")).toBeInTheDocument();
+    expect(screen.getByText("Description")).toBeInTheDocument();
+    expect(screen.getByText("Location")).toBeInTheDocument();
+    expect(screen.getByText("Responsible party")).toBeInTheDocument();
 
-    // Location is asked for after the photo is read, on the location step. The photo step shows what it found.
+    // Location is asked for after the photo is read, on the location step. The Description row shows what it found.
     await vi.waitFor(() => expect(geo.getCurrentPosition).toHaveBeenCalledTimes(1));
     expect(describePhoto).toHaveBeenCalledWith(file);
     // The ask goes out in the same moment the step changes, so the screen can show it a moment after the ask.
     expect(await screen.findByText("Getting your location")).toBeInTheDocument();
     expect(screen.getByText("Overflowing trash can")).toBeInTheDocument();
     geo.allow();
+    await lookupStarts();
 
-    expect(await screen.findByRole("heading", { name: "Here is what FixFinder found" })).toBeInTheDocument();
+    expect(await findAnswer()).toBeInTheDocument();
     expect(router.state.location.pathname).toBe("/result");
-    expect(lookup).toHaveBeenCalledWith({ photo: file, location: expect.objectContaining(BERKELEY) });
+    expect(lookup).toHaveBeenCalledWith({ photo: file, description: DESCRIPTION.text, location: expect.objectContaining(BERKELEY) });
+    // Result was the same screen all along, so the back gesture goes Home.
+    expect(router.state.historyAction).toBe("PUSH");
 
     expect(screen.getByRole("img", { name: "Your photo" })).toHaveAttribute("src", "blob:photo");
     expect(screen.getByText("Description")).toBeInTheDocument();
@@ -260,23 +294,24 @@ describe("Report flow", () => {
     );
   });
 
-  it("takes a photo chosen from the phone through Working to Result, the same as a taken one", async () => {
+  it("takes a photo chosen from the phone to Result, the same as a taken one", async () => {
     const geo = stubGeolocation();
     const router = await renderAt("/");
 
     const file = await choosePhoto();
 
-    expect(await screen.findByRole("heading", { name: "Working on your report" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "Your report" })).toBeInTheDocument();
     await vi.waitFor(() => expect(geo.getCurrentPosition).toHaveBeenCalledTimes(1));
     geo.allow();
+    await lookupStarts();
 
-    expect(await screen.findByRole("heading", { name: "Here is what FixFinder found" })).toBeInTheDocument();
+    expect(await findAnswer()).toBeInTheDocument();
     expect(router.state.location.pathname).toBe("/result");
-    expect(lookup).toHaveBeenCalledWith({ photo: file, location: expect.objectContaining(BERKELEY) });
+    expect(lookup).toHaveBeenCalledWith({ photo: file, description: DESCRIPTION.text, location: expect.objectContaining(BERKELEY) });
     expect(screen.getByRole("img", { name: "Your photo" })).toHaveAttribute("src", "blob:photo");
   });
 
-  it("shows the empty photo box on Working, not a broken image, when the browser can't show the photo", async () => {
+  it("shows the empty photo box on Result, not a broken image, when the browser can't show the photo", async () => {
     stubGeolocation();
     await renderAt("/");
 
@@ -285,7 +320,7 @@ describe("Report flow", () => {
     fireEvent.error(await screen.findByRole("img", { name: "Your photo" }));
     const box = screen.getByRole("img", { name: "Your photo" });
     expect(box.tagName).toBe("DIV");
-    expect(box).toHaveClass("thumb");
+    expect(box).toHaveClass("result-photo");
   });
 
   it("opens Location needed for a chosen photo when the user denies location", async () => {
@@ -314,9 +349,7 @@ describe("Report flow", () => {
     expect(lookup).not.toHaveBeenCalled();
   });
 
-  it("shows the location it found on Working once the location step is done", async () => {
-    // The lookup never answers, so Working stays on screen with the location step done.
-    vi.mocked(lookup).mockReturnValue(new Promise(() => {}));
+  it("shows the location it found on Result once the location step is done", async () => {
     const geo = stubGeolocation();
     await renderAt("/");
     await takePhoto();
@@ -333,8 +366,9 @@ describe("Report flow", () => {
     const file = await takePhoto();
     await vi.waitFor(() => expect(geo.getCurrentPosition).toHaveBeenCalled());
     geo.allow();
+    await lookupStarts();
 
-    await screen.findByRole("heading", { name: "Here is what FixFinder found" });
+    await findAnswer();
     expect(screen.getByText("Location")).toBeInTheDocument();
     expect(screen.getByText("2160 Shattuck Avenue, Berkeley")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: /© OpenStreetMap contributors/ })).toHaveAttribute(
@@ -343,6 +377,7 @@ describe("Report flow", () => {
     );
     expect(lookup).toHaveBeenCalledWith({
       photo: file,
+      description: DESCRIPTION.text,
       location: {
         ...BERKELEY,
         accuracyMeters: null,
@@ -359,8 +394,9 @@ describe("Report flow", () => {
     await takePhoto();
     await vi.waitFor(() => expect(geo.getCurrentPosition).toHaveBeenCalled());
     geo.allow();
+    await lookupStarts();
 
-    await screen.findByRole("heading", { name: "Here is what FixFinder found" });
+    await findAnswer();
     expect(screen.getByText(/couldn't put this location into words/)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Change location on the map" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: /OpenStreetMap/ })).toBeInTheDocument();
@@ -377,8 +413,9 @@ describe("Report flow", () => {
     await takePhoto();
     await vi.waitFor(() => expect(geo.getCurrentPosition).toHaveBeenCalled());
     geo.allow();
+    await lookupStarts();
 
-    await screen.findByRole("heading", { name: "Here is what FixFinder found" });
+    await findAnswer();
     expect(screen.getAllByText("Sample")).toHaveLength(1);
     expect(screen.getByText("Responsible party").parentElement).toHaveTextContent("Sample");
     expect(screen.getByText("Description").parentElement).not.toHaveTextContent("Sample");
@@ -391,13 +428,14 @@ describe("Report flow", () => {
     await takePhoto();
     await vi.waitFor(() => expect(geo.getCurrentPosition).toHaveBeenCalled());
     geo.allow();
+    await lookupStarts();
 
-    await screen.findByRole("heading", { name: "Here is what FixFinder found" });
+    await findAnswer();
     expect(screen.getByText("Description").parentElement).toHaveTextContent("Sample");
     expect(screen.getAllByText("Sample")).toHaveLength(2);
   });
 
-  it("stops on Working with Retake photo and Describe it yourself when FixFinder can't tell what the problem is", async () => {
+  it("stops on Result with Retake photo and Describe it yourself when FixFinder can't tell what the problem is", async () => {
     vi.mocked(describePhoto).mockResolvedValue({ outcome: "unclear" });
     const geo = stubGeolocation();
     const router = await renderAt("/");
@@ -406,8 +444,10 @@ describe("Report flow", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent(
       "FixFinder couldn't tell what the problem is from this photo.",
     );
-    expect(router.state.location.pathname).toBe("/working");
+    expect(router.state.location.pathname).toBe("/result");
     expect(screen.getByText("Couldn't tell what the problem is")).toBeInTheDocument();
+    expect(markOf("Description")).toBe("failed");
+    expect(markOf("Location")).toBe("waiting");
     expect(screen.getByRole("button", { name: "Describe it yourself" })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Try again" })).not.toBeInTheDocument();
     expect(geo.getCurrentPosition).not.toHaveBeenCalled();
@@ -426,7 +466,7 @@ describe("Report flow", () => {
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });
 
-  it("stops on Working with Try again when FixFinder can't reach the photo reader, and Try again reads the same photo", async () => {
+  it("stops on Result with Try again when FixFinder can't reach the photo reader, and Try again reads the same photo", async () => {
     vi.mocked(describePhoto).mockResolvedValue({ outcome: "unreachable" });
     const geo = stubGeolocation();
     const router = await renderAt("/");
@@ -445,7 +485,8 @@ describe("Report flow", () => {
     expect(describePhoto).toHaveBeenLastCalledWith(file);
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
     geo.allow();
-    expect(await screen.findByRole("heading", { name: "Here is what FixFinder found" })).toBeInTheDocument();
+    await lookupStarts();
+    expect(await findAnswer()).toBeInTheDocument();
     expect(router.state.location.pathname).toBe("/result");
     expect(screen.getByText("Overflowing trash can")).toBeInTheDocument();
   });
@@ -469,23 +510,25 @@ describe("Report flow", () => {
     fireEvent.change(field, { target: { value: "  Broken   bench " } });
     fireEvent.click(go);
 
-    expect(await screen.findByRole("heading", { name: "Working on your report" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "Your report" })).toBeInTheDocument();
+    expect(router.state.location.pathname).toBe("/result");
     expect(screen.getByText("Broken bench")).toBeInTheDocument();
-    // FixFinder did not read the photo, so Working credits the user, not "Reading the photo".
-    expect(screen.getByText("Described by you")).toBeInTheDocument();
-    expect(screen.queryByText("Reading the photo")).not.toBeInTheDocument();
+    expect(markOf("Description")).toBe("done");
     await vi.waitFor(() => expect(geo.getCurrentPosition).toHaveBeenCalledTimes(1));
     geo.allow();
 
-    expect(await screen.findByRole("heading", { name: "Here is what FixFinder found" })).toBeInTheDocument();
+    // The lookup starts on its own once the location is in.
+    await lookupStarts();
+
+    expect(await findAnswer()).toBeInTheDocument();
     expect(screen.getByText("Broken bench")).toBeInTheDocument();
     // The user's own description is not sample output.
     expect(screen.getByText("Description").parentElement).not.toHaveTextContent("Sample");
-    expect(lookup).toHaveBeenCalledWith({ photo: file, location: expect.objectContaining(BERKELEY) });
+    expect(lookup).toHaveBeenCalledWith({ photo: file, description: "Broken bench", location: expect.objectContaining(BERKELEY) });
     expect(describePhoto).toHaveBeenCalledTimes(1);
   });
 
-  it("goes back from Describe it yourself to Working, where the next steps still wait", async () => {
+  it("goes back from Describe it yourself to Result, where the next steps still wait", async () => {
     vi.mocked(describePhoto).mockResolvedValue({ outcome: "unclear" });
     stubGeolocation();
     const router = await renderAt("/");
@@ -496,8 +539,8 @@ describe("Report flow", () => {
     await screen.findByRole("heading", { name: "Describe the problem" });
     fireEvent.click(screen.getByRole("button", { name: "Back" }));
 
-    expect(await screen.findByRole("heading", { name: "Working on your report" })).toBeInTheDocument();
-    expect(router.state.location.pathname).toBe("/working");
+    expect(await screen.findByRole("heading", { name: "Your report" })).toBeInTheDocument();
+    expect(router.state.location.pathname).toBe("/result");
     expect(screen.getByRole("button", { name: "Retake photo" })).toBeInTheDocument();
   });
 
@@ -507,7 +550,8 @@ describe("Report flow", () => {
     await takePhoto();
     await vi.waitFor(() => expect(geo.getCurrentPosition).toHaveBeenCalledTimes(1));
     geo.allow();
-    await screen.findByRole("heading", { name: "Here is what FixFinder found" });
+    await lookupStarts();
+    await findAnswer();
 
     const input = document.querySelector<HTMLInputElement>('input[type="file"]')!;
     const click = vi.spyOn(input, "click");
@@ -518,10 +562,14 @@ describe("Report flow", () => {
 
     const retake = new File(["new photo"], "retake.jpg", { type: "image/jpeg" });
     fireEvent.change(input, { target: { files: [retake] } });
-    expect(await screen.findByRole("heading", { name: "Working on your report" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "Your report" })).toBeInTheDocument();
+    // The new report replaces the old one in history, so the back gesture goes Home.
+    expect(router.state.location.pathname).toBe("/result");
+    expect(router.state.historyAction).toBe("REPLACE");
     await vi.waitFor(() => expect(geo.getCurrentPosition).toHaveBeenCalledTimes(2));
     geo.allow();
-    await screen.findByRole("heading", { name: "Here is what FixFinder found" });
+    await lookupStarts();
+    await findAnswer();
     expect(vi.mocked(lookup).mock.calls[1]![0].photo).toBe(retake);
   });
 
@@ -573,7 +621,7 @@ describe("Report flow", () => {
 
     await takePhoto();
 
-    expect(await screen.findByRole("heading", { name: "Working on your report" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "Your report" })).toBeInTheDocument();
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });
 
@@ -598,12 +646,13 @@ describe("Report flow", () => {
     expect(screen.getByRole("navigation", { name: "Main" })).toBeInTheDocument();
 
     await takePhoto();
-    expect(await screen.findByRole("heading", { name: "Working on your report" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "Your report" })).toBeInTheDocument();
     expect(screen.queryByRole("navigation", { name: "Main" })).not.toBeInTheDocument();
 
     await vi.waitFor(() => expect(geo.getCurrentPosition).toHaveBeenCalled());
     geo.allow();
-    expect(await screen.findByRole("heading", { name: "Here is what FixFinder found" })).toBeInTheDocument();
+    await lookupStarts();
+    expect(await findAnswer()).toBeInTheDocument();
     expect(screen.queryByRole("navigation", { name: "Main" })).not.toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: "Done" }));
@@ -623,11 +672,198 @@ describe("Report flow", () => {
     expect(screen.getByRole("navigation", { name: "Main" })).toBeInTheDocument();
   });
 
-  it.each(["/working", "/location-needed", "/result", "/report", "/sent"])("sends a direct visit to %s with no photo back to Home", async (path) => {
+  it.each(["/location-needed", "/result", "/report", "/sent"])("sends a direct visit to %s with no photo back to Home", async (path) => {
     const router = await renderAt(path);
 
     expect(await screen.findByRole("heading", { level: 1, name: "See something broken?" })).toBeInTheDocument();
     expect(router.state.location.pathname).toBe("/");
+  });
+});
+
+describe("Filling in Result", () => {
+  // A photo reading the test answers when it chooses.
+  function heldReading() {
+    let answer!: () => void;
+    vi.mocked(describePhoto).mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          answer = () => resolve({ outcome: "described", description: DESCRIPTION.text, sample: false });
+        }),
+    );
+    return { answer: () => answer() };
+  }
+
+  // Takes a photo and finds the location, so the lookup starts.
+  async function reachLookup() {
+    const geo = stubGeolocation();
+    const router = await renderAt("/");
+    const file = await takePhoto();
+    await vi.waitFor(() => expect(geo.getCurrentPosition).toHaveBeenCalledTimes(1));
+    geo.allow();
+    await lookupStarts();
+    return { file, router, geo };
+  }
+
+  it("fills in each row in order, with its mark: waiting, a spinner, then a green check", async () => {
+    const reading = heldReading();
+    // The answer waits until the spinner has been seen, so the test never races it.
+    let answer: (value: typeof SAMPLE) => void = () => {};
+    vi.mocked(lookup).mockImplementationOnce(() => new Promise((resolve) => (answer = resolve)));
+    const geo = stubGeolocation();
+    await renderAt("/");
+    await takePhoto();
+
+    await screen.findByText("Looking at what the photo shows");
+    expect(markOf("Description")).toBe("current");
+    expect(markOf("Location")).toBe("waiting");
+    expect(markOf("Responsible party")).toBe("waiting");
+
+    await act(async () => reading.answer());
+    await vi.waitFor(() => expect(geo.getCurrentPosition).toHaveBeenCalledTimes(1));
+    expect(await screen.findByText("Getting your location")).toBeInTheDocument();
+    expect(markOf("Description")).toBe("done");
+    expect(markOf("Location")).toBe("current");
+    expect(markOf("Responsible party")).toBe("waiting");
+    // Edit is there as soon as the description is, while the location step carries on.
+    expect(screen.getByRole("button", { name: /Description.*Overflowing trash can.*Edit/ })).toBeInTheDocument();
+    expect(lookup).not.toHaveBeenCalled();
+
+    geo.allow();
+    expect(await screen.findByText("2160 Shattuck Avenue, Berkeley")).toBeInTheDocument();
+    expect(markOf("Location")).toBe("done");
+    // The lookup starts on its own, so the row spins without anything to tap.
+    await lookupStarts();
+    await vi.waitFor(() => expect(markOf("Responsible party")).toBe("current"));
+    await act(async () => answer(SAMPLE));
+    expect(await findAnswer()).toBeInTheDocument();
+    expect(markOf("Responsible party")).toBe("done");
+  });
+
+  it("starts the lookup on its own once the description and location are in, with nothing to tap first", async () => {
+    const { file } = await reachLookup();
+
+    expect(screen.queryByRole("button", { name: "Next" })).not.toBeInTheDocument();
+    expect(lookup).toHaveBeenCalledTimes(1);
+    expect(lookup).toHaveBeenCalledWith({ photo: file, description: DESCRIPTION.text, location: expect.objectContaining(BERKELEY) });
+    expect(await findAnswer()).toBeInTheDocument();
+    expect(lookup).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole("button", { name: "Done" })).toBeInTheDocument();
+  });
+
+  it("shows the photo whole on a tap, and closing it, or going back, stays on Result", async () => {
+    Object.defineProperties(HTMLDialogElement.prototype, {
+      showModal: { configurable: true, value(this: HTMLDialogElement) { this.open = true; } },
+      close: { configurable: true, value(this: HTMLDialogElement) { this.open = false; } },
+    });
+    const { router } = await reachLookup();
+
+    fireEvent.click(screen.getByRole("button", { name: "Show the whole photo" }));
+    const viewer = within(await screen.findByRole("dialog", { name: "Your photo" }));
+    expect(viewer.getByRole("img", { name: "Your photo, whole" })).toHaveAttribute("src", "blob:photo");
+    fireEvent.click(viewer.getByRole("button", { name: "Close" }));
+    await vi.waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+    expect(router.state.location.pathname).toBe("/result");
+
+    // The back gesture closes it too, instead of leaving Result.
+    fireEvent.click(screen.getByRole("button", { name: "Show the whole photo" }));
+    await screen.findByRole("dialog", { name: "Your photo" });
+    await act(() => router.navigate(-1));
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(router.state.location.pathname).toBe("/result");
+    expect(screen.getByRole("heading", { name: "Your report" })).toBeInTheDocument();
+  });
+
+  it("sends an edit made while the location step ran to the first lookup, without a lookup for the edit itself", async () => {
+    vi.mocked(describePhoto).mockResolvedValue({ outcome: "described", description: "Fallen street sign pole", sample: true });
+    const geo = stubGeolocation();
+    await renderAt("/");
+    const file = await takePhoto();
+    await vi.waitFor(() => expect(geo.getCurrentPosition).toHaveBeenCalledTimes(1));
+
+    fireEvent.click(screen.getByRole("button", { name: /Description.*Fallen street sign pole/ }));
+    fireEvent.change(screen.getByLabelText("Description"), { target: { value: "  Downed   streetlight " } });
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    const descriptionHead = screen.getByText("Description").parentElement!;
+    expect(descriptionHead).toHaveTextContent("Your edit");
+    expect(descriptionHead).not.toHaveTextContent("Sample");
+    expect(lookup).not.toHaveBeenCalled();
+
+    geo.allow();
+    expect(await findAnswer()).toBeInTheDocument();
+    expect(lookup).toHaveBeenCalledTimes(1);
+    expect(lookup).toHaveBeenCalledWith({ photo: file, description: "Downed streetlight", location: expect.objectContaining(BERKELEY) });
+  });
+
+  it("shows a failed lookup in the Responsible party row with Try again, which looks it up again", async () => {
+    vi.mocked(lookup).mockRejectedValueOnce(new Error("offline"));
+    const { router } = await reachLookup();
+
+    await lookupStarts();
+    expect(await screen.findByRole("alert")).toHaveTextContent("FixFinder couldn't look up who is responsible. Try again.");
+    expect(markOf("Responsible party")).toBe("failed");
+    expect(screen.getByText("Couldn't finish the lookup")).toBeInTheDocument();
+    // The report stays on Result with what was found so far.
+    expect(router.state.location.pathname).toBe("/result");
+    expect(screen.getByText("Overflowing trash can")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Looks right, draft the report" })).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    expect(await findAnswer()).toBeInTheDocument();
+    expect(lookup).toHaveBeenCalledTimes(2);
+    expect(lookup).toHaveBeenLastCalledWith(expect.objectContaining({ description: DESCRIPTION.text }));
+    expect(screen.getByText("Berkeley Public Works")).toBeInTheDocument();
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
+
+  it("shows the answer for an edit made while the first lookup is on its way, not the older answer", async () => {
+    let answerFirst!: (response: LookupResponse) => void;
+    vi.mocked(lookup).mockImplementationOnce(() => new Promise((resolve) => (answerFirst = resolve)));
+    await reachLookup();
+    await lookupStarts();
+    expect(markOf("Responsible party")).toBe("current");
+
+    vi.mocked(lookup).mockResolvedValueOnce({ ...SAMPLE, responsibleParty: "Berkeley Public Works Electrical" });
+    fireEvent.click(screen.getByRole("button", { name: /Description.*Overflowing trash can/ }));
+    fireEvent.change(screen.getByLabelText("Description"), { target: { value: "Downed streetlight" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+
+    expect(await screen.findByText("Berkeley Public Works Electrical")).toBeInTheDocument();
+    expect(lookup).toHaveBeenLastCalledWith(expect.objectContaining({ description: "Downed streetlight" }));
+    await act(async () => answerFirst({ ...SAMPLE, responsibleParty: "Wrong party from before the edit" }));
+    expect(screen.queryByText("Wrong party from before the edit")).not.toBeInTheDocument();
+  });
+
+  it("saves an edit made while the location step ran when location is then denied", async () => {
+    const geo = stubGeolocation();
+    await renderAt("/");
+    const file = await takePhoto();
+    await vi.waitFor(() => expect(geo.getCurrentPosition).toHaveBeenCalledTimes(1));
+    fireEvent.click(screen.getByRole("button", { name: /Description.*Overflowing trash can/ }));
+    fireEvent.change(screen.getByLabelText("Description"), { target: { value: "Broken bench" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    answerAfter(A_PERSON_ANSWERING_MS);
+    geo.fail(1);
+
+    await screen.findByRole("heading", { level: 1, name: "FixFinder needs your location" });
+    expect(savePhoto).toHaveBeenCalledWith(file, {
+      phoneWillNotAsk: false,
+      resumeAtLocation: false,
+      description: { text: "Broken bench", sample: false, edited: true },
+    });
+    expect(lookup).not.toHaveBeenCalled();
+  });
+
+  it("drops the first lookup when the user cancels while it is on its way", async () => {
+    let answerFirst!: (response: LookupResponse) => void;
+    vi.mocked(lookup).mockImplementationOnce(() => new Promise((resolve) => (answerFirst = resolve)));
+    const { router } = await reachLookup();
+    await lookupStarts();
+
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    expect(await screen.findByRole("heading", { name: "See something broken?" })).toBeInTheDocument();
+    await act(async () => answerFirst(SAMPLE));
+    expect(router.state.location.pathname).toBe("/");
+    expect(screen.getByRole("heading", { name: "See something broken?" })).toBeInTheDocument();
   });
 });
 
@@ -692,7 +928,7 @@ describe("Location needed", () => {
     expect(reloadPage).toHaveBeenCalledTimes(1);
   });
 
-  it("carries on with the same photo to Working and Result when the photo cannot be saved and Ask again succeeds", async () => {
+  it("carries on with the same photo back to Result when the photo cannot be saved and Ask again succeeds", async () => {
     vi.mocked(savePhoto).mockResolvedValue(false); // No IndexedDB, as in private mode: the report stays in memory.
     const geo = stubGeolocation();
     const router = await renderAt("/");
@@ -700,9 +936,9 @@ describe("Location needed", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Ask again" }));
 
-    // Back on Working, at the location step: the photo step is already done, and the photo is not read again.
-    expect(await screen.findByRole("heading", { name: "Working on your report" })).toBeInTheDocument();
-    expect(router.state.location.pathname).toBe("/working");
+    // Back on Result, at the location step: the photo step is already done, and the photo is not read again.
+    expect(await screen.findByRole("heading", { name: "Your report" })).toBeInTheDocument();
+    expect(router.state.location.pathname).toBe("/result");
     expect(screen.getByText("Overflowing trash can")).toBeInTheDocument();
     expect(describePhoto).toHaveBeenCalledTimes(1);
     expect(screen.getByText("Getting your location")).toBeInTheDocument();
@@ -710,12 +946,13 @@ describe("Location needed", () => {
     expect(reloadPage).not.toHaveBeenCalled();
     answerAfter(A_PERSON_ANSWERING_MS);
     geo.allow();
+    await lookupStarts();
 
-    expect(await screen.findByRole("heading", { name: "Here is what FixFinder found" })).toBeInTheDocument();
+    expect(await findAnswer()).toBeInTheDocument();
     expect(router.state.location.pathname).toBe("/result");
     expect(lookup).toHaveBeenCalledTimes(1);
     expect(vi.mocked(lookup).mock.calls[0]![0].photo).toBe(file);
-    expect(lookup).toHaveBeenCalledWith({ photo: file, location: expect.objectContaining(BERKELEY) });
+    expect(lookup).toHaveBeenCalledWith({ photo: file, description: DESCRIPTION.text, location: expect.objectContaining(BERKELEY) });
     expect(URL.createObjectURL).toHaveBeenCalledTimes(1);
     expect(URL.revokeObjectURL).not.toHaveBeenCalled();
     expect(screen.getByRole("img", { name: "Your photo" })).toHaveAttribute("src", "blob:photo");
@@ -729,7 +966,7 @@ describe("Location needed", () => {
     expect(screen.queryByRole("list", { name: "Steps to turn location on" })).not.toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: "Ask again" }));
-    await screen.findByRole("heading", { name: "Working on your report" });
+    await screen.findByRole("heading", { name: "Your report" });
     await vi.waitFor(() => expect(geo.getCurrentPosition).toHaveBeenCalledTimes(2));
     geo.fail(1); // The phone denies on its own, with no time for a person to answer.
 
@@ -820,15 +1057,15 @@ describe("App start with a saved photo", () => {
 
   // "/location-needed" is Ask again's reload in place. "/" is a home-screen app opening at its start page.
   it.each(["/location-needed", "/"])(
-    "after Ask again's reload at %s, runs the location step with the saved photo through Working to Result",
+    "after Ask again's reload at %s, runs the location step with the saved photo on Result",
     async (path) => {
       const record = saved();
       vi.mocked(loadPhoto).mockResolvedValue(record);
       const geo = stubGeolocation();
       const router = await renderAt(path);
 
-      expect(await screen.findByRole("heading", { name: "Working on your report" })).toBeInTheDocument();
-      expect(router.state.location.pathname).toBe("/working");
+      expect(await screen.findByRole("heading", { name: "Your report" })).toBeInTheDocument();
+      expect(router.state.location.pathname).toBe("/result");
       // The saved description comes back, so the photo is not read (and paid for) again.
       expect(screen.getByText("Overflowing trash can")).toBeInTheDocument();
       expect(screen.getByText("Getting your location")).toBeInTheDocument();
@@ -843,14 +1080,15 @@ describe("App start with a saved photo", () => {
       vi.mocked(clearPhoto).mockClear();
       answerAfter(A_PERSON_ANSWERING_MS);
       geo.allow();
+      // The finished location step no longer needs a saved photo.
+      await vi.waitFor(() => expect(clearPhoto).toHaveBeenCalledTimes(1));
+      await lookupStarts();
 
-      expect(await screen.findByRole("heading", { name: "Here is what FixFinder found" })).toBeInTheDocument();
+      expect(await findAnswer()).toBeInTheDocument();
       expect(router.state.location.pathname).toBe("/result");
-      expect(lookup).toHaveBeenCalledWith({ photo: record.photo, location: expect.objectContaining(BERKELEY) });
+      expect(lookup).toHaveBeenCalledWith({ photo: record.photo, description: DESCRIPTION.text, location: expect.objectContaining(BERKELEY) });
       expect(describePhoto).not.toHaveBeenCalled();
       expect(screen.getByText("Overflowing trash can")).toBeInTheDocument();
-      // The finished report no longer needs a saved photo.
-      expect(clearPhoto).toHaveBeenCalledTimes(1);
     },
   );
 
@@ -915,7 +1153,8 @@ describe("Editing the description on Result", () => {
     await takePhoto();
     await vi.waitFor(() => expect(geo.getCurrentPosition).toHaveBeenCalledTimes(1));
     geo.allow();
-    await screen.findByRole("heading", { name: "Here is what FixFinder found" });
+    await lookupStarts();
+    await findAnswer();
   }
 
   it("lets the user edit FixFinder's pre-filled suggestion and marks the new description as their edit", async () => {
@@ -997,6 +1236,153 @@ describe("Editing the description on Result", () => {
 
     expect(screen.getByText("Overflowing trash can")).toBeInTheDocument();
     expect(screen.queryByText("Your edit")).not.toBeInTheDocument();
+    // Nothing changed, so nothing is looked up again.
+    await act(async () => {});
+    expect(lookup).toHaveBeenCalledTimes(1);
+  });
+
+  // A lookup the test answers when it chooses.
+  function heldLookup() {
+    let answer!: (response: LookupResponse | { outsideBerkeley: true }) => void;
+    let fail!: (error: Error) => void;
+    vi.mocked(lookup).mockImplementationOnce(
+      () =>
+        new Promise((resolve, reject) => {
+          answer = resolve;
+          fail = reject;
+        }),
+    );
+    return { answer: (response: LookupResponse | { outsideBerkeley: true }) => answer(response), fail: (error: Error) => fail(error) };
+  }
+
+  function editTo(text: string) {
+    fireEvent.click(screen.getByRole("button", { name: /^Description/ }));
+    fireEvent.change(screen.getByLabelText("Description"), { target: { value: text } });
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+  }
+
+  const STREETLIGHT: LookupResponse = {
+    responsibleParty: "Berkeley Public Works Electrical",
+    source: { name: "berkeleyca.gov", url: "https://berkeleyca.gov/streetlights" },
+    channel: { id: "berkeley-311-streetlight-form", kind: "form", value: "https://berkeleyca.qscend.com/311/request/add?typeId=1" },
+    emergency: false,
+    generalRoute: false,
+    placeholder: false,
+  };
+
+  it("looks up the responsible party again with the edited description, and drafting waits for it", async () => {
+    await reachResult();
+    const held = heldLookup();
+
+    editTo("Downed streetlight");
+
+    expect(lookup).toHaveBeenCalledTimes(2);
+    expect(lookup).toHaveBeenLastCalledWith({
+      photo: expect.any(File),
+      description: "Downed streetlight",
+      location: expect.objectContaining(BERKELEY),
+    });
+    expect(screen.getByText("Checking again with your edit")).toBeInTheDocument();
+    expect(screen.queryByText("Berkeley Public Works")).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Looks right, draft the report" })).toBeDisabled();
+
+    await act(async () => held.answer(STREETLIGHT));
+
+    expect(screen.getByText("Berkeley Public Works Electrical")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /Source: berkeleyca\.gov/ })).toHaveAttribute("href", "https://berkeleyca.gov/streetlights");
+    expect(screen.getByText("Responsible party").parentElement).not.toHaveTextContent("Sample");
+    expect(screen.getByRole("button", { name: "Looks right, draft the report" })).toBeEnabled();
+  });
+
+  it("keeps the earlier answer with a notice and Try again when the lookup again fails", async () => {
+    await reachResult();
+    const held = heldLookup();
+    editTo("Downed streetlight");
+    await act(async () => held.fail(new Error("offline")));
+
+    expect(screen.getByRole("alert")).toHaveTextContent("FixFinder couldn't update who is responsible for your edit.");
+    expect(screen.getByText("Berkeley Public Works")).toBeInTheDocument();
+    expect(screen.getByText("Downed streetlight")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Looks right, draft the report" })).toBeEnabled();
+
+    vi.mocked(lookup).mockResolvedValueOnce(STREETLIGHT);
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    expect(await screen.findByText("Berkeley Public Works Electrical")).toBeInTheDocument();
+    expect(lookup).toHaveBeenLastCalledWith(expect.objectContaining({ description: "Downed streetlight" }));
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
+
+  it("keeps the earlier answer with the Berkeley-only notice when the lookup again says outside Berkeley", async () => {
+    await reachResult();
+    const held = heldLookup();
+    editTo("Downed streetlight");
+    await act(async () => held.answer({ outsideBerkeley: true }));
+
+    expect(screen.getByRole("alert")).toHaveTextContent("this location is outside Berkeley. This is still its earlier answer.");
+    expect(screen.getByText("Berkeley Public Works")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Looks right, draft the report" })).toBeInTheDocument();
+  });
+
+  it("looks up again from scratch at the location the user picked on Change location", async () => {
+    Object.defineProperties(HTMLDialogElement.prototype, {
+      showModal: { configurable: true, value(this: HTMLDialogElement) { this.open = true; } },
+      close: { configurable: true, value(this: HTMLDialogElement) { this.open = false; } },
+    });
+    await reachResult();
+    vi.mocked(reverseGeocode).mockResolvedValueOnce({
+      ...SHATTUCK,
+      address: { house_number: "2000", road: "Oxford Street", city: "Berkeley" },
+    });
+    const held = heldLookup();
+    fireEvent.click(screen.getByRole("button", { name: "Change location" }));
+    await screen.findByRole("dialog", { name: "Change location" });
+    act(() => {
+      mapEvents.tilesLoaded();
+      mapEvents.moveEnd();
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Use this location" }));
+    await screen.findByText("2000 Oxford Street, Berkeley");
+
+    // The answer was for the old place, so it goes, and the row spins until the new one comes.
+    await vi.waitFor(() => expect(lookup).toHaveBeenCalledTimes(2));
+    expect(lookup).toHaveBeenLastCalledWith(
+      expect.objectContaining({ location: expect.objectContaining({ latitude: 37.87, longitude: -122.27 }) }),
+    );
+    await vi.waitFor(() => expect(markOf("Responsible party")).toBe("current"));
+    expect(screen.queryByText("Berkeley Public Works")).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Looks right, draft the report" })).not.toBeInTheDocument();
+
+    await act(async () => held.answer(STREETLIGHT));
+    expect(await screen.findByText("Berkeley Public Works Electrical")).toBeInTheDocument();
+    expect(markOf("Responsible party")).toBe("done");
+  });
+
+  it("drops a lookup again when the user leaves Result before it answers", async () => {
+    await reachResult();
+    const held = heldLookup();
+    editTo("Downed streetlight");
+
+    fireEvent.click(screen.getByRole("button", { name: "Done" }));
+    expect(await screen.findByRole("heading", { name: "See something broken?" })).toBeInTheDocument();
+    await act(async () => held.answer(STREETLIGHT));
+
+    expect(screen.getByRole("heading", { name: "See something broken?" })).toBeInTheDocument();
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
+
+  it("shows the answer for the latest edit when the user edits again before the first lookup again answers", async () => {
+    await reachResult();
+    const first = heldLookup();
+    editTo("Fallen street sign pole");
+    const second = heldLookup();
+    editTo("Downed streetlight");
+
+    await act(async () => second.answer(STREETLIGHT));
+    await act(async () => first.answer({ ...STREETLIGHT, responsibleParty: "Wrong party from the first edit" }));
+
+    expect(screen.getByText("Berkeley Public Works Electrical")).toBeInTheDocument();
+    expect(screen.queryByText("Wrong party from the first edit")).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Looks right, draft the report" })).toBeEnabled();
   });
 });
 
@@ -1007,7 +1393,8 @@ describe("Check the report", () => {
     await takePhoto();
     await vi.waitFor(() => expect(geo.getCurrentPosition).toHaveBeenCalledTimes(1));
     geo.allow();
-    await screen.findByRole("heading", { name: "Here is what FixFinder found" });
+    await lookupStarts();
+    await findAnswer();
     return router;
   }
 
@@ -1029,6 +1416,20 @@ describe("Check the report", () => {
     expect(screen.getByRole("img", { name: "Your photo" })).toHaveAttribute("src", "blob:photo");
     expect(screen.getByText("Overflowing trash can")).toBeInTheDocument();
     expect(screen.getByText("2160 Shattuck Avenue, Berkeley")).toBeInTheDocument();
+    expect(screen.getByText("Photo attached")).toBeInTheDocument();
+    expect(screen.getByLabelText("Report text")).toHaveValue(
+      "Overflowing trash can at 2160 Shattuck Avenue, Berkeley. Photo attached.",
+    );
+    expect(screen.getByText("Nothing is sent until you tap Submit.")).toBeInTheDocument();
+  });
+
+  it("shows the email steps, the agency's address, and the test-mode line when the reporting channel is email", async () => {
+    vi.mocked(lookup).mockResolvedValue(EMAIL_SAMPLE);
+    await reachResult();
+
+    fireEvent.click(screen.getByRole("button", { name: "Looks right, draft the report" }));
+    await screen.findByRole("heading", { name: "Check the report" });
+
     expect(screen.queryByText("Photo attached")).not.toBeInTheDocument();
     expect(screen.getByText("FixFinder can't attach your photo to the email.")).toBeInTheDocument();
     const steps = within(screen.getByRole("list", { name: "Sending your photo" })).getAllByRole("listitem");
@@ -1042,8 +1443,10 @@ describe("Check the report", () => {
     // The email draft doesn't claim an attachment FixFinder can't add.
     expect(screen.getByLabelText("Report text")).toHaveValue("Overflowing trash can at 2160 Shattuck Avenue, Berkeley.");
     expect(screen.getByText("Reporting channel: Email, from your own mail app")).toBeInTheDocument();
+    // The agency's real address shows as the channel's value, as text and not a link.
+    expect(screen.getByText("pwworks@berkeleyca.gov")).toBeInTheDocument();
     expect(
-      screen.getByText(`Test mode: the email goes to ${TEST_REPORT_EMAIL}, not to publicworks@berkeleyca.gov.`),
+      screen.getByText(`Test mode: the email goes to ${TEST_REPORT_EMAIL}, not to pwworks@berkeleyca.gov.`),
     ).toBeInTheDocument();
     expect(screen.getByText("Nothing is sent until you send it there.")).toBeInTheDocument();
     expect(screen.getAllByText(/own (mail app|email address)/)).toHaveLength(1);
@@ -1078,7 +1481,9 @@ describe("Check the report", () => {
     expect(await screen.findByRole("heading", { name: "Check the report" })).toBeInTheDocument();
     expect(screen.getByText("Broken curb")).toBeInTheDocument();
     expect(screen.getByText("2000 Oxford Street, Berkeley")).toBeInTheDocument();
-    expect(screen.getByLabelText("Report text")).toHaveValue("Broken curb at 2000 Oxford Street, Berkeley.");
+    expect(screen.getByLabelText("Report text")).toHaveValue(
+      "Broken curb at 2000 Oxford Street, Berkeley. Photo attached.",
+    );
   });
 
   it("keeps user-edited report text across Back and return without overwriting it on later Result edits", async () => {
@@ -1089,20 +1494,24 @@ describe("Check the report", () => {
     fireEvent.change(field, { target: { value: "Custom wording from user." } });
 
     fireEvent.click(screen.getByRole("button", { name: "Back to the guess" }));
-    expect(await screen.findByRole("heading", { name: "Here is what FixFinder found" })).toBeInTheDocument();
+    expect(await findAnswer()).toBeInTheDocument();
     expect(router.state.location.pathname).toBe("/result");
 
     fireEvent.click(screen.getByRole("button", { name: /Description.*Overflowing trash can/ }));
     fireEvent.change(screen.getByLabelText("Description"), { target: { value: "Damaged trash bin" } });
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
 
-    fireEvent.click(screen.getByRole("button", { name: "Looks right, draft the report" }));
+    // The edit looks the responsible party up again, and drafting waits for that.
+    const draft = screen.getByRole("button", { name: "Looks right, draft the report" });
+    await vi.waitFor(() => expect(draft).toBeEnabled());
+    fireEvent.click(draft);
     expect(await screen.findByRole("heading", { name: "Check the report" })).toBeInTheDocument();
     expect(screen.getByText("Damaged trash bin")).toBeInTheDocument();
     expect(screen.getByLabelText("Report text")).toHaveValue("Custom wording from user.");
   });
 
   it("opens a mailto draft to example.com, lets Not yet keep edits, and Yes open Sent", async () => {
+    vi.mocked(lookup).mockResolvedValue(EMAIL_SAMPLE);
     const router = await reachResult();
 
     fireEvent.click(screen.getByRole("button", { name: "Looks right, draft the report" }));
@@ -1161,7 +1570,7 @@ describe("Check the report", () => {
     // Sent replaced Check the report in history, so Back can't reopen a live Submit for a report already sent.
     await act(() => router.navigate(-1));
     expect(router.state.location.pathname).not.toBe("/report");
-    expect(await screen.findByRole("heading", { name: "Here is what FixFinder found" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "Your report" })).toBeInTheDocument();
     await act(() => router.navigate(1));
     expect(await screen.findByRole("heading", { name: "Sent to Berkeley Public Works" })).toBeInTheDocument();
 
@@ -1171,16 +1580,12 @@ describe("Check the report", () => {
   });
 
   it("plainly tells the user the report was not sent when the reporting channel is not email", async () => {
-    vi.mocked(lookup).mockResolvedValueOnce({
-      ...SAMPLE,
-      reportingChannel: { kind: "other", label: "Online portal" },
-    });
     await reachResult();
 
     fireEvent.click(screen.getByRole("button", { name: "Looks right, draft the report" }));
     await screen.findByRole("heading", { name: "Check the report" });
 
-    // The form/other path keeps its draft, label, and note; the email-only steps and test-mode line stay off.
+    // The form path keeps its draft, label, and note; the email-only steps and test-mode line stay off.
     expect(screen.getByText("Photo attached")).toBeInTheDocument();
     expect(screen.getByLabelText("Report text")).toHaveValue(
       "Overflowing trash can at 2160 Shattuck Avenue, Berkeley. Photo attached.",
@@ -1194,5 +1599,148 @@ describe("Check the report", () => {
     expect(screen.getByRole("alert")).toHaveTextContent(
       "Your report was not sent. Sending isn't built yet, so nothing left your phone.",
     );
+  });
+});
+
+// The real lookup's answers (#26): a party from the routing table with its source and reporting channel.
+describe("Real responsible party", () => {
+  const CALTRANS: LookupResponse = {
+    responsibleParty: "Caltrans (District 4)",
+    source: { name: "csr.dot.ca.gov", url: "https://csr.dot.ca.gov" },
+    channel: { id: "caltrans-csr-form", kind: "form", value: "https://csr.dot.ca.gov" },
+    emergency: false,
+    generalRoute: false,
+    placeholder: false,
+  };
+  const GENERAL: LookupResponse = {
+    responsibleParty: "City of Berkeley 311 (Report & Pay)",
+    source: { name: "berkeleyca.gov", url: "https://berkeleyca.gov/city-services/report-pay" },
+    channel: { id: "berkeley-311-general-form", kind: "form", value: "https://berkeleyca.qscend.com/311/request/add?typeId=399" },
+    emergency: false,
+    generalRoute: true,
+    placeholder: false,
+  };
+
+  async function reachResult() {
+    const geo = stubGeolocation();
+    const router = await renderAt("/");
+    await takePhoto();
+    await vi.waitFor(() => expect(geo.getCurrentPosition).toHaveBeenCalledTimes(1));
+    geo.allow();
+    await lookupStarts();
+    return router;
+  }
+
+  it("shows the party's public name and a source link on Result, with no Sample chip", async () => {
+    vi.mocked(lookup).mockResolvedValue(CALTRANS);
+    await reachResult();
+
+    await findAnswer();
+    expect(screen.getByText("Caltrans (District 4)")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /Source: csr\.dot\.ca\.gov/ })).toHaveAttribute("href", "https://csr.dot.ca.gov");
+    expect(screen.queryByText("Sample")).not.toBeInTheDocument();
+    expect(screen.queryByText(/General route/)).not.toBeInTheDocument();
+  });
+
+  it("shows the reporting channel on Check the report, as a link the user can open", async () => {
+    vi.mocked(lookup).mockResolvedValue(CALTRANS);
+    await reachResult();
+    await findAnswer();
+
+    fireEvent.click(screen.getByRole("button", { name: "Looks right, draft the report" }));
+    await screen.findByRole("heading", { name: "Check the report" });
+    expect(screen.getByText("Reporting channel: Online portal")).toBeInTheDocument();
+    // Named for what it opens, not its web address.
+    expect(screen.getByRole("link", { name: "Open the online portal" })).toHaveAttribute(
+      "href",
+      "https://csr.dot.ca.gov",
+    );
+    expect(screen.getByRole("link", { name: /Source: csr\.dot\.ca\.gov/ })).toBeInTheDocument();
+    expect(screen.queryByText("Sample")).not.toBeInTheDocument();
+  });
+
+  it("shows a phone channel as its number", async () => {
+    vi.mocked(lookup).mockResolvedValue({
+      ...CALTRANS,
+      responsibleParty: "Berkeley Animal Care Services",
+      channel: { id: "berkeley-animal-services-phone", kind: "phone", value: "(510) 981-6600" },
+    });
+    await reachResult();
+    await findAnswer();
+
+    fireEvent.click(screen.getByRole("button", { name: "Looks right, draft the report" }));
+    await screen.findByRole("heading", { name: "Check the report" });
+    expect(screen.getByText("Reporting channel: Phone")).toBeInTheDocument();
+    expect(screen.getByText("(510) 981-6600")).toBeInTheDocument();
+  });
+
+  it("marks 311's general form plainly as a general route, not a specific match", async () => {
+    vi.mocked(lookup).mockResolvedValue(GENERAL);
+    await reachResult();
+
+    await findAnswer();
+    expect(screen.getByText("City of Berkeley 311 (Report & Pay)")).toBeInTheDocument();
+    expect(screen.getByText(/General route, not a specific match/)).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Looks right, draft the report" }));
+    await screen.findByRole("heading", { name: "Check the report" });
+    expect(screen.getByText(/General route, not a specific match/)).toBeInTheDocument();
+  });
+
+  it("says in the Responsible party row that the location is outside Berkeley, with no guess and no Try again", async () => {
+    vi.mocked(lookup).mockResolvedValue({ outsideBerkeley: true });
+    const router = await reachResult();
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "FixFinder covers Berkeley only for now, and this location is outside Berkeley. If the problem is in Berkeley, tap Change location.",
+    );
+    expect(router.state.location.pathname).toBe("/result");
+    expect(markOf("Responsible party")).toBe("failed");
+    expect(screen.getByText("Outside Berkeley")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Try again" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Looks right, draft the report" })).not.toBeInTheDocument();
+  });
+
+  it("says on Result that the lookup read an emergency, with the number to call", async () => {
+    vi.mocked(lookup).mockResolvedValue({
+      ...SAMPLE,
+      responsibleParty: "East Bay Municipal Utility District",
+      channel: { id: "ebmud-emergency-phone", kind: "phone", value: "1-866-403-2683" },
+      emergency: true,
+    });
+    await reachResult();
+
+    expect(await screen.findByText("East Bay Municipal Utility District")).toBeInTheDocument();
+    expect(screen.getByText("FixFinder read this as an emergency.")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "1-866-403-2683" })).toHaveAttribute("href", "tel:18664032683");
+  });
+
+  it("finds the responsible party once the user moves an outside-Berkeley location into Berkeley on Change location", async () => {
+    Object.defineProperties(HTMLDialogElement.prototype, {
+      showModal: { configurable: true, value(this: HTMLDialogElement) { this.open = true; } },
+      close: { configurable: true, value(this: HTMLDialogElement) { this.open = false; } },
+    });
+    vi.mocked(lookup).mockResolvedValueOnce({ outsideBerkeley: true });
+    await reachResult();
+    expect(await screen.findByText("Outside Berkeley")).toBeInTheDocument();
+
+    vi.mocked(reverseGeocode).mockResolvedValueOnce({
+      ...SHATTUCK,
+      address: { house_number: "2000", road: "Oxford Street", city: "Berkeley" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Change location" }));
+    await screen.findByRole("dialog", { name: "Change location" });
+    act(() => {
+      mapEvents.tilesLoaded();
+      mapEvents.moveEnd();
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Use this location" }));
+
+    expect(await findAnswer()).toBeInTheDocument();
+    expect(lookup).toHaveBeenCalledTimes(2);
+    expect(screen.queryByText("Outside Berkeley")).not.toBeInTheDocument();
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    expect(markOf("Responsible party")).toBe("done");
+    expect(screen.getByRole("button", { name: "Looks right, draft the report" })).toBeInTheDocument();
   });
 });

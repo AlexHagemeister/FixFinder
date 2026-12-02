@@ -26,7 +26,7 @@ export function TabBar() {
 }
 
 // Lays out a main screen above the tab bar. Only Home, My reports, and Settings sit inside it, so the report flow's
-// screens (Working, Location needed, Result) have no tab bar: a tap on a tab cannot drop a report in progress.
+// screens (Result, Location needed, Describe it yourself) have no tab bar: a tap on a tab cannot drop a report in progress.
 // Finishing or cancelling a report lands on Home, which brings the bar back.
 export function TabScreens() {
   return (

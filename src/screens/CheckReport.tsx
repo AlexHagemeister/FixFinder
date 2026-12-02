@@ -3,7 +3,17 @@ import { Navigate, useNavigate } from "react-router";
 import { buildReportMailto, MAIL_APP_PAUSE_MS, openMailto, testModeLine } from "../flow/email-report.ts";
 import { buildDefaultReportText, useReportFlow } from "../flow/flow-context.ts";
 import { BackIcon, ExternalIcon } from "../icons.tsx";
+import type { LookupChannel } from "../lookup/lookup.ts";
 import { Button, NumberedSteps, Sheet, Small, Toast } from "../ui/index.ts";
+
+// Channel kinds in the glossary's words for a reporting channel.
+const CHANNEL_KIND_WORDS: Record<LookupChannel["kind"], string> = {
+  email: "Email",
+  form: "Online portal",
+  app: "App",
+  text: "Text message",
+  phone: "Phone",
+};
 
 // Check the report: shows where the report goes, the photo, the description, the location, and the drafted report
 // text so the user can review and edit before anything is sent (VISION invariants 4 and 5).
@@ -23,22 +33,22 @@ export function CheckReport() {
   if (!result || !description) return <Navigate to="/result" replace />;
 
   const shownLocation = correctedLocation ?? location;
-  const channel = result.reportingChannel;
-  const isEmail = channel?.kind === "email";
+  // The lookup picked one reporting channel. Only email is sent from here; the other kinds keep the "not sent" notice.
+  const isEmail = result.channel.kind === "email";
   // FixFinder can't attach the photo to an email, so the email draft doesn't claim it is attached (Nielsen 5).
   const shownText = reportText ?? buildDefaultReportText(description.text, shownLocation, { photoAttached: !isEmail });
-  const testMode = channel?.kind === "email" ? testModeLine("check", channel.address) : null;
+  const testMode = isEmail ? testModeLine("check", result.channel.value) : null;
 
   function handleSubmit() {
     if (!result || !description) return;
-    if (channel?.kind === "email") {
+    if (isEmail) {
       if (openingMail) return;
       const mailtoUrl = buildReportMailto({
         responsibleParty: result.responsibleParty,
         description: description.text,
         locationName: shownLocation?.location ?? null,
         reportText: shownText,
-        recipientAddress: channel.address,
+        recipientAddress: result.channel.value,
       });
       // Open the mail app right away, inside the tap, so phones don't block it. Only the question waits, so the toast
       // can say what is happening first.
@@ -69,13 +79,24 @@ export function CheckReport() {
             {result.placeholder && <span className="chip sample">Sample</span>}
           </span>
           <span className="value">{result.responsibleParty}</span>
+          {result.generalRoute && <span className="small">General route, not a specific match.</span>}
           <span className="small">
-            Reporting channel:{" "}
-            {isEmail
-              ? "Email, from your own mail app"
-              : (channel?.label ?? "online portal or email (placeholder until sending is built)")}
+            Reporting channel: {isEmail ? "Email, from your own mail app" : CHANNEL_KIND_WORDS[result.channel.kind]}
           </span>
+          {/^https?:\/\//.test(result.channel.value) ? (
+            // Named for what it opens, not its web address, so it reads apart from the Source link under it (Nielsen 2).
+            // The party's name is right above it.
+            <a className="source channel-value" href={result.channel.value} target="_blank" rel="noopener noreferrer">
+              Open the {CHANNEL_KIND_WORDS[result.channel.kind].toLowerCase()}
+              <ExternalIcon />
+            </a>
+          ) : (
+            <span className="value channel-value">{result.channel.value}</span>
+          )}
           {testMode && <span className="small">{testMode}</span>}
+          {result.emergency && (
+            <span className="small">FixFinder read this as an emergency, so this is an emergency line.</span>
+          )}
           <a className="source" href={result.source.url} target="_blank" rel="noopener noreferrer">
             Source: {result.source.name}
             <ExternalIcon />

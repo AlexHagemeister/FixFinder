@@ -106,7 +106,7 @@
 
 /* ---------- Text inputs ---------- */
 .ui-field-label { display: block; font-size: 14px; font-weight: 700; margin-bottom: 10px; }
-.ui-input { width: 100%; height: 54px; border-radius: var(--ui-r-sm); background: var(--ui-surface); border: 1px solid var(--ui-edge-strong); padding: 0 16px; font-size: 16px; font-weight: 600; outline: none; transition: border-color 0.15s, box-shadow 0.15s; }
+.ui-input { width: 100%; height: 54px; border-radius: var(--ui-r-sm); background: var(--ui-surface); color: var(--ui-fg); font-family: var(--ui-font); border: 1px solid var(--ui-edge-strong); padding: 0 16px; font-size: 16px; font-weight: 600; outline: none; transition: border-color 0.15s, box-shadow 0.15s; }
 .ui-input::placeholder { color: var(--ui-faint); font-weight: 500; }
 .ui-input:focus { border-color: var(--ui-accent); box-shadow: 0 0 0 4px var(--ui-accent-soft); outline: none; }
 .ui-input.is-big { height: 56px; font-size: 24px; font-weight: 800; letter-spacing: -0.02em; padding: 0 14px; }
@@ -178,7 +178,7 @@
 .ui-rstatus .ui-icon { color: var(--ui-muted); }
 .ui-rstatus.is-ok, .ui-rstatus.is-ok .ui-icon { color: var(--ui-success); }
 
-/* ---------- Working's step list ---------- */
+/* ---------- Step list ---------- */
 .ui-steps { list-style: none; margin: 0; padding: 0; }
 .ui-step { display: flex; gap: 14px; position: relative; padding-bottom: 24px; }
 .ui-step:last-child { padding-bottom: 0; }

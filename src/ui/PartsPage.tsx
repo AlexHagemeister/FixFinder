@@ -253,7 +253,7 @@ export function PartsPage() {
         <StatusTimeline status="Received" details={["Sent to Berkeley Public Works · Nov 12", "Berkeley Public Works received it · Nov 14"]} waitingFor="Waiting for Berkeley Public Works" />
       </Part>
 
-      <Part name="Step list" rule="What FixFinder is doing, one row per step (Working). Blue spinner on the current step; a done step shows what it found.">
+      <Part name="Step list" rule="What FixFinder is doing, one row per step (the report flow's steps). Blue spinner on the current step; a done step shows what it found.">
         <StepList
           steps={[
             { title: "Reading the photo", detail: "Pothole", status: "done" },
