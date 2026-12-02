@@ -97,7 +97,7 @@ export function CheckReport() {
                 label="Sending your photo"
                 steps={[
                   <>
-                    <a className="source" href={photo.url} download="fixfinder-photo.jpg">
+                    <a className="link-btn" href={photo.url} download="fixfinder-photo.jpg">
                       Save photo
                     </a>{" "}
                     if it isn&apos;t on your phone yet.
