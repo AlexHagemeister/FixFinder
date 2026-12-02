@@ -61,9 +61,14 @@ Half a block changes the responsible party in these pairs.
 | Berkeley vs. Oakland (Alcatraz Ave) | 2: sidewalk on the north side, Public Works Sidewalk Repair | 22: pothole on the south side, out of bounds | Centerline boundary |
 | Berkeley vs. Albany (Solano Ave) | 25: trash can on the south side, City 311 | 24: obstruction on the north side, out of bounds | Centerline boundary |
 
+## Checked against primary sources (2026-12-01)
+
+- **Case 5, abandoned car:** the City's Report & Pay page labels 311 typeId 433492 "Abandoned Vehicle", and its [abandoned-autos page](https://berkeleyca.gov/city-services/livable-neighborhoods/abandoned-autos) says to use that form or call (510) 981-5900. The form is the channel.
+- **Case 6, dead raccoon:** the City's [Nov 16 2026 memo](https://berkeleyca.gov/sites/default/files/2026-11-16%20%20%20Temporary%20Pause%20of%20Small%20Deceased%20Animal%20Pickups%20by%20Berkeley%20Animal%20Care%20Services.pdf) pauses pickups of small dead animals, and raccoons are not on its list. Every City page says to call Animal Care Services about a dead animal, so the channel is its phone, not its general inbox (the inbox is marked `notFor` dead animals).
+- **Case 16, bus shelter:** AC Transit has owned Berkeley's shelters since March 31 2023 and its contractors maintain them, with City funding ([Council report, 2023-07-25, Item 21](https://berkeleyca.gov/sites/default/files/documents/2023-07-25%20Item%2021%20Authorize%20an%20Agreement%20with%20AC.pdf)). Not confirmed that the Telegraph & Dwight stop is one of the 51.
+
 ## Still open
 
-- **Being checked now (`pendingCheck` in the data):** case 5, whether 311's abandoned-vehicle form (typeId 433492) is real; case 6, whether the Nov 17 2026 pause on small dead-animal pickups covers raccoons; case 16, who maintains Berkeley bus shelters. Each has the sheet's best answer until then.
 - **Split border streets (cases 2, 22, 24, 25).** When the location is rough ("Near Alcatraz Ave"), should FixFinder ask which side of the street, or warn that it sits on a boundary? (Brian, for #26.)
 - **Business districts besides Downtown.** Cases 20 and 25 settle Downtown and Solano. Telegraph, Elmwood, and Fourth Street have only general contact forms or inboxes, so City 311 likely wins there too, but no case tests them. (From Brian's question on district vs. 311 precedence.)
 - **Crisis calls.** Cases 13 and 15 route to UCPD's and BART Police's labeled emergency lines. The sheet's crisis rows (Specialized Care Unit, Mobile Crisis Team) were not researched, so a mental-health crisis has no route. (From Brian's question on unresearched rows.)

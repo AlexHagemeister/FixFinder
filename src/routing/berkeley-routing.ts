@@ -59,6 +59,8 @@ export interface Channel {
   namedForProblem?: boolean;
   /** The kinds of problem this channel takes. Absent: any problem the party handles. */
   problems?: readonly ProblemKind[];
+  /** Kinds of problem the party's pages send elsewhere, so this channel never takes them. */
+  notFor?: readonly ProblemKind[];
   /** The party's own page labels it emergency, urgent, dispatch, or 24/7. Used only for emergencies. */
   emergencyLine?: boolean;
   /** Not confirmed on the party's page. The rule never picks it. */
@@ -166,7 +168,7 @@ export const PARTIES = [
     source: CITY_CONTACT_US,
     sheetRow: 24,
     channels: [
-      { id: "berkeley-animal-services-email", kind: "email", value: "animalservices@berkeleyca.gov", for: "Animal Care Services inbox (the page's stated method for dead animals is phone)", namedForProblem: false, source: CITY_CONTACT_US },
+      { id: "berkeley-animal-services-email", kind: "email", value: "animalservices@berkeleyca.gov", for: "Animal Care Services inbox. Every City page says to call about a dead animal, so it is not used for them.", namedForProblem: false, notFor: ["dead-animal"], source: CITY_CONTACT_US },
       { id: "berkeley-animal-services-phone", kind: "phone", value: "(510) 981-6600", for: "dead animals, bites, noise, neglect", source: REPORT_PAY },
     ],
   },
@@ -178,7 +180,7 @@ export const PARTIES = [
     sheetRow: 28,
     channels: [
       { id: "berkeley-police-coplogic-form", kind: "form", value: "https://secure.coplogic.com/dors/startreport/148954400/", for: "online non-emergency crime reports (theft, vandalism, and similar). Not abandoned vehicles.", problems: ["property-crime"], source: "https://berkeleyca.gov/safety-health/police/report-crime" },
-      { id: "berkeley-311-abandoned-vehicle-form", kind: "form", value: `${QSCEND}433492`, for: "abandoned vehicle / parked longer than 72 hours", problems: ["abandoned-vehicle"], unverified: true, source: REPORT_PAY, detail: "typeId 433492 is unlabeled on the City page" },
+      { id: "berkeley-311-abandoned-vehicle-form", kind: "form", value: `${QSCEND}433492`, for: "abandoned vehicle / parked longer than 72 hours", problems: ["abandoned-vehicle"], source: "https://berkeleyca.gov/city-services/livable-neighborhoods/abandoned-autos", detail: "Labeled 'Abandoned Vehicle' on the Report & Pay page; the abandoned-autos page says to use it or call (510) 981-5900" },
       { id: "berkeley-police-email", kind: "email", value: "police@berkeleyca.gov", for: "Police Department general inbox", namedForProblem: false, source: "https://berkeleyca.gov/safety-health/police/report-crime" },
       { id: "berkeley-police-phone", kind: "phone", value: "(510) 981-5900", for: "non-emergency, parking", source: "https://berkeleyca.gov/safety-health/police/report-crime", detail: "TDD (510) 981-5799" },
     ],
@@ -264,7 +266,7 @@ export const PARTIES = [
   {
     id: "ac-transit",
     name: "AC Transit",
-    handles: "Bus service, bus stops and shelters.",
+    handles: "Bus service, bus stops and shelters. Owns Berkeley's shelters since March 31 2023; its contractors maintain them with City funding (Council report 2023-07-25, Item 21).",
     source: "https://www.actransit.org/contact-us",
     sheetRow: 54,
     channels: [
@@ -394,8 +396,8 @@ export const ROUTES = [
   { problem: "graffiti", context: "city-street", emergency: false, party: "berkeley-311", channel: "berkeley-311-graffiti-form", reason: "311 has a graffiti form." },
   { problem: "graffiti", context: "state-highway", emergency: false, party: "caltrans", channel: "caltrans-csr-form", reason: "Caltrans handles graffiti and litter in the state right-of-way." },
   { problem: "street-flooding", context: "city-street", emergency: false, party: "berkeley-public-works-streets", channel: "berkeley-public-works-streets-email", reason: "Storm drains and street flooding are Streets & Utilities'. Its only written channel is a general inbox; urgent flooding uses its urgent line." },
-  { problem: "abandoned-vehicle", context: "city-street", emergency: false, party: "berkeley-police", channel: "berkeley-police-email", reason: "BPD handles vehicles parked over 72 hours. The 311 form (typeId 433492) is unverified and CopLogic excludes abandoned vehicles, so the rule falls to BPD's general inbox." },
-  { problem: "dead-animal", context: "city-street", emergency: false, party: "berkeley-animal-services", channel: "berkeley-animal-services-email", reason: "Animal Care Services picks up dead animals on public property; its inbox outranks its phone." },
+  { problem: "abandoned-vehicle", context: "city-street", emergency: false, party: "berkeley-police", channel: "berkeley-311-abandoned-vehicle-form", reason: "BPD handles vehicles parked over 72 hours. The City's abandoned-autos page sends reports to 311's abandoned-vehicle form (typeId 433492) or BPD's non-emergency line." },
+  { problem: "dead-animal", context: "city-street", emergency: false, party: "berkeley-animal-services", channel: "berkeley-animal-services-phone", reason: "Animal Care Services picks up dead animals on public property. Every City page says to call about a dead animal, and there is no form." },
   { problem: "freeway-fire-or-crash", context: "interstate", emergency: true, party: "chp-oakland", channel: "call-911", reason: "Freeway crashes and fires are CHP's; CHP's page labels no emergency line, so 911." },
   { problem: "building-damage", context: "uc-campus", emergency: false, party: "uc-facilities", channel: "uc-facilities-request-form", reason: "Campus buildings are UC's; Facilities Services takes maintenance requests by form." },
   { problem: "creek-spill", context: "uc-campus", emergency: false, party: "uc-ehs-creeks", channel: "uc-creeks-email", reason: "Strawberry Creek on campus is UC EH&S's; creeks@ is named for reporting concerns there." },

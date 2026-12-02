@@ -9,6 +9,7 @@
 import { CALL_911, type Channel, type Party, type ProblemKind } from "./berkeley-routing.ts";
 
 function takes(channel: Channel, problem: ProblemKind): boolean {
+  if (channel.notFor?.includes(problem)) return false;
   return channel.problems === undefined || channel.problems.includes(problem);
 }
 

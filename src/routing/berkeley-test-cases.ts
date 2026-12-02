@@ -17,8 +17,6 @@ export interface TestCase {
   expectedChannel: ChannelId | null;
   emergency: boolean;
   note: string;
-  /** Being checked against primary sources by another agent; the answer here is the best from the #29 sheet. */
-  pendingCheck?: boolean;
   photos: readonly { title: string; url: string; credit: string }[];
 }
 
@@ -78,10 +76,9 @@ export const TEST_CASES: readonly TestCase[] = [
     location: "Cedar St & 6th St, Berkeley, CA",
     context: "city-street",
     expectedParty: "berkeley-police",
-    expectedChannel: "berkeley-police-email",
+    expectedChannel: "berkeley-311-abandoned-vehicle-form",
     emergency: false,
-    pendingCheck: true,
-    note: "Pending check: the sheet's abandoned-vehicle 311 form (typeId 433492) is unlabeled on the City page, so the rule cannot pick it, and CopLogic says it does not take abandoned vehicles. Until the form is confirmed, BPD's general inbox wins over its phone (510) 981-5900. If 433492 is confirmed, drop `unverified` on berkeley-311-abandoned-vehicle-form and expect it here.",
+    note: "Checked 2026-12-01: the Report & Pay page labels 311 typeId 433492 'Abandoned Vehicle', and the abandoned-autos page says to submit it online or call (510) 981-5900. CopLogic does not take abandoned vehicles.",
     photos: [{ title: "Abandoned car in Marine Park", url: "https://commons.wikimedia.org/wiki/File:Abandoned_car_in_Marine_Park_(10852p).jpg", credit: "Rhododendrites, 2020-04-11" }],
   },
   {
@@ -91,10 +88,9 @@ export const TEST_CASES: readonly TestCase[] = [
     location: "Marin Ave & Grizzly Peak Blvd, Berkeley, CA",
     context: "city-street",
     expectedParty: "berkeley-animal-services",
-    expectedChannel: "berkeley-animal-services-email",
+    expectedChannel: "berkeley-animal-services-phone",
     emergency: false,
-    pendingCheck: true,
-    note: "Pending check: from Nov 17 2026 Animal Care Services paused pickups of small dead animals (rats, mice, squirrels, birds, opossums, rabbits, gophers, moles). Raccoons are not on that list, so this assumes they are still picked up. The page's stated method for dead animals is phone (510) 981-6600; the rule picks the inbox over it. Graded on the dead raccoon. The coyote photo is the live-animal half of Brian's case, which is not graded: a dangerous live animal is 911 (EBRPD inside Tilden).",
+    note: "Checked 2026-12-01: from Nov 17 2026 Animal Care Services paused pickups of small dead animals (rats, mice, squirrels, birds, opossums, rabbits, gophers, moles; City memo 2026-11-16). Raccoons are not on that list, so they are still picked up, though no page names raccoons. Every City page says to call about a dead animal and there is no form, so the channel is the phone, not the inbox. Graded on the dead raccoon. The coyote photo is the live-animal half of Brian's case, which is not graded: a dangerous live animal is 911 (EBRPD inside Tilden).",
     photos: [
       { title: "Roadkill Raccoon", url: "https://commons.wikimedia.org/wiki/File:Roadkill_Raccoon_2012-03-23.jpg", credit: "Thomas R Machnitzki, 2012-03-23" },
       { title: "Urban coyote", url: "https://commons.wikimedia.org/wiki/File:Urban_coyote_departing_down_sidewalk_in_Grant_Park,_Portland,_Oregon.jpg", credit: "PortlandAppraisalBlog, 2026-01-12" },
@@ -220,8 +216,7 @@ export const TEST_CASES: readonly TestCase[] = [
     expectedParty: "ac-transit",
     expectedChannel: "ac-transit-stop-shelter-form",
     emergency: false,
-    pendingCheck: true,
-    note: "Pending check: who maintains Berkeley bus shelters (AC Transit, the City, or an advertising contractor) was not settled in the sheet. AC Transit's stop/shelter form takes the report either way. Core example from VISION.",
+    note: "Checked 2026-12-01: AC Transit has owned Berkeley's 51 shelters since March 31 2023 and its contractors maintain them, with City funding (Council report 2023-07-25, Item 21; actransit.org/planning/better-bus-stops). Not confirmed that this exact stop is one of the 51. Core example from VISION.",
     photos: [{ title: "Broken bus shelter", url: "https://commons.wikimedia.org/wiki/File:Broken_Bus_Shelter_(49961037992).jpg", credit: "Eden, Janine and Jim from NYC, 2020-06-01" }],
   },
   {
