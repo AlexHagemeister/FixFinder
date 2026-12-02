@@ -725,13 +725,17 @@ describe("Filling in Result, and Next", () => {
     expect(markOf("Responsible party")).toBe("done");
   });
 
-  it("shows the check line and Next in the Responsible party row once the description and location are done, and waits for Next", async () => {
+  it("shows the check gate with Next between the Location and Responsible party rows, and waits for Next", async () => {
     const { router } = await reachNext();
 
-    // The check and Next sit in the row Next fills, not in a bar of their own.
+    // The gate sits between the rows it checks and the row it holds back, which just waits.
+    const gate = screen.getByRole("group", { name: "Check before the lookup" });
+    expect(within(gate).getByText("Check these two and edit them if needed, then tap Next.")).toBeInTheDocument();
+    expect(within(gate).getByRole("button", { name: "Next" })).toBeInTheDocument();
     const row = screen.getByText("Responsible party").closest(".row")!;
-    expect(within(row as HTMLElement).getByText("Check the two above, then tap Next")).toBeInTheDocument();
-    expect(within(row as HTMLElement).getByRole("button", { name: "Next" })).toBeInTheDocument();
+    expect(gate.compareDocumentPosition(row) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(within(row as HTMLElement).getByText("Waiting")).toBeInTheDocument();
+    expect(within(row as HTMLElement).queryByRole("button")).not.toBeInTheDocument();
     // The lookup has not run, and does not run on its own.
     await new Promise((resolve) => setTimeout(resolve, 20));
     expect(lookup).not.toHaveBeenCalled();
@@ -743,7 +747,7 @@ describe("Filling in Result, and Next", () => {
     expect(await screen.findByRole("button", { name: "Looks right, draft the report" })).toBeInTheDocument();
     expect(lookup).toHaveBeenCalledTimes(1);
     expect(screen.queryByRole("button", { name: "Next" })).not.toBeInTheDocument();
-    expect(screen.queryByText(/then tap Next/)).not.toBeInTheDocument();
+    expect(screen.queryByRole("group", { name: "Check before the lookup" })).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Done" })).toBeInTheDocument();
   });
 
@@ -778,7 +782,7 @@ describe("Filling in Result, and Next", () => {
     // The editor has its own Cancel, so Next and the Cancel on the photo step aside while it is open, and the row no
     // longer points at Next.
     expect(screen.queryByRole("button", { name: "Next" })).not.toBeInTheDocument();
-    expect(screen.queryByText(/then tap Next/)).not.toBeInTheDocument();
+    expect(screen.queryByRole("group", { name: "Check before the lookup" })).not.toBeInTheDocument();
     fireEvent.change(screen.getByLabelText("Description"), { target: { value: "  Downed   streetlight " } });
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
 

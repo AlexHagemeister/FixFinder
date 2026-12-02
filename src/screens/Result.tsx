@@ -70,7 +70,7 @@ function StepRow({
   children?: ReactNode;
 }) {
   return (
-    <div className={children ? "row row-wrap" : "row"}>
+    <div className={["row", children && "row-wrap", status === "waiting" && "row-waiting"].filter(Boolean).join(" ")}>
       <StepMark status={status} />
       <div className="stack grow">
         <span className="field-name">{STEP_COPY[id].name}</span>
@@ -360,27 +360,27 @@ export function Result() {
                 </div>
               </div>
             )}
+            {/* The check gate: once the description and location are in, it sits between them and the step it holds
+                back, so the user sees the check blocks the lookup (Nielsen 1). Next is the one way past it, and it goes
+                away once tapped. While the description editor is open it steps aside, since the editor has its own
+                Save and Cancel. */}
+            {readyForNext && !editing && (
+              <div className="result-gate" role="group" aria-label="Check before the lookup">
+                <span className="result-gate-text">Check these two and edit them if needed, then tap Next.</span>
+                <button type="button" className="btn small primary row-next" onClick={next}>
+                  Next
+                </button>
+              </div>
+            )}
             {!found ? (
               <StepRow
                 id="responsibleParty"
                 status={steps.responsibleParty}
-                detail={
-                  // While the description editor is open, Next steps aside, so the row just waits.
-                  readyForNext && !editing
-                    ? "Check the two above, then tap Next"
-                    : steps.responsibleParty === "failed"
-                      ? "Couldn't finish the lookup"
-                      : undefined
-                }
+                detail={steps.responsibleParty === "failed" ? "Couldn't finish the lookup" : undefined}
                 action={
-                  // Next sits in the row it fills, where Edit and Change sit in the rows above, so the step forward is
-                  // next to what it starts and the screen needs no bottom bar for it (Nielsen 8). A failed first lookup
-                  // puts Try again in the same spot (Nielsen 9). Old .btn, like the description editor's buttons.
-                  !editing && readyForNext ? (
-                    <button type="button" className="btn small primary row-next" onClick={next}>
-                      Next
-                    </button>
-                  ) : steps.responsibleParty === "failed" ? (
+                  // A failed first lookup puts Try again on the row's right, where Edit and Change sit in the rows
+                  // above (Nielsen 9). Old .btn, like the description editor's buttons.
+                  steps.responsibleParty === "failed" ? (
                     <button type="button" className="btn small row-next" onClick={tryLookupAgain}>
                       Try again
                     </button>
