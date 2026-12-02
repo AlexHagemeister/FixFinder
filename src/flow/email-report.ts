@@ -17,7 +17,7 @@ export const MAIL_APP_PAUSE_MS = 1500;
 export function testModeLine(where: "check" | "sent", realRecipient: string): string | null {
   if (USE_REAL_REPORT_ADDRESSES) return null;
   return where === "check"
-    ? `Test mode: the email goes to ${TEST_REPORT_EMAIL}, not to ${realRecipient}.`
+    ? `Test mode: the email goes to ${TEST_REPORT_EMAIL} instead.`
     : `Test mode: it went to ${TEST_REPORT_EMAIL}, not to ${realRecipient}.`;
 }
 

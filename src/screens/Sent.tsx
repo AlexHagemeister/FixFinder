@@ -28,7 +28,7 @@ export function Sent() {
       </TitleHead>
       <section aria-label="Placeholder section">
         <SectionHead title="Will be saved to My reports" end={<Chip tone="sample">Sample</Chip>} />
-        <Small>This is what will be saved to My reports once saving is built.</Small>
+        <Small>Saving isn&apos;t built yet.</Small>
         <Rows>
           <SummaryRow
             photo={photo.url}

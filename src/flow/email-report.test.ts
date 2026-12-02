@@ -21,7 +21,7 @@ describe("email-report", () => {
 
   it("says where test mode sends the email, on Check the report and on Sent", () => {
     expect(testModeLine("check", "publicworks@berkeleyca.gov")).toBe(
-      `Test mode: the email goes to ${TEST_REPORT_EMAIL}, not to publicworks@berkeleyca.gov.`,
+      `Test mode: the email goes to ${TEST_REPORT_EMAIL} instead.`,
     );
     expect(testModeLine("sent", "Berkeley Public Works")).toBe(
       `Test mode: it went to ${TEST_REPORT_EMAIL}, not to Berkeley Public Works.`,

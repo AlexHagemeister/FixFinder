@@ -1446,7 +1446,7 @@ describe("Check the report", () => {
     // The agency's real address shows as the channel's value, as text and not a link.
     expect(screen.getByText("pwworks@berkeleyca.gov")).toBeInTheDocument();
     expect(
-      screen.getByText(`Test mode: the email goes to ${TEST_REPORT_EMAIL}, not to pwworks@berkeleyca.gov.`),
+      screen.getByText(`Test mode: the email goes to ${TEST_REPORT_EMAIL} instead.`),
     ).toBeInTheDocument();
     expect(screen.getByText("Nothing is sent until you send it there.")).toBeInTheDocument();
     expect(screen.getAllByText(/own (mail app|email address)/)).toHaveLength(1);
@@ -1560,7 +1560,7 @@ describe("Check the report", () => {
     const placeholder = screen.getByRole("region", { name: "Placeholder section" });
     expect(within(placeholder).getByRole("heading", { name: "Will be saved to My reports" })).toBeInTheDocument();
     expect(within(placeholder).getByText("Sample")).toBeInTheDocument();
-    expect(within(placeholder).getByText("This is what will be saved to My reports once saving is built.")).toBeInTheDocument();
+    expect(within(placeholder).getByText("Saving isn't built yet.")).toBeInTheDocument();
     expect(within(placeholder).getByRole("img", { name: "Your photo" })).toHaveAttribute("src", "blob:photo");
     expect(within(placeholder).getByText("Overflowing trash can")).toBeInTheDocument();
     expect(within(placeholder).getByText("2160 Shattuck Avenue, Berkeley")).toBeInTheDocument();

@@ -203,6 +203,8 @@
 .ui-nsteps { list-style: none; margin: 0; padding: 0; counter-reset: ui-n; display: flex; flex-direction: column; gap: 14px; }
 .ui-nsteps li { counter-increment: ui-n; display: flex; gap: 12px; font-size: 14px; line-height: 1.55; }
 .ui-nsteps li::before { content: counter(ui-n); width: 26px; height: 26px; margin-top: -1px; border-radius: 50%; border: 1px solid var(--ui-edge-strong); display: grid; place-items: center; font-size: 12px; font-weight: 800; color: var(--ui-muted); flex-shrink: 0; }
+/* A link inside a step keeps its 44px tap target without making its line taller than the others. */
+.ui-nsteps li a { margin-block: -12px; }
 .ui-quote { margin: 0; padding: 2px 0 2px 14px; border-left: 2px solid var(--ui-edge-strong); font-size: 14.5px; line-height: 1.6; }
 
 /* ---------- Tab bar and photo button ---------- */

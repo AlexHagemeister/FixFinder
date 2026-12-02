@@ -206,7 +206,7 @@ export function PartsPage() {
       <Part name="Summary row" rule="One report summed up, photo beside what and where (Sent). It doesn't open, so it sits in Rows with no chevron. A note under a section heading sits right under it.">
         <div>
           <SectionHead title="Will be saved to My reports" end={<Chip tone="sample">Sample</Chip>} />
-          <Small>This is what will be saved to My reports once saving is built.</Small>
+          <Small>Saving isn&apos;t built yet.</Small>
           <Rows>
             <SummaryRow photo={pothole} alt="Your photo" title="Pothole" meta="2160 Shattuck Avenue, Berkeley" />
           </Rows>
