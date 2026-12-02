@@ -37,6 +37,7 @@ const EMPTY: FlowState = {
   steps: ALL_WAITING,
   location: null,
   description: null,
+  reportText: null,
   photoProblem: null,
   result: null,
   notice: null,
@@ -225,6 +226,7 @@ export function ReportFlow() {
         steps: { ...ALL_WAITING, photo: "current" },
         location: null,
         description: null,
+        reportText: null,
         photoProblem: null,
         result: null,
         notice: null,
@@ -256,6 +258,7 @@ export function ReportFlow() {
         steps: AT_LOCATION,
         location: null,
         description,
+        reportText: null,
         photoProblem: null,
         result: null,
         notice: null,
@@ -331,9 +334,22 @@ export function ReportFlow() {
     });
   }, []);
 
+  const setReportText = useCallback((text: string) => {
+    setState((current) => ({ ...current, reportText: text }));
+  }, []);
+
   const value = useMemo<FlowValue>(
-    () => ({ ...state, startReport, askAgain, retryPhoto, describeItYourself, editDescription, setCorrectedLocation }),
-    [state, startReport, askAgain, retryPhoto, describeItYourself, editDescription, setCorrectedLocation],
+    () => ({
+      ...state,
+      startReport,
+      askAgain,
+      retryPhoto,
+      describeItYourself,
+      editDescription,
+      setCorrectedLocation,
+      setReportText,
+    }),
+    [state, startReport, askAgain, retryPhoto, describeItYourself, editDescription, setCorrectedLocation, setReportText],
   );
 
   return (

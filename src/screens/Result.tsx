@@ -187,7 +187,10 @@ export function Result() {
       </div>
       {!editing && (
         <div className="actions">
-          <button type="button" className="btn primary" onClick={() => navigate("/")}>
+          <button type="button" className="btn primary" onClick={() => navigate("/report")}>
+            Looks right, draft the report
+          </button>
+          <button type="button" className="btn text" onClick={() => navigate("/")}>
             Done
           </button>
         </div>
