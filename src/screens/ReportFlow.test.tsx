@@ -57,6 +57,8 @@ vi.mock("../flow/reload.ts", () => ({ reloadPage: vi.fn() }));
 vi.mock("../flow/email-report.ts", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../flow/email-report.ts")>()),
   openMailto: vi.fn(),
+  // The "Opening your mail app…" toast still shows; the sheet just doesn't wait for it in tests.
+  MAIL_APP_PAUSE_MS: 0,
 }));
 
 const SAMPLE: LookupResponse = {
@@ -1027,14 +1029,24 @@ describe("Check the report", () => {
     expect(screen.getByRole("img", { name: "Your photo" })).toHaveAttribute("src", "blob:photo");
     expect(screen.getByText("Overflowing trash can")).toBeInTheDocument();
     expect(screen.getByText("2160 Shattuck Avenue, Berkeley")).toBeInTheDocument();
-    expect(screen.getByText("Attach your photo in your mail app")).toBeInTheDocument();
-    expect(screen.getByText(/FixFinder can't attach your photo automatically/)).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Save photo" })).toHaveAttribute("href", "blob:photo");
-    expect(screen.getByLabelText("Report text")).toHaveValue(
-      "Overflowing trash can at 2160 Shattuck Avenue, Berkeley. Photo attached.",
-    );
-    expect(screen.getByText(/opens in your mail app and goes out from your own email address/i)).toBeInTheDocument();
-    expect(screen.getByText("Opens in your mail app from your own email address. Nothing is sent until you send it there.")).toBeInTheDocument();
+    expect(screen.queryByText("Photo attached")).not.toBeInTheDocument();
+    expect(screen.getByText("FixFinder can't attach your photo to the email.")).toBeInTheDocument();
+    const steps = within(screen.getByRole("list", { name: "Sending your photo" })).getAllByRole("listitem");
+    expect(steps.map((step) => step.textContent)).toEqual([
+      "Save photo if it isn't on your phone yet.",
+      "Tap Submit by email.",
+      "In your mail app, add the photo as an attachment before you send.",
+    ]);
+    expect(within(steps[0]).getByRole("link", { name: "Save photo" })).toHaveAttribute("href", "blob:photo");
+    expect(screen.queryByText(/paperclip/i)).not.toBeInTheDocument();
+    // The email draft doesn't claim an attachment FixFinder can't add.
+    expect(screen.getByLabelText("Report text")).toHaveValue("Overflowing trash can at 2160 Shattuck Avenue, Berkeley.");
+    expect(screen.getByText("Reporting channel: Email, from your own mail app")).toBeInTheDocument();
+    expect(
+      screen.getByText(`Test mode: the email goes to ${TEST_REPORT_EMAIL}, not to publicworks@berkeleyca.gov.`),
+    ).toBeInTheDocument();
+    expect(screen.getByText("Nothing is sent until you send it there.")).toBeInTheDocument();
+    expect(screen.getAllByText(/own (mail app|email address)/)).toHaveLength(1);
   });
 
   it("matches description and location corrected on Result", async () => {
@@ -1066,9 +1078,7 @@ describe("Check the report", () => {
     expect(await screen.findByRole("heading", { name: "Check the report" })).toBeInTheDocument();
     expect(screen.getByText("Broken curb")).toBeInTheDocument();
     expect(screen.getByText("2000 Oxford Street, Berkeley")).toBeInTheDocument();
-    expect(screen.getByLabelText("Report text")).toHaveValue(
-      "Broken curb at 2000 Oxford Street, Berkeley. Photo attached.",
-    );
+    expect(screen.getByLabelText("Report text")).toHaveValue("Broken curb at 2000 Oxford Street, Berkeley.");
   });
 
   it("keeps user-edited report text across Back and return without overwriting it on later Result edits", async () => {
@@ -1101,7 +1111,14 @@ describe("Check the report", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Submit by email" }));
 
+    // The mail app opens inside the tap; a toast says so before FixFinder asks how it went.
     expect(openMailto).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole("status")).toHaveTextContent("Opening your mail app…");
+    expect(screen.queryByRole("dialog", { name: "Did you send the email?" })).not.toBeInTheDocument();
+    // A second tap while the mail app is opening doesn't open a second email.
+    fireEvent.click(screen.getByRole("button", { name: "Submit by email" }));
+    expect(openMailto).toHaveBeenCalledTimes(1);
+
     const mailtoUrl = vi.mocked(openMailto).mock.calls[0][0];
     expect(mailtoUrl.startsWith(`mailto:${TEST_REPORT_EMAIL}?`)).toBe(true);
     expect(mailtoUrl).not.toContain("berkeleyca.gov");
@@ -1111,6 +1128,8 @@ describe("Check the report", () => {
     expect(decoded).toContain("Berkeley Public Works");
 
     const sheet = await screen.findByRole("dialog", { name: "Did you send the email?" });
+    expect(screen.queryByRole("status")).not.toBeInTheDocument();
+    expect(within(sheet).getByText("Did you attach your photo? If not, add it in your mail app before you send.")).toBeInTheDocument();
     fireEvent.click(within(sheet).getByRole("button", { name: "Not yet" }));
 
     expect(screen.queryByRole("dialog", { name: "Did you send the email?" })).not.toBeInTheDocument();
@@ -1125,13 +1144,26 @@ describe("Check the report", () => {
     expect(router.state.location.pathname).toBe("/sent");
     expect(screen.queryByRole("navigation", { name: "Main" })).not.toBeInTheDocument();
     expect(screen.getByText("It went by email, from your own address.")).toBeInTheDocument();
+    expect(
+      screen.getByText(`Test mode: it went to ${TEST_REPORT_EMAIL}, not to Berkeley Public Works.`),
+    ).toBeInTheDocument();
 
     const placeholder = screen.getByRole("region", { name: "Placeholder section" });
+    expect(within(placeholder).getByRole("heading", { name: "Will be saved to My reports" })).toBeInTheDocument();
     expect(within(placeholder).getByText("Sample")).toBeInTheDocument();
     expect(within(placeholder).getByText("This is what will be saved to My reports once saving is built.")).toBeInTheDocument();
     expect(within(placeholder).getByRole("img", { name: "Your photo" })).toHaveAttribute("src", "blob:photo");
     expect(within(placeholder).getByText("Overflowing trash can")).toBeInTheDocument();
     expect(within(placeholder).getByText("2160 Shattuck Avenue, Berkeley")).toBeInTheDocument();
+    // Saving isn't built, so Sent offers only Done.
+    expect(screen.queryByRole("button", { name: /My reports/ })).not.toBeInTheDocument();
+
+    // Sent replaced Check the report in history, so Back can't reopen a live Submit for a report already sent.
+    await act(() => router.navigate(-1));
+    expect(router.state.location.pathname).not.toBe("/report");
+    expect(await screen.findByRole("heading", { name: "Here is what FixFinder found" })).toBeInTheDocument();
+    await act(() => router.navigate(1));
+    expect(await screen.findByRole("heading", { name: "Sent to Berkeley Public Works" })).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: "Done" }));
     expect(await screen.findByRole("heading", { name: "See something broken?" })).toBeInTheDocument();
@@ -1147,6 +1179,16 @@ describe("Check the report", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Looks right, draft the report" }));
     await screen.findByRole("heading", { name: "Check the report" });
+
+    // The form/other path keeps its draft, label, and note; the email-only steps and test-mode line stay off.
+    expect(screen.getByText("Photo attached")).toBeInTheDocument();
+    expect(screen.getByLabelText("Report text")).toHaveValue(
+      "Overflowing trash can at 2160 Shattuck Avenue, Berkeley. Photo attached.",
+    );
+    expect(screen.getByText("Nothing is sent until you tap Submit.")).toBeInTheDocument();
+    expect(screen.getByText("Reporting channel: Online portal")).toBeInTheDocument();
+    expect(screen.queryByRole("list", { name: "Sending your photo" })).not.toBeInTheDocument();
+    expect(screen.queryByText(/Test mode/)).not.toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: "Submit report" }));
     expect(screen.getByRole("alert")).toHaveTextContent(

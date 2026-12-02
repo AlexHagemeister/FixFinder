@@ -135,6 +135,10 @@ _Avoid_: classifier, vision model, image AI
 A part of FixFinder that answers with made-up but realistic output instead of doing the real work, so the team can build without spending the AI budget. `bun run dev` uses the stand-in photo reader, and the lookup is a stand-in for now.
 _Avoid_: mock (that means a test double), fake, dummy
 
+**Test mode**:
+While real report addresses are off (`USE_REAL_REPORT_ADDRESSES` in `src/flow/email-report.ts`), every report email goes to fixfinder-test@example.com instead of the responsible party. Check the report and Sent each say so in one line. Test mode is about where a report goes; the stand-in and the Sample chip are about where an answer came from.
+_Avoid_: sandbox, dry run, debug mode
+
 **Change location**:
 The location picker opened from Result. The user moves the map beneath a centered pin and taps Use this location to keep the selected location. Cancel keeps the previous location.
 

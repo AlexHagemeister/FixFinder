@@ -19,10 +19,18 @@ export function normalizeDescription(text: string): string {
   return text.replace(/\s+/g, " ").trim();
 }
 
-/** Builds the initial fill-in-the-blanks report text from the current description and location. */
-export function buildDefaultReportText(description: string, location: FoundLocation | null): string {
+/**
+ * Builds the initial fill-in-the-blanks report text from the current description and location. Pass
+ * `photoAttached: false` when FixFinder can't attach the photo itself (the email channel), so the text doesn't claim
+ * an attachment the user may forget to add.
+ */
+export function buildDefaultReportText(
+  description: string,
+  location: FoundLocation | null,
+  { photoAttached = true }: { photoAttached?: boolean } = {},
+): string {
   const place = location?.location ?? "the reported location";
-  return `${description} at ${place}. Photo attached.`;
+  return photoAttached ? `${description} at ${place}. Photo attached.` : `${description} at ${place}.`;
 }
 
 /** The description FixFinder suggests from the photo, like "Overflowing trash can". */

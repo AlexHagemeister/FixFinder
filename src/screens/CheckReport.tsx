@@ -1,30 +1,38 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Navigate, useNavigate } from "react-router";
-import { buildReportMailto, openMailto } from "../flow/email-report.ts";
+import { buildReportMailto, MAIL_APP_PAUSE_MS, openMailto, testModeLine } from "../flow/email-report.ts";
 import { buildDefaultReportText, useReportFlow } from "../flow/flow-context.ts";
 import { BackIcon, ExternalIcon } from "../icons.tsx";
-import { Button, Sheet, Small } from "../ui/index.ts";
+import { Button, NumberedSteps, Sheet, Small, Toast } from "../ui/index.ts";
 
 // Check the report: shows where the report goes, the photo, the description, the location, and the drafted report
 // text so the user can review and edit before anything is sent (VISION invariants 4 and 5).
+// This screen still uses the older classes in src/styles.css; only the parts added for email (NumberedSteps, Toast,
+// Sheet) come from src/ui. Moving the whole screen to src/ui is its own piece of work.
 export function CheckReport() {
   const { photo, location, correctedLocation, description, result, reportText, setReportText } = useReportFlow();
   const navigate = useNavigate();
   const [askSentOpen, setAskSentOpen] = useState(false);
+  const [openingMail, setOpeningMail] = useState(false);
   const [submitted, setSubmitted] = useState(false);
+  const askTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  useEffect(() => () => clearTimeout(askTimer.current), []);
 
   // A reload or direct visit has nothing in memory to show.
   if (!photo) return <Navigate to="/" replace />;
   if (!result || !description) return <Navigate to="/result" replace />;
 
   const shownLocation = correctedLocation ?? location;
-  const shownText = reportText ?? buildDefaultReportText(description.text, shownLocation);
   const channel = result.reportingChannel;
   const isEmail = channel?.kind === "email";
+  // FixFinder can't attach the photo to an email, so the email draft doesn't claim it is attached (Nielsen 5).
+  const shownText = reportText ?? buildDefaultReportText(description.text, shownLocation, { photoAttached: !isEmail });
+  const testMode = channel?.kind === "email" ? testModeLine("check", channel.address) : null;
 
   function handleSubmit() {
     if (!result || !description) return;
     if (channel?.kind === "email") {
+      if (openingMail) return;
       const mailtoUrl = buildReportMailto({
         responsibleParty: result.responsibleParty,
         description: description.text,
@@ -32,8 +40,14 @@ export function CheckReport() {
         reportText: shownText,
         recipientAddress: channel.address,
       });
+      // Open the mail app right away, inside the tap, so phones don't block it. Only the question waits, so the toast
+      // can say what is happening first.
       openMailto(mailtoUrl);
-      setAskSentOpen(true);
+      setOpeningMail(true);
+      askTimer.current = setTimeout(() => {
+        setOpeningMail(false);
+        setAskSentOpen(true);
+      }, MAIL_APP_PAUSE_MS);
       return;
     }
     setSubmitted(true);
@@ -58,9 +72,10 @@ export function CheckReport() {
           <span className="small">
             Reporting channel:{" "}
             {isEmail
-              ? "Email — opens in your mail app and goes out from your own email address."
+              ? "Email, from your own mail app"
               : (channel?.label ?? "online portal or email (placeholder until sending is built)")}
           </span>
+          {testMode && <span className="small">{testMode}</span>}
           <a className="source" href={result.source.url} target="_blank" rel="noopener noreferrer">
             Source: {result.source.name}
             <ExternalIcon />
@@ -72,20 +87,25 @@ export function CheckReport() {
             <div className="stack grow">
               <strong className="report-title">{description.text}</strong>
               <span className="small">{shownLocation?.location ?? "Location name unavailable"}</span>
-              <span className="field-name">
-                {isEmail ? "Attach your photo in your mail app" : "Photo attached"}
-              </span>
+              {!isEmail && <span className="field-name">Photo attached</span>}
             </div>
           </div>
           {isEmail && (
             <div className="stack">
-              <p className="small">
-                FixFinder can&apos;t attach your photo automatically. Save it if it isn&apos;t on your phone yet, then
-                tap the attach icon (paperclip) in your mail app before you send.
-              </p>
-              <a className="source" href={photo.url} download="fixfinder-photo.jpg">
-                Save photo
-              </a>
+              <span className="small">FixFinder can&apos;t attach your photo to the email.</span>
+              <NumberedSteps
+                label="Sending your photo"
+                steps={[
+                  <>
+                    <a className="source" href={photo.url} download="fixfinder-photo.jpg">
+                      Save photo
+                    </a>{" "}
+                    if it isn&apos;t on your phone yet.
+                  </>,
+                  "Tap Submit by email.",
+                  "In your mail app, add the photo as an attachment before you send.",
+                ]}
+              />
             </div>
           )}
           <div className="stack report-text-field">
@@ -112,9 +132,7 @@ export function CheckReport() {
       </div>
       <div className="actions">
         <p className="small center">
-          {isEmail
-            ? "Opens in your mail app from your own email address. Nothing is sent until you send it there."
-            : "Nothing is sent until you tap Submit."}
+          {isEmail ? "Nothing is sent until you send it there." : "Nothing is sent until you tap Submit."}
         </p>
         <button type="button" className="btn primary" onClick={handleSubmit}>
           {isEmail ? "Submit by email" : "Submit report"}
@@ -126,7 +144,8 @@ export function CheckReport() {
         title="Did you send the email?"
         actions={
           <>
-            <Button onClick={() => navigate("/sent")}>Yes, I sent it</Button>
+            {/* Replace, so Back from Sent can't land on a live Submit for a report already sent (Nielsen 5). */}
+            <Button onClick={() => navigate("/sent", { replace: true })}>Yes, I sent it</Button>
             <Button variant="text" onClick={() => setAskSentOpen(false)}>
               Not yet
             </Button>
@@ -136,7 +155,9 @@ export function CheckReport() {
         <Small>
           FixFinder can&apos;t see your mail app, so it asks. If you didn&apos;t send it, your report text stays here.
         </Small>
+        <Small>Did you attach your photo? If not, add it in your mail app before you send.</Small>
       </Sheet>
+      {openingMail && <Toast>Opening your mail app…</Toast>}
     </main>
   );
 }

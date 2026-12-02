@@ -7,6 +7,20 @@ export const TEST_REPORT_EMAIL = "fixfinder-test@example.com";
 /** Deliberate toggle for switching from the example.com test address to real responsible party addresses. */
 export const USE_REAL_REPORT_ADDRESSES: boolean = false;
 
+/** How long the "Opening your mail app…" toast shows before FixFinder asks whether the email was sent. */
+export const MAIL_APP_PAUSE_MS = 1500;
+
+/**
+ * The test-mode line for Check the report (`"check"`) and Sent (`"sent"`): says where the email really goes while
+ * real addresses are off, or null once they are on.
+ */
+export function testModeLine(where: "check" | "sent", realRecipient: string): string | null {
+  if (USE_REAL_REPORT_ADDRESSES) return null;
+  return where === "check"
+    ? `Test mode: the email goes to ${TEST_REPORT_EMAIL}, not to ${realRecipient}.`
+    : `Test mode: it went to ${TEST_REPORT_EMAIL}, not to ${realRecipient}.`;
+}
+
 export interface EmailReportDraft {
   responsibleParty: string;
   description: string;
