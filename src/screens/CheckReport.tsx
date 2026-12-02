@@ -46,8 +46,10 @@ export function CheckReport() {
           {result.generalRoute && <span className="small">General route, not a specific match.</span>}
           <span className="small">Reporting channel: {CHANNEL_KIND_WORDS[result.channel.kind]}</span>
           {/^https?:\/\//.test(result.channel.value) ? (
+            // Named for what it opens, not its web address, so it reads apart from the Source link under it (Nielsen 2).
+            // The party's name is right above it.
             <a className="source channel-value" href={result.channel.value} target="_blank" rel="noopener noreferrer">
-              {result.channel.value}
+              Open the {CHANNEL_KIND_WORDS[result.channel.kind].toLowerCase()}
               <ExternalIcon />
             </a>
           ) : (

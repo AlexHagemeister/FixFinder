@@ -9,7 +9,7 @@ import {
   type StepStatus,
 } from "../flow/flow-context.ts";
 import { AlertIcon, CheckIcon, ExternalIcon } from "../icons.tsx";
-import { Icon, PhotoOverlayButton } from "../ui/index.ts";
+import { PhotoOverlayButton } from "../ui/index.ts";
 import { PhotoInput } from "./PhotoInput.tsx";
 import { ChangeLocation } from "./ChangeLocation.tsx";
 import { LocationMapPreview } from "./LocationMapPreview.tsx";
@@ -137,7 +137,7 @@ const RECHECK_NOTICE = {
 
 // Result: the one screen of the report flow after the photo. It fills in the description, the location, and the
 // responsible party in place, each row with its mark (VISION invariant 7). Once the description and location are done,
-// the user checks them and taps Next, and only then does FixFinder look up who is responsible (invariants 5 and 8).
+// the lookup starts on its own; the user checks the answer, and can edit the description to look it up again.
 export function Result() {
   const {
     photo,
@@ -149,9 +149,9 @@ export function Result() {
     result,
     lookupLocation,
     recheck,
+    outsideBerkeley,
     startReport,
     retryPhoto,
-    next,
     editDescription,
     tryLookupAgain,
     setCorrectedLocation,
@@ -206,9 +206,6 @@ export function Result() {
 
   // A reload or a direct visit has nothing in memory to show.
   if (!photo) return <Navigate to="/" replace />;
-
-  // The description and location are in, and the lookup waits for the user's Next.
-  const readyForNext = steps.photo === "done" && steps.location === "done" && steps.responsibleParty === "waiting";
 
   function startEditing() {
     if (!description) return;
@@ -360,32 +357,22 @@ export function Result() {
                 </div>
               </div>
             )}
-            {/* The check gate: once the description and location are in, it sits between them and the step it holds
-                back, so the user sees the check blocks the lookup (Nielsen 1). Next is the one way past it, and it goes
-                away once tapped. While the description editor is open it steps aside, since the editor has its own
-                Save and Cancel. */}
-            {readyForNext && !editing && (
-              <div className="result-gate" role="group" aria-label="Check before the lookup">
-                {/* The arrow points at the two rows to check; their own Edit and Change say how to fix them, so the
-                    words only need to ask. */}
-                <span className="result-gate-text">
-                  <Icon name="arrowUp" size={18} strokeWidth={2} />
-                  Look right?
-                </span>
-                <button type="button" className="btn small primary row-next" onClick={next}>
-                  Next
-                </button>
-              </div>
-            )}
             {!found ? (
               <StepRow
                 id="responsibleParty"
                 status={steps.responsibleParty}
-                detail={steps.responsibleParty === "failed" ? "Couldn't finish the lookup" : undefined}
+                detail={
+                  steps.responsibleParty !== "failed"
+                    ? undefined
+                    : outsideBerkeley
+                      ? "Outside Berkeley"
+                      : "Couldn't finish the lookup"
+                }
                 action={
                   // A failed first lookup puts Try again on the row's right, where Edit and Change sit in the rows
-                  // above (Nielsen 9). Old .btn, like the description editor's buttons.
-                  steps.responsibleParty === "failed" ? (
+                  // above (Nielsen 9). Outside Berkeley has none: looking again would give the same answer. Old .btn,
+                  // like the description editor's buttons.
+                  steps.responsibleParty === "failed" && !outsideBerkeley ? (
                     <button type="button" className="btn small row-next" onClick={tryLookupAgain}>
                       Try again
                     </button>
@@ -393,10 +380,12 @@ export function Result() {
                 }
               >
                 {/* The first lookup failed, so there is no earlier answer to keep: a notice here, on the same screen,
-                    instead of ending the report (Nielsen 9). */}
+                    instead of ending the report (Nielsen 9). Outside Berkeley says so plainly, not a guess. */}
                 {steps.responsibleParty === "failed" && (
                   <p className="notice" role="alert">
-                    FixFinder couldn't look up who is responsible. Try again.
+                    {outsideBerkeley
+                      ? "FixFinder covers Berkeley only for now, and this location is outside Berkeley."
+                      : "FixFinder couldn't look up who is responsible. Try again."}
                   </p>
                 )}
               </StepRow>

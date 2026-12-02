@@ -62,6 +62,8 @@ export interface FlowState {
    * previous result. The first lookup shows in `steps.responsibleParty` instead.
    */
   recheck?: "running" | "failed" | "outsideBerkeley";
+  /** True when the first lookup found the location is outside Berkeley. The Responsible party row says so. */
+  outsideBerkeley?: boolean;
   /** A short message for Home when a run stopped early, such as when the location could not be found. */
   notice: string | null;
   /**
@@ -86,13 +88,8 @@ export interface FlowActions {
   /** Describe it yourself: carries on with the description the user typed, with the same photo. */
   describeItYourself: (text: string) => void;
   /**
-   * Next on Result, once the description and location are done: looks up the responsible party with the description
-   * and the location as Result shows them, including any edit or Change location pick made before it.
-   */
-  next: () => void;
-  /**
-   * Updates the description from Result. Before Next it only changes the text Next sends. Once the lookup has started,
-   * it also looks up the responsible party again with it, the same photo, and the location the report uses now.
+   * Updates the description from Result. Before the lookup starts it only changes the text the lookup will use. Once it
+   * has started, it also looks up the responsible party again with it, the same photo, and the location the report uses now.
    * Empty or unchanged text leaves it as it was and looks nothing up.
    */
   editDescription: (text: string) => void;

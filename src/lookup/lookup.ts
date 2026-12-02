@@ -8,7 +8,7 @@
 import type { LocationDetail } from "../location/location-detail.ts";
 import type { ChannelKind } from "../routing/berkeley-routing.ts";
 import { USE_REAL_PHOTO_READER } from "./describe-photo.ts";
-import { findResponsiblePartyFor, standInAnswer } from "./find-responsible-party.ts";
+import { findResponsiblePartyFor, inBerkeley, standInAnswer } from "./find-responsible-party.ts";
 import { shrinkPhoto } from "./shrink-photo.ts";
 
 /** What the app sends to the lookup. */
@@ -62,6 +62,8 @@ export const PLACEHOLDER_DELAY_MS = 1200;
 export async function lookup(request: LookupRequest): Promise<LookupResponse | OutsideBerkeley> {
   if (!USE_REAL_PHOTO_READER) {
     await new Promise((resolve) => setTimeout(resolve, PLACEHOLDER_DELAY_MS));
+    // The Berkeley check is free and runs on the phone, so the stand-in makes it too, as the real lookup does.
+    if (inBerkeley(request.location) === false) return { outsideBerkeley: true };
     return standInAnswer();
   }
   // The same shrunk photo the photo reader gets: 1024 px on its long side.

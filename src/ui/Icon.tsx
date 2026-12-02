@@ -4,7 +4,6 @@ import type { ReactNode } from "react";
 const PATHS = {
   alert: (<><circle cx="12" cy="12" r="10" /><path d="M12 8v4M12 16h.01" /></>),
   arrow: <path d="M5 12h14M13 6l6 6-6 6" />,
-  arrowUp: <path d="M12 19V5M6 11l6-6 6 6" />,
   back: <path d="m12 19-7-7 7-7M19 12H5" />,
   building: (<><rect x="4" y="2" width="16" height="20" rx="2" /><path d="M9 22v-4h6v4M8 6h.01M12 6h.01M16 6h.01M8 10h.01M12 10h.01M16 10h.01M8 14h.01M12 14h.01M16 14h.01" /></>),
   camera: (<><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3z" /><circle cx="12" cy="13" r="3" /></>),

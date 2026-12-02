@@ -57,7 +57,7 @@ export function ReportFlow() {
   const [state, setState] = useState<FlowState>(EMPTY);
   // Each run gets a number. A run that is no longer the latest (cancelled or replaced) stops quietly.
   const runRef = useRef(0);
-  // Each lookup gets a number too: Next, an edit after it, and Try again. A newer one supersedes an older one still on
+  // Each lookup gets a number too: the first one, an edit after it, and Try again. A newer one supersedes an older one still on
   // its way, and a new run or leaving Result ends it.
   const lookupRef = useRef(0);
   // The description as Result shows it now. A denial during the location step saves this one, so an edit made while
@@ -116,8 +116,8 @@ export function ReportFlow() {
     [releasePhoto],
   );
 
-  // Runs the first two steps for `file`, reading the photo and pinning down the location, then stops: the lookup waits
-  // for Next. A new report starts at the photo step. Ask again starts at the location step, so the photo step stays
+  // Runs the first two steps for `file`, reading the photo and pinning down the location. The lookup starts on its own
+  // once both are done (see below). A new report starts at the photo step. Ask again starts at the location step, so the photo step stays
   // done, its description is kept, and the same photo goes to the lookup.
   const runSteps = useCallback(
     (taken: File, start: RunStart) => {
@@ -207,8 +207,6 @@ export function ReportFlow() {
         }));
         // The report no longer needs a saved photo: Result holds it in memory, and a reload there goes Home.
         void clearPhoto();
-        // Step 3, finding who is responsible, waits for the user to check the description and location and tap Next,
-        // so a misread photo or a rough location does not send the report to the wrong place (invariant 5).
       })();
     },
     [navigate, holdPhoto],
@@ -333,7 +331,7 @@ export function ReportFlow() {
       setState((current) =>
         again
           ? { ...current, recheck: "running" }
-          : { ...current, recheck: undefined, steps: { ...current.steps, responsibleParty: "current" } },
+          : { ...current, recheck: undefined, outsideBerkeley: undefined, steps: { ...current.steps, responsibleParty: "current" } },
       );
       void (async () => {
         let answer: LookupResponse | OutsideBerkeley;
@@ -357,9 +355,9 @@ export function ReportFlow() {
             setState((current) => ({ ...current, recheck: "outsideBerkeley" }));
             return;
           }
-          // Outside Berkeley with no answer yet: a plain notice on Home, not a guess. The check runs before any model call.
-          setState((current) => ({ ...current, notice: NOTICES.outsideBerkeley }));
-          navigate("/", { replace: true });
+          // Outside Berkeley with no answer yet: the Responsible party row says so plainly, not a guess. The check runs
+          // before any model call.
+          setState((current) => ({ ...current, outsideBerkeley: true, steps: { ...current.steps, responsibleParty: "failed" } }));
           return;
         }
         const result = answer;
@@ -374,19 +372,23 @@ export function ReportFlow() {
         }));
       })();
     },
-    [photo, state.result, navigate],
+    [photo, state.result],
   );
 
   // The place the report uses now: Change location's pick, if the user made one, or the one the location step found.
   const place = state.correctedLocation ?? state.location;
 
-  // Next: the user has checked the description and location, so the lookup runs with them as Result shows them.
-  const next = useCallback(() => {
-    if (description && place && state.steps.responsibleParty === "waiting") lookUp(description.text, place);
-  }, [description, place, state.steps.responsibleParty, lookUp]);
+  // Once the description and location are in, the lookup starts on its own, with them as Result shows them. The user
+  // checks the answer, not a gate before it: an edit afterwards looks the party up again (Nielsen 3 and 9), and nothing
+  // goes out until they tap Looks right, draft the report (invariant 5).
+  const lookupReady =
+    state.steps.photo === "done" && state.steps.location === "done" && state.steps.responsibleParty === "waiting";
+  useEffect(() => {
+    if (lookupReady && description && place) lookUp(description.text, place);
+  }, [lookupReady, description, place, lookUp]);
 
-  // Before Next, an edit only changes what Next will send. After it, an edit can still change who is responsible, so
-  // the lookup runs again with it: the user can fix FixFinder's misreading at any point (Nielsen 3 and 9).
+  // Before the lookup starts, an edit only changes what it will use. After, an edit can still change who is
+  // responsible, so the lookup runs again with it: the user can fix FixFinder's misreading at any point (Nielsen 3 and 9).
   const editDescription = useCallback(
     (text: string) => {
       const trimmed = normalizeDescription(text);
@@ -414,7 +416,6 @@ export function ReportFlow() {
       askAgain,
       retryPhoto,
       describeItYourself,
-      next,
       editDescription,
       tryLookupAgain,
       setCorrectedLocation,
@@ -426,7 +427,6 @@ export function ReportFlow() {
       askAgain,
       retryPhoto,
       describeItYourself,
-      next,
       editDescription,
       tryLookupAgain,
       setCorrectedLocation,
