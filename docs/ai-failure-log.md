@@ -35,4 +35,12 @@ If the interface does not handle the mistake yet, say so, and link the issue or 
 
 ## Entries
 
-None yet.
+### Entry 1: Downed streetlight read as a fallen sign pole
+
+- **Date:** 2026-12-01
+- **Found by:** Alex, with Claude Code, running `bun run try-lookup` on Berkeley test case 19b (#26)
+- **Model call or operation:** the photo reader (`describePhoto`), `openai/gpt-6-luna` at low reasoning
+- **Input:** case 19b's photo, a knocked-down street light pole with street signs on it ([Commons](https://commons.wikimedia.org/wiki/File:Damaged_street_light_pole,_300_block_of_E._26th_Street_(north_side),_Baltimore,_MD_21218_(47243240531).jpg))
+- **What the model returned:** "Fallen street sign pole"
+- **Why it was wrong:** the pole is a streetlight that also carries signs. The test case expects a streetlight report, so with this description the lookup chose Berkeley 311's general form instead of the streetlight channel.
+- **How the interface handles it now:** Result shows the description, and the user can edit it to "Knocked-over streetlight" before the report goes out. The lookup runs on the description FixFinder suggested, so a user who fixes it after the lookup does not change who the report goes to yet.

@@ -3,15 +3,16 @@
 //
 //   bun run try-lookup https://issue-26-find-responsible-party-fixfinder.alexhagemeister.workers.dev 1 8 10 16 23
 //
-// Every case in Berkeley makes two real model calls, which spend the team's OpenRouter credit, so the script runs only
+// Every case in Berkeley makes one real model call, which spends the team's OpenRouter credit, so the script runs only
 // the cases named: there is no "run all". For each case it:
 // 1. downloads the case's photo from Wikimedia Commons at 1024 px and turns it into a JPEG, as the app shrinks photos,
 // 2. uses the case's fixed position as the phone's reading and builds the location detail the way the app does
 //    (src/location/location-detail.ts, Nominatim's reverse lookup at that position),
-// 3. asks the real photo reader (/api/describe-photo) for the description, as the app does. The case's own description
-//    is not sent, since some of them give the answer away ("on state boulevard"),
+// 3. sends the case's checkedDescription: the description as the user leaves it after checking the photo reader's
+//    suggestion. The photo reader is not called, since in the app the user fixes a misread before the lookup runs, and
+//    Brian's description is not sent, since some of them give the answer away ("on state boulevard"),
 // 4. runs the app's own lookup path (src/lookup/find-responsible-party.ts): the Berkeley check, then the Worker route.
-// So each case in Berkeley makes two real model calls: the photo reader and the lookup. Nominatim allows one request a second and
+// Nominatim allows one request a second and
 // asks for a User-Agent naming the app, so the script waits between requests and sends one.
 
 import sharp from "sharp";
@@ -77,18 +78,6 @@ interface Outcome {
   channelRight: boolean;
 }
 
-/** The real photo reader's description of the photo, or null when it could not tell. Throws when it is unreachable. */
-async function readPhoto(photo: Blob): Promise<string | null> {
-  const response = await fetch(new URL("/api/describe-photo", baseUrl), {
-    method: "POST",
-    headers: { "Content-Type": photo.type || "image/jpeg" },
-    body: photo,
-  });
-  if (!response.ok) throw new Error(`The photo reader answered ${response.status}.`);
-  const answer = (await response.json()) as { outcome?: string; description?: string };
-  return answer.outcome === "described" && answer.description ? answer.description : null;
-}
-
 async function tryCase(testCase: TestCase): Promise<Outcome> {
   const expected =
     testCase.expectedParty === "out_of_bounds"
@@ -102,9 +91,9 @@ async function tryCase(testCase: TestCase): Promise<Outcome> {
   console.log(`  Found:     ${location ?? "(no name)"} at ${latitude.toFixed(5)}, ${longitude.toFixed(5)}`);
 
   const photo = await downloadPhoto(testCase.photos[0]!.url);
-  const description = await readPhoto(photo);
-  console.log(`  Photo reader: ${description ?? "(could not tell what the problem is; sending no description)"}`);
-  const answer = await findResponsiblePartyFor({ photo, description: description ?? "", location: detail }, { baseUrl });
+  const description = testCase.checkedDescription;
+  console.log(`  Description: ${description}`);
+  const answer = await findResponsiblePartyFor({ photo, description, location: detail }, { baseUrl });
 
   if ("outsideBerkeley" in answer) {
     console.log(`  Expected:  ${expected}`);
@@ -122,7 +111,7 @@ async function tryCase(testCase: TestCase): Promise<Outcome> {
   return { partyRight, channelRight };
 }
 
-console.log(`Trying ${caseIds.length} case(s) against ${baseUrl}. Each case in Berkeley makes two real model calls.`);
+console.log(`Trying ${caseIds.length} case(s) against ${baseUrl}. Each case in Berkeley makes one real model call.`);
 let parties = 0;
 let channels = 0;
 for (const id of caseIds) {

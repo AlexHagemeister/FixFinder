@@ -10,6 +10,12 @@ export interface TestCase {
   id: string;
   /** The problem as Brian described it. */
   description: string;
+  /**
+   * The description as the user would leave it after checking FixFinder's suggestion: what the problem is, in the
+   * photo reader's short style, with no place or party in it. scripts/try-lookup.ts sends this, not the photo reader's
+   * own reading, so a lookup miss is the lookup's and not a misread photo.
+   */
+  checkedDescription: string;
   problem: ProblemKind;
   location: string;
   /**
@@ -32,6 +38,7 @@ export const TEST_CASES: readonly TestCase[] = [
   {
     id: "1",
     description: "Deep pothole in street",
+    checkedDescription: "Pothole",
     problem: "pothole",
     location: "10th St & University Ave, Berkeley, CA",
     position: { latitude: 37.86888, longitude: -122.29332 },
@@ -45,6 +52,7 @@ export const TEST_CASES: readonly TestCase[] = [
   {
     id: "2",
     description: "Uplifted / cracked concrete sidewalk",
+    checkedDescription: "Cracked sidewalk",
     problem: "broken-sidewalk",
     location: "North side of Alcatraz Ave at College Ave, Berkeley, CA",
     position: { latitude: 37.85135, longitude: -122.25300 },
@@ -58,6 +66,7 @@ export const TEST_CASES: readonly TestCase[] = [
   {
     id: "3",
     description: "Illegal dumping on sidewalk/curb",
+    checkedDescription: "Junk dumped on sidewalk",
     problem: "illegal-dumping",
     location: "Telegraph Ave & Stuart St, Berkeley, CA",
     position: { latitude: 37.85992, longitude: -122.25903 },
@@ -71,6 +80,7 @@ export const TEST_CASES: readonly TestCase[] = [
   {
     id: "4",
     description: "Flooded street / clogged storm drain",
+    checkedDescription: "Clogged storm drain, flooded street",
     problem: "street-flooding",
     location: "Sacramento St & Delaware St, Berkeley, CA",
     position: { latitude: 37.87305, longitude: -122.28234 },
@@ -84,6 +94,7 @@ export const TEST_CASES: readonly TestCase[] = [
   {
     id: "5",
     description: "Abandoned / wrecked car on street",
+    checkedDescription: "Abandoned car",
     problem: "abandoned-vehicle",
     location: "Cedar St & 6th St, Berkeley, CA",
     position: { latitude: 37.87411, longitude: -122.29965 },
@@ -97,6 +108,7 @@ export const TEST_CASES: readonly TestCase[] = [
   {
     id: "6",
     description: "Dead raccoon / dangerous wildlife",
+    checkedDescription: "Dead raccoon in street",
     problem: "dead-animal",
     location: "Marin Ave & Grizzly Peak Blvd, Berkeley, CA",
     position: { latitude: 37.89702, longitude: -122.26170 },
@@ -113,6 +125,7 @@ export const TEST_CASES: readonly TestCase[] = [
   {
     id: "7",
     description: "Large pothole on state boulevard",
+    checkedDescription: "Pothole",
     problem: "pothole",
     location: "San Pablo Ave & University Ave, Berkeley, CA",
     position: { latitude: 37.86970, longitude: -122.29212 },
@@ -126,6 +139,7 @@ export const TEST_CASES: readonly TestCase[] = [
   {
     id: "8",
     description: "Graffiti & litter along state highway",
+    checkedDescription: "Graffiti on wall",
     problem: "graffiti",
     location: "Ashby Ave & Telegraph Ave, Berkeley, CA",
     position: { latitude: 37.85621, longitude: -122.26015 },
@@ -139,6 +153,7 @@ export const TEST_CASES: readonly TestCase[] = [
   {
     id: "9",
     description: "Brush fire or crash blocking freeway lanes",
+    checkedDescription: "Brush fire by freeway",
     problem: "freeway-fire-or-crash",
     location: "I-80 Eastshore Fwy at University Ave, Berkeley, CA",
     position: { latitude: 37.86707, longitude: -122.30374 },
@@ -155,6 +170,7 @@ export const TEST_CASES: readonly TestCase[] = [
   {
     id: "10",
     description: "Shattered glass / damaged campus building",
+    checkedDescription: "Broken window",
     problem: "building-damage",
     location: "Sather Gate / Sproul Plaza, UC Berkeley Campus",
     position: { latitude: 37.87040, longitude: -122.25950 },
@@ -168,6 +184,7 @@ export const TEST_CASES: readonly TestCase[] = [
   {
     id: "11",
     description: "Chemical foam / runoff spill in campus creek",
+    checkedDescription: "Foam spill in creek",
     problem: "creek-spill",
     location: "Strawberry Creek near Faculty Glade, UC Berkeley Campus",
     position: { latitude: 37.87160, longitude: -122.25610 },
@@ -181,6 +198,7 @@ export const TEST_CASES: readonly TestCase[] = [
   {
     id: "12",
     description: "E-scooters blocking campus walkway",
+    checkedDescription: "Scooters blocking walkway",
     problem: "scooter-blocking-path",
     location: "Sather Rd near Campanile Way, UC Berkeley Campus",
     position: { latitude: 37.87210, longitude: -122.25965 },
@@ -194,6 +212,7 @@ export const TEST_CASES: readonly TestCase[] = [
   {
     id: "13",
     description: "Active crime / break-in on campus",
+    checkedDescription: "Break-in in progress",
     problem: "crime-or-medical-emergency",
     location: "Memorial Glade / Doe Library steps, UC Berkeley Campus",
     position: { latitude: 37.87300, longitude: -122.25950 },
@@ -207,6 +226,7 @@ export const TEST_CASES: readonly TestCase[] = [
   {
     id: "14",
     description: "Broken station escalator",
+    checkedDescription: "Broken escalator",
     problem: "station-equipment-broken",
     location: "Downtown Berkeley BART Station, 2160 Shattuck Ave",
     position: { latitude: 37.87010, longitude: -122.26810 },
@@ -220,6 +240,7 @@ export const TEST_CASES: readonly TestCase[] = [
   {
     id: "15",
     description: "Active crime or unresponsive person on BART platform",
+    checkedDescription: "Person unresponsive on platform",
     problem: "crime-or-medical-emergency",
     location: "Ashby BART Station platform, 3100 Adeline St, Berkeley, CA",
     position: { latitude: 37.85298, longitude: -122.26971 },
@@ -233,6 +254,7 @@ export const TEST_CASES: readonly TestCase[] = [
   {
     id: "16",
     description: "Smashed glass at AC Transit bus shelter",
+    checkedDescription: "Shattered bus shelter glass",
     problem: "bus-shelter-damage",
     location: "Telegraph Ave & Dwight Way (AC Transit stop), Berkeley, CA",
     position: { latitude: 37.86499, longitude: -122.25836 },
@@ -246,6 +268,7 @@ export const TEST_CASES: readonly TestCase[] = [
   {
     id: "17",
     description: "Burst water main flooding street",
+    checkedDescription: "Water main break",
     problem: "water-main-break",
     location: "MLK Jr Way & Rose St, Berkeley, CA",
     position: { latitude: 37.88145, longitude: -122.27410 },
@@ -259,6 +282,7 @@ export const TEST_CASES: readonly TestCase[] = [
   {
     id: "18",
     description: "Downed power line across street",
+    checkedDescription: "Downed power line",
     problem: "downed-power-line",
     location: "Euclid Ave & Cedar St, Berkeley, CA",
     position: { latitude: 37.87947, longitude: -122.26107 },
@@ -272,6 +296,7 @@ export const TEST_CASES: readonly TestCase[] = [
   {
     id: "19a",
     description: "Fallen street tree",
+    checkedDescription: "Fallen tree",
     problem: "fallen-tree",
     location: "Shattuck Ave & Berryman St, Berkeley, CA",
     position: { latitude: 37.88380, longitude: -122.26982 },
@@ -285,6 +310,7 @@ export const TEST_CASES: readonly TestCase[] = [
   {
     id: "19b",
     description: "Knocked-over streetlight",
+    checkedDescription: "Knocked-over streetlight",
     problem: "streetlight-damaged",
     location: "Shattuck Ave & Berryman St, Berkeley, CA",
     position: { latitude: 37.88380, longitude: -122.26982 },
@@ -298,6 +324,7 @@ export const TEST_CASES: readonly TestCase[] = [
   {
     id: "20",
     description: "Overflowing sidewalk trash can",
+    checkedDescription: "Overflowing trash can",
     problem: "overflowing-litter-can",
     location: "Shattuck Ave & Center St, Berkeley, CA",
     position: { latitude: 37.87031, longitude: -122.26806 },
@@ -311,6 +338,7 @@ export const TEST_CASES: readonly TestCase[] = [
   {
     id: "21",
     description: "Park trail washout / tree damage",
+    checkedDescription: "Washed-out trail",
     problem: "trail-damage",
     location: "Wildcat Gorge Trail, Tilden Regional Park, Berkeley, CA",
     position: { latitude: 37.89629, longitude: -122.24944 },
@@ -324,6 +352,7 @@ export const TEST_CASES: readonly TestCase[] = [
   {
     id: "22",
     description: "Pothole just across Oakland border",
+    checkedDescription: "Pothole",
     problem: "pothole",
     location: "South side of Alcatraz Ave at College Ave, Oakland, CA",
     position: { latitude: 37.85100, longitude: -122.25300 },
@@ -337,6 +366,7 @@ export const TEST_CASES: readonly TestCase[] = [
   {
     id: "23",
     description: "Sidewalk hazard just across Emeryville border",
+    checkedDescription: "Cracked sidewalk",
     problem: "broken-sidewalk",
     location: "64th St & Hollis St, Emeryville, CA",
     position: { latitude: 37.84480, longitude: -122.29087 },
@@ -350,6 +380,7 @@ export const TEST_CASES: readonly TestCase[] = [
   {
     id: "24",
     description: "Sidewalk obstruction on Albany side of Solano Ave",
+    checkedDescription: "Sidewalk obstruction",
     problem: "scooter-blocking-path",
     location: "South side of Solano Ave near Ordway St, Albany, CA",
     position: { latitude: 37.89088, longitude: -122.28400 },
@@ -363,6 +394,7 @@ export const TEST_CASES: readonly TestCase[] = [
   {
     id: "25",
     description: "Overflowing trash on Berkeley side of Solano Ave",
+    checkedDescription: "Overflowing trash can",
     problem: "overflowing-litter-can",
     location: "North side of Solano Ave across from Ordway St, Berkeley, CA",
     position: { latitude: 37.89130, longitude: -122.28400 },
