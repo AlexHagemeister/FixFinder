@@ -9,8 +9,9 @@
 // 2. uses the case's fixed position as the phone's reading and builds the location detail the way the app does
 //    (src/location/location-detail.ts, Nominatim's reverse lookup at that position),
 // 3. sends the case's checkedDescription: the description as the user leaves it after checking the photo reader's
-//    suggestion. The photo reader is not called, since in the app the user fixes a misread before the lookup runs, and
-//    Brian's description is not sent, since some of them give the answer away ("on state boulevard"),
+//    suggestion. The photo reader is not called, so this tests the lookup alone. In the app the first lookup uses the
+//    photo reader's suggestion as it comes, and an edit by the user looks the party up again. Brian's description is
+//    not sent, since some of them give the answer away ("on state boulevard"),
 // 4. runs the app's own lookup path (src/lookup/find-responsible-party.ts): the Berkeley check, then the Worker route.
 // Nominatim allows one request a second and
 // asks for a User-Agent naming the app, so the script waits between requests and sends one.

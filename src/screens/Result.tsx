@@ -383,7 +383,7 @@ export function Result() {
                 {steps.responsibleParty === "failed" && (
                   <p className="notice" role="alert">
                     {outsideBerkeley
-                      ? "FixFinder covers Berkeley only for now, and this location is outside Berkeley."
+                      ? "FixFinder covers Berkeley only for now, and this location is outside Berkeley. If the problem is in Berkeley, tap Change location."
                       : "FixFinder couldn't look up who is responsible. Try again."}
                   </p>
                 )}
@@ -404,6 +404,14 @@ export function Result() {
                     <span className="small">
                       General route, not a specific match: FixFinder couldn't tell who is responsible
                       {result.emergency ? "." : ", so this goes to the City's general 311 form."}
+                    </span>
+                  )}
+                  {/* An emergency says so here, with the number to call, not first on Check the report (Nielsen 1).
+                      Emergency channels are phone lines, so the number is a tap to call. */}
+                  {!rechecking && result.emergency && (
+                    <span className="small">
+                      <strong>FixFinder read this as an emergency.</strong> Call{" "}
+                      <a href={`tel:${result.channel.value.replace(/[^\d+]/g, "")}`}>{result.channel.value}</a>.
                     </span>
                   )}
                   {!rechecking && (

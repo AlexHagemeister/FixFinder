@@ -1571,13 +1571,27 @@ describe("Real responsible party", () => {
     const router = await reachResult();
 
     expect(await screen.findByRole("alert")).toHaveTextContent(
-      "FixFinder covers Berkeley only for now, and this location is outside Berkeley.",
+      "FixFinder covers Berkeley only for now, and this location is outside Berkeley. If the problem is in Berkeley, tap Change location.",
     );
     expect(router.state.location.pathname).toBe("/result");
     expect(markOf("Responsible party")).toBe("failed");
     expect(screen.getByText("Outside Berkeley")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Try again" })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Looks right, draft the report" })).not.toBeInTheDocument();
+  });
+
+  it("says on Result that the lookup read an emergency, with the number to call", async () => {
+    vi.mocked(lookup).mockResolvedValue({
+      ...SAMPLE,
+      responsibleParty: "East Bay Municipal Utility District",
+      channel: { id: "ebmud-emergency-phone", kind: "phone", value: "1-866-403-2683" },
+      emergency: true,
+    });
+    await reachResult();
+
+    expect(await screen.findByText("East Bay Municipal Utility District")).toBeInTheDocument();
+    expect(screen.getByText("FixFinder read this as an emergency.")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "1-866-403-2683" })).toHaveAttribute("href", "tel:18664032683");
   });
 
   it("finds the responsible party once the user moves an outside-Berkeley location into Berkeley on Change location", async () => {
