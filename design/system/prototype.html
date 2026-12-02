@@ -38,7 +38,7 @@ body{margin:0;background:radial-gradient(circle at 40% 20%,#26282D,#111215);min-
 .home .brand{margin-bottom:-8px}
 .hero{display:flex;flex-direction:column;gap:16px}
 
-/* Working */
+/* Result, filling in */
 .wphoto{height:200px;margin:0 var(--gutter);border-radius:var(--r-lg);background:#2A2B2F url(pothole.webp) center 60%/cover no-repeat;position:relative;overflow:hidden}
 .wphoto .scan{position:absolute;left:0;right:0;top:0;height:70px;background:linear-gradient(180deg,rgba(76,154,255,0),rgba(76,154,255,.25));border-bottom:1.5px solid var(--accent);box-shadow:0 6px 18px rgba(76,154,255,.35);opacity:0;transform:translateY(-70px)}
 .wphoto.reading .scan{opacity:1;animation:scan 1.5s ease-in-out infinite}
@@ -241,12 +241,13 @@ body{margin:0;background:radial-gradient(circle at 40% 20%,#26282D,#111215);min-
       </div>
     </section>
 
-    <!-- ============ WORKING ============ -->
-    <section class="screen working" data-screen="working" aria-label="Working">
+    <!-- ============ RESULT, FILLING IN ============ -->
+    <!-- In the app this is the same screen as Result below: the rows fill in place, and Next starts the lookup.
+         The prototype draws the filling-in state and the answer as two sections to keep its styles separate. -->
+    <section class="screen working" data-screen="working" aria-label="Result">
       <div class="body">
         <div class="pad topbar">
           <button class="back" data-go="home">Cancel</button>
-          <span class="small" id="w-progress" aria-live="polite">Step 1 of 3</span>
         </div>
         <div class="wphoto" id="w-photo" role="img" aria-label="Your photo"><span class="scan"></span></div>
         <div class="pad"><h1 class="title">Working on your report</h1></div>
@@ -255,6 +256,7 @@ body{margin:0;background:radial-gradient(circle at 40% 20%,#26282D,#111215);min-
           <li class="step waiting" data-step="location"><span class="mark"></span><span><span class="step-title"></span><span class="step-detail"></span></span></li>
           <li class="step waiting" data-step="party"><span class="mark"></span><span><span class="step-title"></span><span class="step-detail"></span></span></li>
         </ol>
+        <p class="pad small" id="w-check" hidden>Check the description and location. Edit them if needed, then tap Next.</p>
         <div class="pad" id="w-notice-wrap" hidden><div class="notice" role="alert"><svg class="i"><use href="#alert"/></svg><span id="w-notice"></span></div></div>
       </div>
       <div class="actions" id="w-actions" hidden>
@@ -578,9 +580,9 @@ body{margin:0;background:radial-gradient(circle at 40% 20%,#26282D,#111215);min-
   <button data-jump="home-notice">Home · a report stopped</button>
   <button data-jump="menu">Photo menu open</button>
   <div class="p-group">Report flow</div>
-  <button data-jump="working">Working (plays through)</button>
-  <button data-jump="unclear">Working · couldn't read the photo</button>
-  <button data-jump="unreachable">Working · couldn't reach the photo reader</button>
+  <button data-jump="working">Result · filling in (plays to Next)</button>
+  <button data-jump="unclear">Result · couldn't read the photo</button>
+  <button data-jump="unreachable">Result · couldn't reach the photo reader</button>
   <button data-jump="describe">Describe it yourself</button>
   <button data-jump="locneeded">Location needed</button>
   <button data-jump="stilloff">Location needed · still off</button>
@@ -678,9 +680,9 @@ document.querySelectorAll('[data-start]').forEach((b) => b.addEventListener('cli
 
 // ---------- Working ----------
 const STEP = {
-  photo: { title: 'Reading the photo', current: 'Looking at what the photo shows' },
-  location: { title: 'Pinning down the location', current: 'Getting your location' },
-  party: { title: 'Finding who is responsible', current: 'Checking who maintains this location' },
+  photo: { title: 'Description', current: 'Looking at what the photo shows' },
+  location: { title: 'Location', current: 'Getting your location' },
+  party: { title: 'Responsible party', current: 'Checking who maintains this location' },
 };
 function setStep(id, status, detail, title) {
   const li = document.querySelector(`#w-steps [data-step="${id}"]`);
@@ -689,17 +691,19 @@ function setStep(id, status, detail, title) {
     status === 'done' ? icon('check') : status === 'failed' ? icon('alert') : status === 'current' ? '<span class="spin"></span>' : '<span class="wait"></span>';
   li.querySelector('.step-title').textContent = title || STEP[id].title;
   li.querySelector('.step-detail').textContent = detail ?? (status === 'current' ? STEP[id].current : 'Waiting');
-  const done = document.querySelectorAll('#w-steps .step.done').length;
-  $('w-progress').textContent = done === 3 ? 'All 3 steps done' : `Step ${done + 1} of 3`;
 }
 function resetWorking() {
   ['photo', 'location', 'party'].forEach((id) => setStep(id, 'waiting'));
   $('w-notice-wrap').hidden = true;
+  waitingForNext = false;
+  $('w-check').hidden = true;
+  $('w-describe').hidden = false;
   $('w-actions').hidden = true;
   $('w-photo').classList.remove('reading');
 }
 // from 'photo' is a new report. from 'location' keeps the description (Ask again, Describe it yourself).
-async function startReport({ from = 'photo', byUser = false } = {}) {
+let waitingForNext = false;
+async function startReport({ from = 'photo' } = {}) {
   const me = ++run;
   const alive = () => run === me;
   if (from === 'photo') newReport();
@@ -712,15 +716,27 @@ async function startReport({ from = 'photo', byUser = false } = {}) {
     $('w-photo').classList.remove('reading');
     setStep('photo', 'done', S.desc);
   } else {
-    setStep('photo', 'done', S.desc, byUser ? 'Described by you' : undefined);
+    setStep('photo', 'done', S.desc);
   }
   setStep('location', 'current');
   await wait(1200); if (!alive()) return;
   setStep('location', 'done', S.loc);
+  // The lookup waits for the user's check (VISION 7: the user confirms before anything is acted on).
+  waitingForNext = true;
+  $('w-check').hidden = false;
+  $('w-describe').hidden = true;
+  $('w-main').textContent = 'Next';
+  $('w-actions').hidden = false;
+}
+async function lookUp() {
+  const me = ++run;
+  const alive = () => run === me;
+  waitingForNext = false;
+  $('w-check').hidden = true;
+  $('w-actions').hidden = true;
   setStep('party', 'current');
   await wait(1300); if (!alive()) return;
   setStep('party', 'done', S.party);
-  await wait(700); if (!alive()) return;
   renderResult();
   show('result');
 }
@@ -739,7 +755,7 @@ function failPhoto(kind) {
   // A photo FixFinder couldn't make out leads with Retake photo, since reading it again would not help.
   $('w-main').innerHTML = unclear ? `${icon('cam')}Retake photo` : `${icon('retry')}Try again`;
 }
-$('w-main').addEventListener('click', () => startReport());
+$('w-main').addEventListener('click', () => (waitingForNext ? lookUp() : startReport()));
 $('w-describe').addEventListener('click', openDescribe);
 
 // ---------- Describe it yourself ----------
@@ -755,7 +771,7 @@ $('d-form').addEventListener('submit', (event) => {
   const text = norm($('d-input').value);
   if (!text) return;
   S.desc = text;
-  startReport({ from: 'location', byUser: true });
+  startReport({ from: 'location' });
 });
 
 // ---------- Location needed ----------

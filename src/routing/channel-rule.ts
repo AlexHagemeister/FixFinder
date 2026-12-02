@@ -41,3 +41,18 @@ export function pickChannel(party: Party, problem: ProblemKind, emergency: boole
         a.order - b.order,
     )[0]?.channel;
 }
+
+/**
+ * Ranks channels a party already chose for a problem (the AI lookup's pick, #26) by the same rule as `pickChannel`,
+ * best first: the step above, then a channel with a `problems` list (problem-specific) before a general one, then
+ * table order. It does not filter: the caller drops unverified, emergency, and other parties' channels first.
+ */
+export function rankChannels(party: Party, channels: readonly Channel[]): Channel[] {
+  const order = (channel: Channel) => party.channels.findIndex((c) => c.id === channel.id);
+  return [...channels].sort(
+    (a, b) =>
+      step(a) - step(b) ||
+      Number(a.problems === undefined) - Number(b.problems === undefined) ||
+      order(a) - order(b),
+  );
+}

@@ -2,7 +2,7 @@ import { createContext, useContext } from "react";
 import type { FoundLocation } from "../location/location-detail.ts";
 import type { LookupResponse } from "../lookup/lookup.ts";
 
-/** The three steps the Working screen shows, in order. */
+/** The three steps Result fills in, in order: one row each for the description, the location, and the responsible party. */
 export type StepId = "photo" | "location" | "responsibleParty";
 export const STEP_ORDER: readonly StepId[] = ["photo", "location", "responsibleParty"];
 
@@ -30,9 +30,9 @@ export interface PhotoDescription {
   text: string;
   /** True when it came from the stand-in (`bun run dev`), not from reading this photo. Result says so. */
   sample: boolean;
-  /** True when the user typed it on Describe it yourself, so Working does not credit FixFinder with it. */
+  /** True when the user typed it on Describe it yourself, so Result does not mark it as FixFinder's sample output. */
   byUser?: boolean;
-  /** True when the user edited the description on Result, so Result marks it as their edit. */
+  /** True when the user changed FixFinder's suggestion on Result, so Result marks it as their edit. */
   edited?: boolean;
 }
 
@@ -45,15 +45,23 @@ export interface FlowState {
   steps: Record<StepId, StepStatus>;
   /** What the location step found: the location to show, and the location detail for the lookup. */
   location: FoundLocation | null;
-  /** The location the user confirmed on the map. The original location remains associated with the lookup. */
+  /** The location the user confirmed on the map. Once the lookup has started, picking one looks the party up again there. */
   correctedLocation?: FoundLocation;
     /** What the photo step found, or what the user typed in Describe it yourself. */
   description: PhotoDescription | null;
   /** The user-edited report text on Check the report, or null until the user edits it. */
   reportText: string | null;
-  /** Set when the photo step did not work. Working then offers next steps instead of carrying on. */
+  /** Set when the photo step did not work. Result then offers next steps instead of carrying on. */
   photoProblem: PhotoProblem | null;
   result: LookupResponse | null;
+  /**
+   * Where the lookup again stands after the user edits the description once there is an answer: running, failed, or
+   * answered that the location is outside Berkeley. Unset when there is none. A failed or outside answer keeps the
+   * previous result. The first lookup shows in `steps.responsibleParty` instead.
+   */
+  recheck?: "running" | "failed" | "outsideBerkeley";
+  /** True when the first lookup found the location is outside Berkeley. The Responsible party row says so. */
+  outsideBerkeley?: boolean;
   /** A short message for Home when a run stopped early, such as when the location could not be found. */
   notice: string | null;
   /**
@@ -65,7 +73,7 @@ export interface FlowState {
 }
 
 export interface FlowActions {
-  /** Starts a report from a photo the user just took. Opens the Working screen and runs the steps. */
+  /** Starts a report from a photo the user just took. Opens Result and runs the steps. */
   startReport: (file: File) => void;
   /**
    * Asks for location again after a denial. The report in progress carries on from the location step, same photo.
@@ -77,8 +85,14 @@ export interface FlowActions {
   retryPhoto: () => void;
   /** Describe it yourself: carries on with the description the user typed, with the same photo. */
   describeItYourself: (text: string) => void;
-  /** Updates the description from Result. Empty or unchanged text leaves it as it was. */
+  /**
+   * Updates the description from Result. Before the lookup starts it only changes the text the lookup will use. Once it
+   * has started, it also looks up the responsible party again with it, the same photo, and the location the report uses now.
+   * Empty or unchanged text leaves it as it was and looks nothing up.
+   */
   editDescription: (text: string) => void;
+  /** Try again on Result, after a lookup failed: looks up the responsible party again with what Result shows. */
+  tryLookupAgain: () => void;
   /** Saves the user's edited report text on Check the report. */
   setReportText: (text: string) => void;
 }

@@ -1,5 +1,5 @@
 // Shrinks a photo before it goes to the photo reader. A phone photo is 3 to 5 MB, which is slow to send on a cell
-// connection while the user waits on Working. The model does not need that much detail to name a pothole.
+// connection while the user waits on Result. The model does not need that much detail to name a pothole.
 
 /** The longest side of the photo the photo reader gets, in pixels. */
 export const SHRUNK_LONG_SIDE_PX = 1024;
