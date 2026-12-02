@@ -1,6 +1,6 @@
 import { useEffect, useRef } from "react";
 import { map } from "leaflet";
-import { PinIcon } from "../icons.tsx";
+import { ExternalIcon, PinIcon } from "../icons.tsx";
 import type { FoundLocation } from "../location/location-detail.ts";
 import { locationTiles } from "../location/map-tiles.ts";
 
@@ -33,6 +33,17 @@ export function LocationMapPreview({ location, onChange }: { location: FoundLoca
         aria-describedby="result-location"
         onClick={onChange}
       />
+      {/* OpenStreetMap's credit sits in the map's corner, above the button that covers the map, so it stays a link of its
+          own without a line of its own under the map (Nielsen 8). */}
+      <a
+        className="map-credit"
+        href="https://www.openstreetmap.org/copyright"
+        target="_blank"
+        rel="noopener noreferrer"
+      >
+        © OpenStreetMap contributors
+        <ExternalIcon />
+      </a>
     </div>
   );
 }

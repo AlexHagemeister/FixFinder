@@ -153,33 +153,76 @@ button { font: inherit; color: inherit; }
   .spin { animation: none; border-right-color: var(--accent); }
 }
 
-/* Result: the photo on top, then one row per step. The photo stays put above the details, which scroll under its
-   rounded bottom edge, so the photo is always in view, even on a short screen. */
-.result-top, .result-details {
+/* Result: a short photo strip on top, then one row per step, then a bottom area that is there from the start. Sized so
+   the three rows and the one current action fit a 390x680 phone screen (an iPhone's usable Safari height) without
+   scrolling, and nothing moves between Next and the answer (Nielsen 8). */
+.result-details {
   padding-left: max(20px, env(safe-area-inset-left, 0px));
   padding-right: max(20px, env(safe-area-inset-right, 0px));
 }
-.result-top { flex-shrink: 0; }
-.result-photo {
+/* The photo whole, letterboxed over a blurred, darkened copy of itself, so a portrait photo's problem is never cropped
+   out. The panel below overlaps the strip's bottom 16px, so the photo itself stops above it. */
+.result-photo-wrap {
+  position: relative;
   flex-shrink: 0;
-  display: block;
-  width: 100%;
-  height: clamp(140px, 30dvh, 300px);
-  object-fit: cover;
+  height: clamp(120px, 20dvh, 168px);
+  overflow: hidden;
   background: var(--photo-bg);
 }
+.result-photo-backdrop {
+  position: absolute; inset: 0; width: 100%; height: 100%;
+  object-fit: cover; filter: blur(18px) brightness(0.55); transform: scale(1.15);
+}
+.result-photo {
+  position: absolute; top: 0; left: 0; right: 0; bottom: 16px;
+  display: block; width: 100%; height: calc(100% - 16px);
+  object-fit: contain;
+  background: transparent;
+}
+div.result-photo { background: var(--photo-bg); }
+.result-photo-open { position: absolute; inset: 0; border: 0; padding: 0; background: transparent; cursor: zoom-in; }
+.result-photo-open:focus-visible { outline-offset: -4px; }
+/* Cancel, Retake photo, and Done float on the photo's top in src/ui's frosted pills, which read on any photo. */
+.result-overlay {
+  position: absolute; top: 8px; z-index: 1;
+  left: max(12px, env(safe-area-inset-left, 0px)); right: max(12px, env(safe-area-inset-right, 0px));
+  display: flex; justify-content: space-between; gap: 8px;
+  pointer-events: none;
+}
+.result-overlay > * { pointer-events: auto; }
 .result-scroll {
   display: block;
   padding: 0;
   position: relative;
-  margin-top: -24px;
-  border-radius: 24px 24px 0 0;
+  margin-top: -16px;
+  border-radius: 20px 20px 0 0;
   background: var(--bg);
   scrollbar-width: none;
 }
 .result-scroll::-webkit-scrollbar { display: none; }
-.result-details { padding-block: 20px; }
-.result-details > * + * { margin-top: 16px; }
+.result-details { padding-block: 10px 12px; }
+.result-details > * + * { margin-top: 10px; }
+/* Slightly tighter rows than elsewhere, and the source link at 40px, so the answer fits a 375x667 iPhone SE too. */
+.result-details .row { padding-block: 12px; }
+.result-details .source { padding-block: 10px; }
+/* Reserved from the start at the height of one primary button, so its content arriving never moves the rows; it has no
+   edge while it is empty. The photo-problem state's two buttons make it taller. */
+.result-actions { min-height: calc(71px + max(16px, env(safe-area-inset-bottom, 0px))); }
+.result-actions:empty { border-top-color: transparent; }
+/* Next and Try again sit on the right of the Responsible party row, where Edit and Change sit in the rows above. */
+.row-next { align-self: center; }
+.row-wrap { flex-wrap: wrap; row-gap: 10px; }
+.row-below { flex-basis: 100%; padding-left: 40px; }
+.recheck-problem { gap: 8px; }
+.recheck-problem .btn.small { align-self: flex-start; }
+/* Tapping the photo shows it whole, full screen. */
+.photo-viewer {
+  width: 100vw; height: 100dvh; max-width: none; max-height: none; margin: 0; padding: 0; border: none;
+  background: var(--ui-ink);
+}
+.photo-viewer::backdrop { background: var(--ui-ink); }
+.photo-viewer img { display: block; width: 100%; height: 100%; object-fit: contain; }
+.photo-viewer .result-overlay { top: max(12px, env(safe-area-inset-top, 0px)); }
 .rows { display: flex; flex-direction: column; overflow: hidden; }
 .row { display: flex; align-items: flex-start; gap: 12px; padding: 14px 16px; border-bottom: 1px solid var(--line-soft); }
 .row:last-child { border-bottom: none; }
@@ -197,7 +240,17 @@ button { font: inherit; color: inherit; }
 .location-change .value { overflow-wrap: anywhere; }
 .location-pick { align-self: flex-start; }
 .location-map-preview { background: var(--bg); }
-.location-map-preview-tiles { height: 136px; }
+.location-map-preview-tiles { height: 92px; }
+/* OpenStreetMap's credit, in the map preview's bottom-right corner, above the button that covers the map. */
+.map-credit {
+  position: absolute; right: 0; bottom: 0; z-index: 1002;
+  display: inline-flex; align-items: center; gap: 4px; min-height: 24px; padding: 2px 8px;
+  border-top-left-radius: 10px;
+  background: color-mix(in srgb, var(--surface) 88%, transparent);
+  color: var(--link); font-size: 12px; font-weight: 500; text-decoration: none;
+}
+.map-credit svg { width: 12px; height: 12px; }
+.map-credit:active { text-decoration: underline; }
 .location-map-preview button {
   position: absolute;
   inset: 0;

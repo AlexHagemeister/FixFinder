@@ -109,7 +109,7 @@ _Avoid_: manual entry, enter description
 The screen FixFinder shows when the user denies location. It says FixFinder needs the location to find who is responsible and stops there, and offers Ask again, which carries on with the same photo. When the phone will likely not ask again, it lists the steps for turning location back on in the phone's settings.
 
 **Result**:
-The screen FixFinder shows right after the photo is taken, and the one it works on: the user's photo on top, then one row each for the description, the location, and the responsible party with its source. Each row fills in place with a mark for where its step stands (waiting, running, done, or failed). Once the description and location are in, a line asks the user to check them, edit if needed, and tap Next, and only Next starts the lookup, with the description and location as Result shows them. After the lookup, editing the description looks up the responsible party again; drafting waits for that, and if it fails, Result keeps the earlier answer with a notice and Try again. When reading the photo doesn't work, the Description row says so with a notice, and Result offers Retake photo or Try again, and Describe it yourself. Cancel goes back to Home until there is an answer; then Retake photo opens the camera for a new report, Looks right, draft the report opens Check the report, and Done goes back to Home.
+The screen FixFinder shows right after the photo is taken, and the one it works on: the user's photo in a short strip on top, then one row each for the description, the location, and the responsible party with its source. Each row fills in place with a mark for where its step stands (waiting, running, done, or failed). Once the description and location are in, the Responsible party row asks the user to check the two above and holds Next, and only Next starts the lookup, with the description and location as Result shows them; the same row then shows the lookup running and its answer, or a notice and Try again if it fails. After the lookup, editing the description looks up the responsible party again; drafting waits for that, and if it fails, Result keeps the earlier answer with a notice and Try again. When reading the photo doesn't work, the Description row says so with a notice, and Result offers Retake photo or Try again, and Describe it yourself. Cancel, on the photo, goes back to Home until there is an answer; then the photo carries Retake photo, which opens the camera for a new report, and Done, which goes back to Home, and Looks right, draft the report at the bottom opens Check the report. Tapping the photo opens the photo viewer.
 
 **Check the report**:
 The screen after Result where the user reviews who the report goes to (with its source and reporting channel), the photo, the description, the location, and the drafted report text, and edits the report text before submitting.
@@ -133,10 +133,13 @@ _Avoid_: mock (that means a test double), fake, dummy
 The location picker opened from Result. The user moves the map beneath a centered pin and taps Use this location to keep the selected location. Cancel keeps the previous location.
 
 **Map preview**:
-The small map on Result that shows the pin alongside the location. Tapping the map preview opens Change location.
+The small map on Result that shows the pin alongside the location, with OpenStreetMap's credit in its corner. Tapping the map preview opens Change location.
 
 **Result details**:
-The panel on Result below the photo, which scrolls under the photo's bottom edge while the photo stays in view. It holds the rows and the map preview.
+The panel on Result below the photo strip, which stays in view above it. It holds the rows and the map preview, and scrolls only when they don't fit, such as while the description is being edited.
+
+**Photo viewer**:
+The full-screen view of the user's photo, shown whole, that opens when the user taps the photo on Result. Close, or the back gesture, returns to Result.
 
 **Notice**:
 A short orange message that says why FixFinder stopped, like Home's message when FixFinder could not find the location, Result's message when it couldn't read the photo or look up who is responsible, or Location needed's line when location is still off after Ask again.

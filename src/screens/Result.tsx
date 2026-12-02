@@ -8,7 +8,8 @@ import {
   type StepId,
   type StepStatus,
 } from "../flow/flow-context.ts";
-import { AlertIcon, BackIcon, CheckIcon, ExternalIcon } from "../icons.tsx";
+import { AlertIcon, CheckIcon, ExternalIcon } from "../icons.tsx";
+import { PhotoOverlayButton } from "../ui/index.ts";
 import { PhotoInput } from "./PhotoInput.tsx";
 import { ChangeLocation } from "./ChangeLocation.tsx";
 import { LocationMapPreview } from "./LocationMapPreview.tsx";
@@ -52,18 +53,67 @@ const STEP_COPY: Record<StepId, { name: string; current: string }> = {
   responsibleParty: { name: "Responsible party", current: "Checking who maintains this location" },
 };
 
-// A row whose step has no answer yet: its mark, its name, and what the step is doing. `children` adds what a failed
-// step offers.
-function StepRow({ id, status, detail, children }: { id: StepId; status: StepStatus; detail?: string; children?: ReactNode }) {
+// A row whose step has no answer yet: its mark, its name, and what the step is doing. `action` is a button on the
+// row's right, where Edit and Change sit in the rows above; `children` adds what a failed step says, on its own line
+// under the row's text, so a notice gets the row's full width.
+function StepRow({
+  id,
+  status,
+  detail,
+  action,
+  children,
+}: {
+  id: StepId;
+  status: StepStatus;
+  detail?: string;
+  action?: ReactNode;
+  children?: ReactNode;
+}) {
   return (
-    <div className="row">
+    <div className={children ? "row row-wrap" : "row"}>
       <StepMark status={status} />
       <div className="stack grow">
         <span className="field-name">{STEP_COPY[id].name}</span>
         <span className="small">{detail ?? (status === "current" ? STEP_COPY[id].current : "Waiting")}</span>
-        {children}
       </div>
+      {action}
+      {children && <div className="row-below">{children}</div>}
     </div>
+  );
+}
+
+// The photo whole, on its own, opened by tapping the photo on Result. Like Change location, it is a modal dialog behind
+// a search param, so the back gesture closes it instead of leaving Result (Nielsen 3).
+function PhotoViewer({ url, onClose }: { url: string; onClose: () => void }) {
+  const dialog = useRef<HTMLDialogElement>(null);
+
+  useEffect(() => {
+    const modal = dialog.current!;
+    const focused = document.activeElement;
+    modal.showModal();
+    return () => {
+      modal.close();
+      if (focused instanceof HTMLElement && focused.isConnected) focused.focus();
+    };
+  }, []);
+
+  return (
+    <dialog
+      className="photo-viewer"
+      ref={dialog}
+      aria-label="Your photo"
+      onCancel={(event) => {
+        event.preventDefault();
+        onClose();
+      }}
+    >
+      <img src={url} alt="Your photo, whole" />
+      <div className="result-overlay">
+        <PhotoOverlayButton icon="x" onClick={onClose} autoFocus>
+          Close
+        </PhotoOverlayButton>
+      </div>
+    </dialog>
   );
 }
 
@@ -107,9 +157,12 @@ export function Result() {
     setCorrectedLocation,
   } = useReportFlow();
   const rechecking = recheck === "running";
+  const recheckProblem = recheck === "failed" || recheck === "outsideBerkeley" ? recheck : null;
   const navigate = useNavigate();
   const photoInput = useRef<HTMLInputElement>(null);
   const editButtonRef = useRef<HTMLButtonElement>(null);
+  const answerRowRef = useRef<HTMLDivElement>(null);
+  const recheckProblemRef = useRef<HTMLDivElement>(null);
   const shouldRestoreFocusRef = useRef(false);
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState("");
@@ -118,6 +171,7 @@ export function Result() {
 
   const [searchParams, setSearchParams] = useSearchParams();
   const editingLocation = searchParams.has("change-location");
+  const viewingPhoto = searchParams.has("photo");
   const shownLocation = correctedLocation ?? location;
 
   useEffect(() => {
@@ -133,10 +187,26 @@ export function Result() {
     setSearchParams(next);
   }
 
+  function openPhotoViewer() {
+    const next = new URLSearchParams(searchParams);
+    next.set("photo", "");
+    setSearchParams(next);
+  }
+
+  // When the answer lands, its row is brought into view, in case a long description or location pushed it down
+  // (visibility of system status, Nielsen 1). Optional call: test DOMs have no scrollIntoView.
+  const found = steps.responsibleParty === "done" && result !== null;
+  useEffect(() => {
+    if (found) answerRowRef.current?.scrollIntoView?.({ block: "nearest" });
+  }, [found]);
+  // Likewise a notice that the lookup again did not work, which sits under the answer.
+  useEffect(() => {
+    if (recheckProblem) recheckProblemRef.current?.scrollIntoView?.({ block: "nearest" });
+  }, [recheckProblem]);
+
   // A reload or a direct visit has nothing in memory to show.
   if (!photo) return <Navigate to="/" replace />;
 
-  const found = steps.responsibleParty === "done" && result !== null;
   // The description and location are in, and the lookup waits for the user's Next.
   const readyForNext = steps.photo === "done" && steps.location === "done" && steps.responsibleParty === "waiting";
 
@@ -160,35 +230,49 @@ export function Result() {
   }
 
   return (
-    <main className="screen">
-      <div className="top result-top">
-        {/* Until there is an answer, Cancel lands on Home, which ends the report (user control and freedom, Nielsen 3).
-            Once there is one, Retake photo opens the camera, as its label says, and a new photo starts a new report;
-            if the user closes the camera without a photo, Result stays. Hidden while the description editor is open,
-            which has its own Cancel. */}
-        {found ? (
-          <button type="button" className="back" onClick={() => photoInput.current?.click()}>
-            <BackIcon />
-            Retake photo
-          </button>
+    <main className="screen result-screen">
+      {/* The photo is a short strip so all three rows and the one current action fit on a phone without scrolling
+          (aesthetic and minimalist design, Nielsen 8). It is shown whole, letterboxed over a blurred copy of itself, so
+          a portrait photo's problem is never cropped out; tapping it opens it full screen. */}
+      <div className="result-photo-wrap">
+        {unshownUrl === photo.url ? (
+          <div className="result-photo" role="img" aria-label="Your photo" />
         ) : (
-          !editing && (
-            <button type="button" className="back" onClick={() => navigate("/")}>
-              Cancel
-            </button>
-          )
+          <>
+            <img className="result-photo-backdrop" src={photo.url} alt="" aria-hidden="true" />
+            <img className="result-photo" src={photo.url} alt="Your photo" onError={() => setUnshownUrl(photo.url)} />
+            <button type="button" className="result-photo-open" aria-label="Show the whole photo" onClick={openPhotoViewer} />
+          </>
         )}
+        {/* The way out sits on the photo instead of its own bar, to give the rows the room. Until there is an answer,
+            Cancel lands on Home, which ends the report (user control and freedom, Nielsen 3). Once there is one,
+            Retake photo opens the camera, as its label says, and a new photo starts a new report; if the user closes
+            the camera without a photo, Result stays. Done goes back to Home. Cancel and Done step aside while the
+            description editor is open, which has its own Cancel. */}
+        <div className="result-overlay">
+          {found ? (
+            <PhotoOverlayButton icon="camera" onClick={() => photoInput.current?.click()}>
+              Retake photo
+            </PhotoOverlayButton>
+          ) : (
+            !editing && (
+              <PhotoOverlayButton icon="x" onClick={() => navigate("/")}>
+                Cancel
+              </PhotoOverlayButton>
+            )
+          )}
+          {found && !editing && (
+            <PhotoOverlayButton icon="check" onClick={() => navigate("/")}>
+              Done
+            </PhotoOverlayButton>
+          )}
+        </div>
         <PhotoInput ref={photoInput} onPick={startReport} />
       </div>
-      {/* The photo sits above the details, which scroll under its bottom edge, so it stays in view the whole time. */}
-      {unshownUrl === photo.url ? (
-        <div className="result-photo" role="img" aria-label="Your photo" />
-      ) : (
-        <img className="result-photo" src={photo.url} alt="Your photo" onError={() => setUnshownUrl(photo.url)} />
-      )}
       <div className="scroll result-scroll">
         <div className="result-details">
-          <h1 className="h-l">{found ? "Here is what FixFinder found" : "Working on your report"}</h1>
+          {/* One heading that stays the same from the photo to the answer, so nothing below it moves (Nielsen 8). */}
+          <h1 className="h-l">Your report</h1>
           <div className="card rows">
             {steps.photo !== "done" || !description ? (
               <StepRow
@@ -273,15 +357,6 @@ export function Result() {
                     </span>
                   ))}
                   <LocationMapPreview location={shownLocation} onChange={openLocationPicker} />
-                  <a
-                    className="source"
-                    href="https://www.openstreetmap.org/copyright"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                  >
-                    © OpenStreetMap contributors
-                    <ExternalIcon />
-                  </a>
                 </div>
               </div>
             )}
@@ -289,25 +364,38 @@ export function Result() {
               <StepRow
                 id="responsibleParty"
                 status={steps.responsibleParty}
-                detail={steps.responsibleParty === "failed" ? "Couldn't finish the lookup" : undefined}
-              >
-                {/* The first lookup failed, so there is no earlier answer to keep: a notice and Try again here, on the
-                    same screen, instead of ending the report (Nielsen 9). Old .btn, like the description editor's
-                    Cancel: src/ui's outline button has light text set for the dark design system, which would not
-                    read on this screen's light card. */}
-                {steps.responsibleParty === "failed" && (
-                  <>
-                    <p className="notice" role="alert">
-                      FixFinder couldn't look up who is responsible. Try again.
-                    </p>
-                    <button type="button" className="btn small" onClick={tryLookupAgain}>
+                detail={
+                  readyForNext
+                    ? "Check the two above, then tap Next"
+                    : steps.responsibleParty === "failed"
+                      ? "Couldn't finish the lookup"
+                      : undefined
+                }
+                action={
+                  // Next sits in the row it fills, where Edit and Change sit in the rows above, so the step forward is
+                  // next to what it starts and the screen needs no bottom bar for it (Nielsen 8). A failed first lookup
+                  // puts Try again in the same spot (Nielsen 9). Old .btn, like the description editor's buttons.
+                  !editing && readyForNext ? (
+                    <button type="button" className="btn small primary row-next" onClick={next}>
+                      Next
+                    </button>
+                  ) : steps.responsibleParty === "failed" ? (
+                    <button type="button" className="btn small row-next" onClick={tryLookupAgain}>
                       Try again
                     </button>
-                  </>
+                  ) : undefined
+                }
+              >
+                {/* The first lookup failed, so there is no earlier answer to keep: a notice here, on the same screen,
+                    instead of ending the report (Nielsen 9). */}
+                {steps.responsibleParty === "failed" && (
+                  <p className="notice" role="alert">
+                    FixFinder couldn't look up who is responsible. Try again.
+                  </p>
                 )}
               </StepRow>
             ) : (
-              <div className="row">
+              <div className={recheckProblem ? "row row-wrap" : "row"} ref={answerRowRef}>
                 {/* The lookup again after an edit spins like the first lookup; a failed one keeps the earlier answer. */}
                 <StepMark status={rechecking ? "current" : "done"} />
                 <div className="stack grow">
@@ -333,65 +421,56 @@ export function Result() {
                       <ExternalIcon />
                     </a>
                   )}
-                  {(recheck === "failed" || recheck === "outsideBerkeley") && (
-                    <>
-                      <p className="notice" role="alert">
-                        {RECHECK_NOTICE[recheck]}
-                      </p>
-                      {recheck === "failed" && (
-                        <button type="button" className="btn small" onClick={tryLookupAgain}>
-                          Try again
-                        </button>
-                      )}
-                    </>
-                  )}
                 </div>
+                {/* A lookup again that did not give a new answer: the earlier answer stays above, and the notice and
+                    Try again go under it at the row's full width (Nielsen 9). */}
+                {recheckProblem && (
+                  <div className="row-below stack recheck-problem" ref={recheckProblemRef}>
+                    <p className="notice" role="alert">
+                      {RECHECK_NOTICE[recheckProblem]}
+                    </p>
+                    {recheckProblem === "failed" && (
+                      <button type="button" className="btn small" onClick={tryLookupAgain}>
+                        Try again
+                      </button>
+                    )}
+                  </div>
+                )}
               </div>
             )}
           </div>
         </div>
       </div>
-      {/* The bottom actions follow where the report stands. Old .btn classes, like the rest of this screen. */}
-      {!editing && photoProblem && (
-        // The next steps keep the photo: Try again reads it again, and Describe it yourself carries on with it. A photo
-        // FixFinder couldn't make out leads with Retake photo, since reading the same photo again would not help.
-        <div className="actions">
-          {photoProblem === "unclear" ? (
-            <button type="button" className="btn primary" onClick={() => photoInput.current?.click()}>
-              Retake photo
+      {/* The bottom area is there from the start, empty until it has something to hold, so its arrival never moves the
+          rows or covers the answer (Nielsen 8). It holds the next steps when the photo could not be read, and the step
+          forward once there is an answer. Old .btn classes, like the rest of this screen. */}
+      <div className="actions result-actions">
+        {!editing && photoProblem && (
+          // The next steps keep the photo: Try again reads it again, and Describe it yourself carries on with it. A
+          // photo FixFinder couldn't make out leads with Retake photo, since reading the same photo again would not help.
+          <>
+            {photoProblem === "unclear" ? (
+              <button type="button" className="btn primary" onClick={() => photoInput.current?.click()}>
+                Retake photo
+              </button>
+            ) : (
+              <button type="button" className="btn primary" onClick={retryPhoto}>
+                Try again
+              </button>
+            )}
+            <button type="button" className="btn text" onClick={() => navigate("/describe")}>
+              Describe it yourself
             </button>
-          ) : (
-            <button type="button" className="btn primary" onClick={retryPhoto}>
-              Try again
-            </button>
-          )}
-          <button type="button" className="btn text" onClick={() => navigate("/describe")}>
-            Describe it yourself
-          </button>
-        </div>
-      )}
-      {/* The check: one plain line over Next, not a popup, so the user can still see and fix what it asks them to check. */}
-      {!editing && readyForNext && (
-        <div className="actions">
-          <p className="small center">
-            Check the description and location. Edit them if needed, then tap Next.
-          </p>
-          <button type="button" className="btn primary" onClick={next}>
-            Next
-          </button>
-        </div>
-      )}
-      {!editing && found && (
-        <div className="actions">
-          {/* Off while the lookup runs again, so a report cannot be drafted for an answer that is about to change. */}
+          </>
+        )}
+        {!editing && found && (
+          // Off while the lookup runs again, so a report cannot be drafted for an answer that is about to change.
           <button type="button" className="btn primary" disabled={rechecking} onClick={() => navigate("/report")}>
             Looks right, draft the report
           </button>
-          <button type="button" className="btn text" onClick={() => navigate("/")}>
-            Done
-          </button>
-        </div>
-      )}
+        )}
+      </div>
+      {viewingPhoto && <PhotoViewer url={photo.url} onClose={() => navigate(-1)} />}
       {editingLocation && shownLocation && (
         <ChangeLocation
           location={shownLocation}
