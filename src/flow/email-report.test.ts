@@ -1,12 +1,15 @@
 import { describe, expect, it } from "vitest";
+import type { FoundLocation } from "../location/location-detail.ts";
 import {
   buildReportEmailBody,
   buildReportMailto,
   buildReportSubject,
   resolveEmailRecipient,
   TEST_REPORT_EMAIL,
+  testModeLine,
   USE_REAL_REPORT_ADDRESSES,
 } from "./email-report.ts";
+import { buildDefaultReportText } from "./flow-context.ts";
 
 describe("email-report", () => {
   it("always sends to the example.com test address instead of any real responsible party address", () => {
@@ -14,6 +17,33 @@ describe("email-report", () => {
     expect(TEST_REPORT_EMAIL).toMatch(/@example\.com$/);
     expect(resolveEmailRecipient("publicworks@berkeleyca.gov")).toBe(TEST_REPORT_EMAIL);
     expect(resolveEmailRecipient(undefined)).toBe(TEST_REPORT_EMAIL);
+  });
+
+  it("says where test mode sends the email, on Check the report and on Sent", () => {
+    expect(testModeLine("check", "publicworks@berkeleyca.gov")).toBe(
+      `Test mode: the email goes to ${TEST_REPORT_EMAIL}, not to publicworks@berkeleyca.gov.`,
+    );
+    expect(testModeLine("sent", "Berkeley Public Works")).toBe(
+      `Test mode: it went to ${TEST_REPORT_EMAIL}, not to Berkeley Public Works.`,
+    );
+  });
+
+  it("drafts email report text that doesn't claim an attachment, and keeps Photo attached for other channels", () => {
+    const place = { location: "2160 Shattuck Avenue, Berkeley" } as FoundLocation;
+    expect(buildDefaultReportText("Pothole", place, { photoAttached: false })).toBe(
+      "Pothole at 2160 Shattuck Avenue, Berkeley.",
+    );
+    expect(buildDefaultReportText("Pothole", place)).toBe("Pothole at 2160 Shattuck Avenue, Berkeley. Photo attached.");
+
+    const body = decodeURIComponent(
+      buildReportMailto({
+        responsibleParty: "Berkeley Public Works",
+        description: "Pothole",
+        locationName: place.location,
+        reportText: buildDefaultReportText("Pothole", place, { photoAttached: false }),
+      }),
+    );
+    expect(body).not.toMatch(/attach/i);
   });
 
   it("builds a mailto URL with percent-encoded subject and body naming the problem, location, and responsible party", () => {
