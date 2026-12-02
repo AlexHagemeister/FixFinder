@@ -295,9 +295,6 @@ export function ReportFlow() {
     })();
   }, [photo, description, phoneWillNotAsk, navigate, runSteps]);
 
-  const setCorrectedLocation = useCallback((location: FoundLocation) => {
-    setState((current) => ({ ...current, correctedLocation: location }));
-  }, []);
 
   const retryPhoto = useCallback(() => {
     if (!photo) return;
@@ -321,17 +318,24 @@ export function ReportFlow() {
   // row: it spins, then shows the answer, or a failed mark with a notice and Try again on Result (Nielsen 9). Once there
   // is an answer, a lookup again keeps it until a new one comes, and keeps it for good if the lookup fails or lands
   // outside Berkeley, with a notice and Try again.
+  // `fresh` drops the answer there is, for a lookup at a new location: an answer for another place is not one to keep.
   const lookUp = useCallback(
-    (text: string, place: FoundLocation) => {
+    (text: string, place: FoundLocation, fresh = false) => {
       if (!photo) return;
       const attempt = ++lookupRef.current;
       const isLatest = () => lookupRef.current === attempt;
       // Whether there is an answer to keep decides how the row shows this lookup.
-      const again = state.result !== null;
+      const again = !fresh && state.result !== null;
       setState((current) =>
         again
           ? { ...current, recheck: "running" }
-          : { ...current, recheck: undefined, outsideBerkeley: undefined, steps: { ...current.steps, responsibleParty: "current" } },
+          : {
+              ...current,
+              result: null,
+              recheck: undefined,
+              outsideBerkeley: undefined,
+              steps: { ...current.steps, responsibleParty: "current" },
+            },
       );
       void (async () => {
         let answer: LookupResponse | OutsideBerkeley;
@@ -361,12 +365,9 @@ export function ReportFlow() {
           return;
         }
         const result = answer;
-        // `place` is the very object Result compares with Change location's pick, so a lookup that used the pick
-        // does not say it used the original location.
         setState((current) => ({
           ...current,
           result,
-          lookupLocation: place,
           recheck: undefined,
           steps: { ...current.steps, responsibleParty: "done" },
         }));
@@ -399,6 +400,16 @@ export function ReportFlow() {
       if (place && state.steps.responsibleParty !== "waiting") lookUp(trimmed, place);
     },
     [description, place, state.steps.responsibleParty, lookUp],
+  );
+
+  // A pick on Change location before the lookup starts only changes where it will look. After, the party is looked up
+  // again at the new place, from scratch, since who is responsible depends on where the problem is (Nielsen 3).
+  const setCorrectedLocation = useCallback(
+    (location: FoundLocation) => {
+      setState((current) => ({ ...current, correctedLocation: location }));
+      if (description && state.steps.responsibleParty !== "waiting") lookUp(description.text, location, true);
+    },
+    [description, state.steps.responsibleParty, lookUp],
   );
 
   const tryLookupAgain = useCallback(() => {

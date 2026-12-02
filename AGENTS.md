@@ -12,7 +12,7 @@
 ## Building screens
 
 - Build every new screen and UI element from the components in `src/ui/`, following [DESIGN-SYSTEM.md](DESIGN-SYSTEM.md). Do this even when the screen next to it still uses the older classes in `src/styles.css`.
-- For how a screen should look and flow, open [design/system/prototype.html](design/system/prototype.html). Run the app and open `/parts` to see every part live.
+- Run the app and open `/parts` to see every part live.
 - If you need a part that isn't in `src/ui/`, add it there in the same PR, with a Part on `/parts` and a row in DESIGN-SYSTEM.md. Use the existing tokens; don't add colors.
 
 ## Logging the app's AI mistakes

@@ -45,7 +45,7 @@ export interface FlowState {
   steps: Record<StepId, StepStatus>;
   /** What the location step found: the location to show, and the location detail for the lookup. */
   location: FoundLocation | null;
-  /** The location the user confirmed on the map. The original location remains associated with the lookup. */
+  /** The location the user confirmed on the map. Once the lookup has started, picking one looks the party up again there. */
   correctedLocation?: FoundLocation;
     /** What the photo step found, or what the user typed in Describe it yourself. */
   description: PhotoDescription | null;
@@ -54,8 +54,6 @@ export interface FlowState {
   /** Set when the photo step did not work. Result then offers next steps instead of carrying on. */
   photoProblem: PhotoProblem | null;
   result: LookupResponse | null;
-  /** The location `result` was looked up with: the one the location step found, or Change location's pick. */
-  lookupLocation?: FoundLocation;
   /**
    * Where the lookup again stands after the user edits the description once there is an answer: running, failed, or
    * answered that the location is outside Berkeley. Unset when there is none. A failed or outside answer keeps the

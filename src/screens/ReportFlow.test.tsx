@@ -238,8 +238,9 @@ describe("Report flow", () => {
     expect(screen.getByRole("button", { name: "Change location on the map" }))
       .toHaveAccessibleDescription("2000 Oxford Street, Berkeley");
     expect(reverseGeocode).toHaveBeenLastCalledWith(37.87, -122.27);
-    // The edit looked the responsible party up again; the location pick did not.
-    expect(lookup).toHaveBeenCalledTimes(2);
+    // The edit looked the responsible party up again, and so did the pick, with the edited description.
+    await vi.waitFor(() => expect(lookup).toHaveBeenCalledTimes(3));
+    expect(lookup).toHaveBeenLastCalledWith(expect.objectContaining({ description: "Broken curb" }));
   });
 
   it("goes from Home to Result, which fills in the description, location, responsible party, and source", async () => {
@@ -1309,7 +1310,7 @@ describe("Editing the description on Result", () => {
     expect(screen.getByRole("button", { name: "Looks right, draft the report" })).toBeInTheDocument();
   });
 
-  it("looks up again at the location the user picked on Change location, and drops the original-location line", async () => {
+  it("looks up again from scratch at the location the user picked on Change location", async () => {
     Object.defineProperties(HTMLDialogElement.prototype, {
       showModal: { configurable: true, value(this: HTMLDialogElement) { this.open = true; } },
       close: { configurable: true, value(this: HTMLDialogElement) { this.open = false; } },
@@ -1319,6 +1320,7 @@ describe("Editing the description on Result", () => {
       ...SHATTUCK,
       address: { house_number: "2000", road: "Oxford Street", city: "Berkeley" },
     });
+    const held = heldLookup();
     fireEvent.click(screen.getByRole("button", { name: "Change location" }));
     await screen.findByRole("dialog", { name: "Change location" });
     act(() => {
@@ -1327,16 +1329,19 @@ describe("Editing the description on Result", () => {
     });
     fireEvent.click(screen.getByRole("button", { name: "Use this location" }));
     await screen.findByText("2000 Oxford Street, Berkeley");
-    expect(screen.getByText("FixFinder used its original location for this lookup.")).toBeInTheDocument();
 
-    vi.mocked(lookup).mockResolvedValueOnce(STREETLIGHT);
-    editTo("Downed streetlight");
-
-    expect(await screen.findByText("Berkeley Public Works Electrical")).toBeInTheDocument();
+    // The answer was for the old place, so it goes, and the row spins until the new one comes.
+    await vi.waitFor(() => expect(lookup).toHaveBeenCalledTimes(2));
     expect(lookup).toHaveBeenLastCalledWith(
       expect.objectContaining({ location: expect.objectContaining({ latitude: 37.87, longitude: -122.27 }) }),
     );
-    expect(screen.queryByText("FixFinder used its original location for this lookup.")).not.toBeInTheDocument();
+    await vi.waitFor(() => expect(markOf("Responsible party")).toBe("current"));
+    expect(screen.queryByText("Berkeley Public Works")).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Looks right, draft the report" })).not.toBeInTheDocument();
+
+    await act(async () => held.answer(STREETLIGHT));
+    expect(await screen.findByText("Berkeley Public Works Electrical")).toBeInTheDocument();
+    expect(markOf("Responsible party")).toBe("done");
   });
 
   it("drops a lookup again when the user leaves Result before it answers", async () => {
@@ -1573,5 +1578,34 @@ describe("Real responsible party", () => {
     expect(screen.getByText("Outside Berkeley")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Try again" })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Looks right, draft the report" })).not.toBeInTheDocument();
+  });
+
+  it("finds the responsible party once the user moves an outside-Berkeley location into Berkeley on Change location", async () => {
+    Object.defineProperties(HTMLDialogElement.prototype, {
+      showModal: { configurable: true, value(this: HTMLDialogElement) { this.open = true; } },
+      close: { configurable: true, value(this: HTMLDialogElement) { this.open = false; } },
+    });
+    vi.mocked(lookup).mockResolvedValueOnce({ outsideBerkeley: true });
+    await reachResult();
+    expect(await screen.findByText("Outside Berkeley")).toBeInTheDocument();
+
+    vi.mocked(reverseGeocode).mockResolvedValueOnce({
+      ...SHATTUCK,
+      address: { house_number: "2000", road: "Oxford Street", city: "Berkeley" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Change location" }));
+    await screen.findByRole("dialog", { name: "Change location" });
+    act(() => {
+      mapEvents.tilesLoaded();
+      mapEvents.moveEnd();
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Use this location" }));
+
+    expect(await findAnswer()).toBeInTheDocument();
+    expect(lookup).toHaveBeenCalledTimes(2);
+    expect(screen.queryByText("Outside Berkeley")).not.toBeInTheDocument();
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    expect(markOf("Responsible party")).toBe("done");
+    expect(screen.getByRole("button", { name: "Looks right, draft the report" })).toBeInTheDocument();
   });
 });

@@ -147,7 +147,6 @@ export function Result() {
     description,
     photoProblem,
     result,
-    lookupLocation,
     recheck,
     outsideBerkeley,
     startReport,
@@ -406,9 +405,6 @@ export function Result() {
                       General route, not a specific match: FixFinder couldn't tell who is responsible
                       {result.emergency ? "." : ", so this goes to the City's general 311 form."}
                     </span>
-                  )}
-                  {!rechecking && correctedLocation && lookupLocation !== correctedLocation && (
-                    <span className="small">FixFinder used its original location for this lookup.</span>
                   )}
                   {!rechecking && (
                     <a className="source" href={result.source.url} target="_blank" rel="noopener noreferrer">
