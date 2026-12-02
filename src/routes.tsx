@@ -6,6 +6,7 @@ import { Home } from "./screens/Home.tsx";
 import { LocationNeeded } from "./screens/LocationNeeded.tsx";
 import { MyReports } from "./screens/MyReports.tsx";
 import { Result } from "./screens/Result.tsx";
+import { Sent } from "./screens/Sent.tsx";
 import { Settings } from "./screens/Settings.tsx";
 import { TabScreens } from "./screens/TabBar.tsx";
 import { Working } from "./screens/Working.tsx";
@@ -29,6 +30,7 @@ export const routes: RouteObject[] = [
       { path: "/location-needed", element: <LocationNeeded /> },
       { path: "/result", element: <Result /> },
       { path: "/report", element: <CheckReport /> },
+      { path: "/sent", element: <Sent /> },
     ],
   },
   // The parts page shows every part of the design system (src/ui). It sits outside ReportFlow, so opening it never

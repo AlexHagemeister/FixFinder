@@ -21,10 +21,24 @@ export interface LookupSource {
   url: string;
 }
 
+/** How the responsible party receives a report. */
+export type ReportingChannel =
+  | {
+      kind: "email";
+      /** Destination address for the responsible party (not used while test-address mode is active). */
+      address: string;
+    }
+  | {
+      kind: "other";
+      label: string;
+    };
+
 /** What the lookup sends back. */
 export interface LookupResponse {
   /** The responsible party by its public name, like "Berkeley Public Works". */
   responsibleParty: string;
+  /** Reporting channel for filing a report with that responsible party. */
+  reportingChannel?: ReportingChannel;
   source: LookupSource;
   /** True when the answer is sample output and not a real lookup. The Result screen says so. */
   placeholder: boolean;
@@ -35,6 +49,10 @@ export const PLACEHOLDER_DELAY_MS = 1200;
 
 const PLACEHOLDER_RESPONSE: LookupResponse = {
   responsibleParty: "Berkeley Public Works",
+  reportingChannel: {
+    kind: "email",
+    address: "publicworks@berkeleyca.gov",
+  },
   source: {
     name: "City of Berkeley, Street Repair page",
     url: "https://berkeleyca.gov/city-services/streets-sidewalks-sewers-and-utilities/street-repair",
@@ -44,5 +62,11 @@ const PLACEHOLDER_RESPONSE: LookupResponse = {
 
 export async function lookup(_request: LookupRequest): Promise<LookupResponse> {
   await new Promise((resolve) => setTimeout(resolve, PLACEHOLDER_DELAY_MS));
-  return { ...PLACEHOLDER_RESPONSE, source: { ...PLACEHOLDER_RESPONSE.source } };
+  return {
+    ...PLACEHOLDER_RESPONSE,
+    reportingChannel: PLACEHOLDER_RESPONSE.reportingChannel
+      ? { ...PLACEHOLDER_RESPONSE.reportingChannel }
+      : undefined,
+    source: { ...PLACEHOLDER_RESPONSE.source },
+  };
 }

@@ -1,0 +1,48 @@
+import { describe, expect, it } from "vitest";
+import {
+  buildReportEmailBody,
+  buildReportMailto,
+  buildReportSubject,
+  resolveEmailRecipient,
+  TEST_REPORT_EMAIL,
+  USE_REAL_REPORT_ADDRESSES,
+} from "./email-report.ts";
+
+describe("email-report", () => {
+  it("always sends to the example.com test address instead of any real responsible party address", () => {
+    expect(USE_REAL_REPORT_ADDRESSES).toBe(false);
+    expect(TEST_REPORT_EMAIL).toMatch(/@example\.com$/);
+    expect(resolveEmailRecipient("publicworks@berkeleyca.gov")).toBe(TEST_REPORT_EMAIL);
+    expect(resolveEmailRecipient(undefined)).toBe(TEST_REPORT_EMAIL);
+  });
+
+  it("builds a mailto URL with percent-encoded subject and body naming the problem, location, and responsible party", () => {
+    expect(buildReportSubject("Overflowing trash can", "2160 Shattuck Avenue, Berkeley")).toBe(
+      "Overflowing trash can — 2160 Shattuck Avenue, Berkeley",
+    );
+    expect(buildReportSubject("Overflowing trash can", null)).toBe("Overflowing trash can");
+
+    expect(buildReportEmailBody("Berkeley Public Works", "Custom wording from user.")).toBe(
+      "Custom wording from user.\n\nResponsible party: Berkeley Public Works",
+    );
+
+    const url = buildReportMailto({
+      responsibleParty: "Berkeley Public Works",
+      description: "Overflowing trash can",
+      locationName: "2160 Shattuck Avenue, Berkeley",
+      reportText: "Custom wording from user.",
+      recipientAddress: "publicworks@berkeleyca.gov",
+    });
+
+    expect(url.startsWith(`mailto:${TEST_REPORT_EMAIL}?subject=`)).toBe(true);
+    expect(url).not.toContain("berkeleyca.gov");
+    // Mobile mail apps display `+` literally, so mailto parameters must use `%20` for spaces.
+    expect(url).not.toContain("+");
+
+    const parsed = new URL(url);
+    expect(parsed.pathname).toBe(TEST_REPORT_EMAIL);
+    expect(decodeURIComponent(url)).toContain("Overflowing trash can — 2160 Shattuck Avenue, Berkeley");
+    expect(decodeURIComponent(url)).toContain("Custom wording from user.");
+    expect(decodeURIComponent(url)).toContain("Responsible party: Berkeley Public Works");
+  });
+});

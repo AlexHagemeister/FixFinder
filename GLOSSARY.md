@@ -117,6 +117,9 @@ The screen that shows what FixFinder found: the user's photo, the description, t
 **Check the report**:
 The screen after Result where the user reviews who the report goes to (with its source and reporting channel), the photo, the description, the location, and the drafted report text, and edits the report text before submitting.
 
+**Sent**:
+The screen shown after the user confirms they sent the report. It confirms who the report went to, says how it went, and shows a placeholder section previewing the photo, description, and location that will be saved to My reports once saving is built.
+
 **Sample chip**:
 The small grey "Sample" chip beside a field on Result whose content is sample output, not FixFinder's real answer: the responsible party while FixFinder does not look it up yet, and the description when it came from the stand-in (until the user edits it, when the Your edit chip replaces it). Home's placeholder sections use the same chip.
 _Avoid_: placeholder result (the note it replaced)
@@ -145,4 +148,4 @@ The panel on Result that scrolls up over the bottom of the photo. It shows what 
 A short orange message that says why FixFinder stopped, like Home's message when FixFinder could not find the location, Working's message when it couldn't read the photo, or Location needed's line when location is still off after Ask again.
 
 **Report flow**:
-The path one photo takes through the screens: Home, then Working, then Result, then Check the report, or Location needed when the user denies location, or Describe it yourself when FixFinder couldn't read the photo. In code, `ReportFlow` holds the report in progress.
+The path one photo takes through the screens: Home, then Working, then Result, then Check the report, then Sent, or Location needed when the user denies location, or Describe it yourself when FixFinder couldn't read the photo. In code, `ReportFlow` holds the report in progress.

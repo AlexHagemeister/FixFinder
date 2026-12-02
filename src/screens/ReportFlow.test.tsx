@@ -1,6 +1,7 @@
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { openMailto, TEST_REPORT_EMAIL } from "../flow/email-report.ts";
 import { NOTICES } from "../flow/notices.ts";
 import { reloadPage } from "../flow/reload.ts";
 import { clearPhoto, loadPhoto, SAVED_PHOTO_MAX_AGE_MS, savePhoto, type SavedPhoto } from "../flow/saved-photo.ts";
@@ -53,9 +54,14 @@ vi.mock("../flow/saved-photo.ts", async (importOriginal) => ({
   clearPhoto: vi.fn(),
 }));
 vi.mock("../flow/reload.ts", () => ({ reloadPage: vi.fn() }));
+vi.mock("../flow/email-report.ts", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../flow/email-report.ts")>()),
+  openMailto: vi.fn(),
+}));
 
 const SAMPLE: LookupResponse = {
   responsibleParty: "Berkeley Public Works",
+  reportingChannel: { kind: "email", address: "publicworks@berkeleyca.gov" },
   source: { name: "City of Berkeley, Street Repair page", url: "https://berkeleyca.gov/street-repair" },
   placeholder: true,
 };
@@ -615,7 +621,7 @@ describe("Report flow", () => {
     expect(screen.getByRole("navigation", { name: "Main" })).toBeInTheDocument();
   });
 
-  it.each(["/working", "/location-needed", "/result", "/report"])("sends a direct visit to %s with no photo back to Home", async (path) => {
+  it.each(["/working", "/location-needed", "/result", "/report", "/sent"])("sends a direct visit to %s with no photo back to Home", async (path) => {
     const router = await renderAt(path);
 
     expect(await screen.findByRole("heading", { level: 1, name: "See something broken?" })).toBeInTheDocument();
@@ -1021,11 +1027,14 @@ describe("Check the report", () => {
     expect(screen.getByRole("img", { name: "Your photo" })).toHaveAttribute("src", "blob:photo");
     expect(screen.getByText("Overflowing trash can")).toBeInTheDocument();
     expect(screen.getByText("2160 Shattuck Avenue, Berkeley")).toBeInTheDocument();
-    expect(screen.getByText("Photo attached")).toBeInTheDocument();
+    expect(screen.getByText("Attach your photo in your mail app")).toBeInTheDocument();
+    expect(screen.getByText(/FixFinder can't attach your photo automatically/)).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Save photo" })).toHaveAttribute("href", "blob:photo");
     expect(screen.getByLabelText("Report text")).toHaveValue(
       "Overflowing trash can at 2160 Shattuck Avenue, Berkeley. Photo attached.",
     );
-    expect(screen.getByText("Nothing is sent until you tap Submit.")).toBeInTheDocument();
+    expect(screen.getByText(/opens in your mail app and goes out from your own email address/i)).toBeInTheDocument();
+    expect(screen.getByText("Opens in your mail app from your own email address. Nothing is sent until you send it there.")).toBeInTheDocument();
   });
 
   it("matches description and location corrected on Result", async () => {
@@ -1083,7 +1092,57 @@ describe("Check the report", () => {
     expect(screen.getByLabelText("Report text")).toHaveValue("Custom wording from user.");
   });
 
-  it("plainly tells the user the report was not sent when tapping Submit", async () => {
+  it("opens a mailto draft to example.com, lets Not yet keep edits, and Yes open Sent", async () => {
+    const router = await reachResult();
+
+    fireEvent.click(screen.getByRole("button", { name: "Looks right, draft the report" }));
+    const field = await screen.findByLabelText("Report text");
+    fireEvent.change(field, { target: { value: "Edited email body before submit." } });
+
+    fireEvent.click(screen.getByRole("button", { name: "Submit by email" }));
+
+    expect(openMailto).toHaveBeenCalledTimes(1);
+    const mailtoUrl = vi.mocked(openMailto).mock.calls[0][0];
+    expect(mailtoUrl.startsWith(`mailto:${TEST_REPORT_EMAIL}?`)).toBe(true);
+    expect(mailtoUrl).not.toContain("berkeleyca.gov");
+    const decoded = decodeURIComponent(mailtoUrl);
+    expect(decoded).toContain("Overflowing trash can — 2160 Shattuck Avenue, Berkeley");
+    expect(decoded).toContain("Edited email body before submit.");
+    expect(decoded).toContain("Berkeley Public Works");
+
+    const sheet = await screen.findByRole("dialog", { name: "Did you send the email?" });
+    fireEvent.click(within(sheet).getByRole("button", { name: "Not yet" }));
+
+    expect(screen.queryByRole("dialog", { name: "Did you send the email?" })).not.toBeInTheDocument();
+    expect(router.state.location.pathname).toBe("/report");
+    expect(screen.getByLabelText("Report text")).toHaveValue("Edited email body before submit.");
+
+    fireEvent.click(screen.getByRole("button", { name: "Submit by email" }));
+    const sheetAgain = await screen.findByRole("dialog", { name: "Did you send the email?" });
+    fireEvent.click(within(sheetAgain).getByRole("button", { name: "Yes, I sent it" }));
+
+    expect(await screen.findByRole("heading", { name: "Sent to Berkeley Public Works" })).toBeInTheDocument();
+    expect(router.state.location.pathname).toBe("/sent");
+    expect(screen.queryByRole("navigation", { name: "Main" })).not.toBeInTheDocument();
+    expect(screen.getByText("It went by email, from your own address.")).toBeInTheDocument();
+
+    const placeholder = screen.getByRole("region", { name: "Placeholder section" });
+    expect(within(placeholder).getByText("Sample")).toBeInTheDocument();
+    expect(within(placeholder).getByText("This is what will be saved to My reports once saving is built.")).toBeInTheDocument();
+    expect(within(placeholder).getByRole("img", { name: "Your photo" })).toHaveAttribute("src", "blob:photo");
+    expect(within(placeholder).getByText("Overflowing trash can")).toBeInTheDocument();
+    expect(within(placeholder).getByText("2160 Shattuck Avenue, Berkeley")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Done" }));
+    expect(await screen.findByRole("heading", { name: "See something broken?" })).toBeInTheDocument();
+    expect(router.state.location.pathname).toBe("/");
+  });
+
+  it("plainly tells the user the report was not sent when the reporting channel is not email", async () => {
+    vi.mocked(lookup).mockResolvedValueOnce({
+      ...SAMPLE,
+      reportingChannel: { kind: "other", label: "Online portal" },
+    });
     await reachResult();
 
     fireEvent.click(screen.getByRole("button", { name: "Looks right, draft the report" }));

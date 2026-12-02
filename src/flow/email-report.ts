@@ -1,0 +1,45 @@
+/**
+ * Safe test recipient used in every build (including live) until the team intentionally enables real responsible
+ * party addresses. Prevents accidental real reports while building or testing.
+ */
+export const TEST_REPORT_EMAIL = "fixfinder-test@example.com";
+
+/** Deliberate toggle for switching from the example.com test address to real responsible party addresses. */
+export const USE_REAL_REPORT_ADDRESSES: boolean = false;
+
+export interface EmailReportDraft {
+  responsibleParty: string;
+  description: string;
+  locationName: string | null;
+  reportText: string;
+  recipientAddress?: string;
+}
+
+/** Chooses the email address `mailto:` sends to: always `TEST_REPORT_EMAIL` until real addresses are turned on. */
+export function resolveEmailRecipient(realAddress?: string): string {
+  if (USE_REAL_REPORT_ADDRESSES && realAddress) return realAddress;
+  return TEST_REPORT_EMAIL;
+}
+
+/** Formats an email subject naming both the problem and the location. */
+export function buildReportSubject(description: string, locationName: string | null): string {
+  return locationName ? `${description} — ${locationName}` : description;
+}
+
+/** Formats the email body with the report text and names the real responsible party even during test-address mode. */
+export function buildReportEmailBody(responsibleParty: string, reportText: string): string {
+  return `${reportText}\n\nResponsible party: ${responsibleParty}`;
+}
+
+/** Builds a `mailto:` URI using `encodeURIComponent` (percent-encoded spaces work reliably in mobile mail apps). */
+export function buildReportMailto(draft: EmailReportDraft): string {
+  const to = resolveEmailRecipient(draft.recipientAddress);
+  const subject = encodeURIComponent(buildReportSubject(draft.description, draft.locationName));
+  const body = encodeURIComponent(buildReportEmailBody(draft.responsibleParty, draft.reportText));
+  return `mailto:${to}?subject=${subject}&body=${body}`;
+}
+
+/** Opens the phone's mail app via a `mailto:` URL. Kept in its own module so tests can spy on it without navigation. */
+export function openMailto(url: string): void {
+  window.location.href = url;
+}
