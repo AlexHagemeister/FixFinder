@@ -95,6 +95,7 @@
 .ui-chip.is-sample { background: var(--ui-sample-bg); color: var(--ui-sample); }
 .ui-chip.is-yours { border: 1px solid var(--ui-edge-strong); color: var(--ui-fg); }
 .ui-chip.is-ok { background: var(--ui-success-soft); color: var(--ui-success); }
+.ui-chip.is-kind { background: var(--ui-surface-2); color: var(--ui-fg); text-transform: uppercase; letter-spacing: 0.06em; font-size: 10px; }
 
 /* ---------- Notice and big mark ---------- */
 .ui-notice { display: flex; gap: 10px; align-items: flex-start; padding: 12px 14px; border-radius: var(--ui-r-sm); background: var(--ui-notice-soft); color: var(--ui-notice); font-size: 13.5px; font-weight: 600; line-height: 1.45; }
@@ -259,3 +260,26 @@
 .ui-icon-cell { display: flex; flex-direction: column; align-items: center; gap: 6px; font-size: 10px; color: var(--ui-faint); }
 .ui-icon-cell .ui-icon { color: var(--ui-fg); }
 .ui-part .ui-carousel { margin-inline: calc(-1 * var(--ui-gutter)); }
+
+/* ---------- Feed card ---------- */
+.ui-feed { display: flex; flex-direction: column; gap: 12px; }
+.ui-feed-card { background: var(--ui-surface); border: 1px solid var(--ui-edge); border-radius: var(--ui-r-lg); }
+.ui-feed-open { display: flex; align-items: flex-start; gap: 14px; width: 100%; padding: 14px 14px 10px; text-align: left; }
+.ui-feed-open .ui-chevron { align-self: center; }
+.ui-feed-tags { display: flex; gap: 6px; margin-bottom: 6px; }
+.ui-feed-open .ui-row-title { display: block; }
+.ui-feed-open .ui-place { display: flex; align-items: center; gap: 4px; margin-top: 4px; font-size: 12.5px; color: var(--ui-muted); }
+.ui-feed-thumb { position: relative; width: 76px; height: 76px; border-radius: var(--ui-r-sm); background: var(--ui-surface-2); flex-shrink: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; color: var(--ui-muted); overflow: hidden; }
+.ui-feed-thumb img { width: 100%; height: 100%; object-fit: cover; }
+.ui-feed-thumb.is-map { color: var(--ui-fg); background: var(--ui-surface-2) repeating-linear-gradient(90deg, transparent 0 22px, var(--ui-track) 22px 24px); }
+.ui-feed-thumb-word { font-size: 10.5px; font-weight: 600; }
+.ui-feed-thumb:has(.ui-feed-badge) { padding-bottom: 18px; }
+.ui-feed-badge { position: absolute; right: 6px; bottom: 6px; display: inline-flex; align-items: center; gap: 3px; height: 18px; padding: 0 6px; border-radius: var(--ui-r-pill); background: var(--ui-bg); color: var(--ui-fg); font-size: 10.5px; font-weight: 700; }
+.ui-feed-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 52px; padding: 0 14px 12px; }
+.ui-feed-count { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--ui-muted); }
+.ui-feed-card.is-header { background: none; border: 0; border-radius: 0; }
+.ui-feed-card.is-header .ui-feed-open { padding: 0; }
+.ui-feed-card.is-header h1.ui-row-title { margin: 0; font-size: 20px; }
+.ui-feed-card.is-header .ui-feed-foot { padding: 14px 0 0; min-height: 0; }
+.ui-feed-status { display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 10px; border-radius: var(--ui-r-pill); background: var(--ui-surface-2); font-size: 12.5px; font-weight: 700; color: var(--ui-fg); }
+.ui-feed-status.is-ok { background: var(--ui-success-soft); color: var(--ui-success); }

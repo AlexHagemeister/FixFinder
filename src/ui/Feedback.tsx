@@ -6,8 +6,9 @@ import { Icon, type IconName } from "./Icon.tsx";
  * sample: content that isn't FixFinder's real answer.
  * yours: the user changed it (Your edit, Your pick). Told apart by an outline, not a new color.
  * ok: a step worked, or a problem was fixed.
+ * kind: what something is in a feed (Rabble, Campaign, Problem). Grey, since it is a name, not a state.
  */
-export function Chip({ tone, icon, children }: { tone: "sample" | "yours" | "ok"; icon?: IconName; children: ReactNode }) {
+export function Chip({ tone, icon, children }: { tone: "sample" | "yours" | "ok" | "kind"; icon?: IconName; children: ReactNode }) {
   return (
     <span className={`ui-chip is-${tone}`}>
       {icon && <Icon name={icon} size={11} strokeWidth={2.2} />}

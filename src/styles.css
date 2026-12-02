@@ -94,6 +94,8 @@ button { font: inherit; color: inherit; }
 }
 .tabbed > .screen { flex: 1; min-height: 0; height: auto; max-width: none; margin: 0; width: 100%; }
 .tabbed .actions { padding-bottom: 12px; }
+/* A design-system screen (src/ui) inside the tab bar layout scrolls on its own, above the tab bar. */
+.tabbed > .ui-screen { flex: 1; min-height: 0; overflow-y: auto; }
 
 /* Tab bar: the main screens, from the core-app prototype. Hidden during the report flow (see routes.tsx). The bottom
    padding keeps the tabs above the iPhone's home indicator, and each tab is a full-width, 56 px target. */
