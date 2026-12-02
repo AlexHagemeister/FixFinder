@@ -5,7 +5,7 @@ import { findLocation, type FoundLocation } from "../location/location-detail.ts
 import { getPosition, PositionError, type Position } from "../location/position.ts";
 import { describePhoto } from "../lookup/describe-photo.ts";
 import { readablePhoto } from "../lookup/readable-photo.ts";
-import { lookup, type LookupResponse } from "../lookup/lookup.ts";
+import { lookup, type LookupResponse, type OutsideBerkeley } from "../lookup/lookup.ts";
 import {
   FlowContext,
   normalizeDescription,
@@ -195,16 +195,19 @@ export function ReportFlow() {
         }));
 
         // Step 3: finding who is responsible.
-        let result: LookupResponse;
+        let answer: LookupResponse | OutsideBerkeley;
         try {
-          [result] = await Promise.all([
-            lookup({ photo: file, location: found.detail }),
+          [answer] = await Promise.all([
+            lookup({ photo: file, description: description.text, location: found.detail }),
             pause(STEP_MIN_MS),
           ]);
         } catch {
           return stop(NOTICES.lookupFailed);
         }
         if (!isLatest()) return;
+        // Outside Berkeley: a plain notice, not a guess. The check runs before any model call.
+        if ("outsideBerkeley" in answer) return stop(NOTICES.outsideBerkeley);
+        const result = answer;
         setState((current) => ({ ...current, result, steps: { ...current.steps, responsibleParty: "done" } }));
         // The report no longer needs a saved photo: Result holds it in memory, and a reload there goes Home.
         void clearPhoto();

@@ -2,6 +2,16 @@ import { useState } from "react";
 import { Navigate, useNavigate } from "react-router";
 import { buildDefaultReportText, useReportFlow } from "../flow/flow-context.ts";
 import { BackIcon, ExternalIcon } from "../icons.tsx";
+import type { LookupChannel } from "../lookup/lookup.ts";
+
+// Channel kinds in the glossary's words for a reporting channel.
+const CHANNEL_KIND_WORDS: Record<LookupChannel["kind"], string> = {
+  email: "Email",
+  form: "Online portal",
+  app: "App",
+  text: "Text message",
+  phone: "Phone",
+};
 
 // Check the report: shows where the report goes, the photo, the description, the location, and the drafted report
 // text so the user can review and edit before anything is sent (VISION invariants 4 and 5).
@@ -33,7 +43,19 @@ export function CheckReport() {
             {result.placeholder && <span className="chip sample">Sample</span>}
           </span>
           <span className="value">{result.responsibleParty}</span>
-          <span className="small">Reporting channel: online portal or email (placeholder until sending is built)</span>
+          {result.generalRoute && <span className="small">General route, not a specific match.</span>}
+          <span className="small">Reporting channel: {CHANNEL_KIND_WORDS[result.channel.kind]}</span>
+          {/^https?:\/\//.test(result.channel.value) ? (
+            <a className="source channel-value" href={result.channel.value} target="_blank" rel="noopener noreferrer">
+              {result.channel.value}
+              <ExternalIcon />
+            </a>
+          ) : (
+            <span className="value channel-value">{result.channel.value}</span>
+          )}
+          {result.emergency && (
+            <span className="small">FixFinder read this as an emergency, so this is an emergency line.</span>
+          )}
           <a className="source" href={result.source.url} target="_blank" rel="noopener noreferrer">
             Source: {result.source.name}
             <ExternalIcon />

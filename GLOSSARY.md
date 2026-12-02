@@ -118,7 +118,7 @@ The screen that shows what FixFinder found: the user's photo, the description, t
 The screen after Result where the user reviews who the report goes to (with its source and reporting channel), the photo, the description, the location, and the drafted report text, and edits the report text before submitting.
 
 **Sample chip**:
-The small grey "Sample" chip beside a field on Result whose content is sample output, not FixFinder's real answer: the responsible party while FixFinder does not look it up yet, and the description when it came from the stand-in (until the user edits it, when the Your edit chip replaces it). Home's placeholder sections use the same chip.
+The small grey "Sample" chip beside a field on Result whose content is sample output, not FixFinder's real answer: the responsible party and the description when they came from the stand-in (until the user edits the description, when the Your edit chip replaces its chip). Home's placeholder sections use the same chip.
 _Avoid_: placeholder result (the note it replaced)
 
 **Your edit chip**:
@@ -129,7 +129,7 @@ The AI step that reads the photo and suggests the description, or says it couldn
 _Avoid_: classifier, vision model, image AI
 
 **Stand-in**:
-A part of FixFinder that answers with made-up but realistic output instead of doing the real work, so the team can build without spending the AI budget. `bun run dev` uses the stand-in photo reader, and the lookup is a stand-in for now.
+A part of FixFinder that answers with made-up but realistic output instead of doing the real work, so the team can build without spending the AI budget. `bun run dev` uses the stand-in photo reader and the stand-in lookup, and the live app uses the real ones.
 _Avoid_: mock (that means a test double), fake, dummy
 
 **Change location**:

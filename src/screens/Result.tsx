@@ -173,6 +173,14 @@ export function Result() {
               <div className="stack grow">
                 <FieldName name="Responsible party" sample={result.placeholder} />
                 <span className="value">{result.responsibleParty}</span>
+                {/* Old .small, not src/ui's Small: Small's muted grey is set for the dark design system and reads
+                    too pale on this screen's light card. */}
+                {result.generalRoute && (
+                  <span className="small">
+                    General route, not a specific match: FixFinder couldn't tell who is responsible
+                    {result.emergency ? "." : ", so this goes to the City's general 311 form."}
+                  </span>
+                )}
                 {correctedLocation && (
                   <span className="small">FixFinder used its original location for this lookup.</span>
                 )}

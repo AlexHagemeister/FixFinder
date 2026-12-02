@@ -17,4 +17,7 @@ export const MODELS = {
   // $0.00016 a photo, Flash-Lite $0.00045, and Terra $0.0015. A full-size 1.4 MB photo cost Luna three times as much
   // as the shrunk one, for the same answer.
   describePhoto: { id: "openai/gpt-6-luna", settings: { reasoning: { effort: "low" } } },
+  // Finds the responsible party from the photo, description, location, and party table (issue #26). Round 1 starts on
+  // the photo reader's model and settings, to be compared on the Berkeley test cases (`bun run try-lookup`).
+  findResponsibleParty: { id: "openai/gpt-6-luna", settings: { reasoning: { effort: "low" } } },
 } satisfies Record<string, StepModel>;

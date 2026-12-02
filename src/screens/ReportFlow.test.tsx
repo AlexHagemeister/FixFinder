@@ -57,6 +57,9 @@ vi.mock("../flow/reload.ts", () => ({ reloadPage: vi.fn() }));
 const SAMPLE: LookupResponse = {
   responsibleParty: "Berkeley Public Works",
   source: { name: "City of Berkeley, Street Repair page", url: "https://berkeleyca.gov/street-repair" },
+  channel: { id: "berkeley-311-pothole-form", kind: "form", value: "https://berkeleyca.qscend.com/311/request/add?typeId=631" },
+  emergency: false,
+  generalRoute: false,
   placeholder: true,
 };
 
@@ -240,7 +243,7 @@ describe("Report flow", () => {
 
     expect(await screen.findByRole("heading", { name: "Here is what FixFinder found" })).toBeInTheDocument();
     expect(router.state.location.pathname).toBe("/result");
-    expect(lookup).toHaveBeenCalledWith({ photo: file, location: expect.objectContaining(BERKELEY) });
+    expect(lookup).toHaveBeenCalledWith({ photo: file, description: DESCRIPTION.text, location: expect.objectContaining(BERKELEY) });
 
     expect(screen.getByRole("img", { name: "Your photo" })).toHaveAttribute("src", "blob:photo");
     expect(screen.getByText("Description")).toBeInTheDocument();
@@ -264,7 +267,7 @@ describe("Report flow", () => {
 
     expect(await screen.findByRole("heading", { name: "Here is what FixFinder found" })).toBeInTheDocument();
     expect(router.state.location.pathname).toBe("/result");
-    expect(lookup).toHaveBeenCalledWith({ photo: file, location: expect.objectContaining(BERKELEY) });
+    expect(lookup).toHaveBeenCalledWith({ photo: file, description: DESCRIPTION.text, location: expect.objectContaining(BERKELEY) });
     expect(screen.getByRole("img", { name: "Your photo" })).toHaveAttribute("src", "blob:photo");
   });
 
@@ -335,6 +338,7 @@ describe("Report flow", () => {
     );
     expect(lookup).toHaveBeenCalledWith({
       photo: file,
+      description: DESCRIPTION.text,
       location: {
         ...BERKELEY,
         accuracyMeters: null,
@@ -473,7 +477,7 @@ describe("Report flow", () => {
     expect(screen.getByText("Broken bench")).toBeInTheDocument();
     // The user's own description is not sample output.
     expect(screen.getByText("Description").parentElement).not.toHaveTextContent("Sample");
-    expect(lookup).toHaveBeenCalledWith({ photo: file, location: expect.objectContaining(BERKELEY) });
+    expect(lookup).toHaveBeenCalledWith({ photo: file, description: "Broken bench", location: expect.objectContaining(BERKELEY) });
     expect(describePhoto).toHaveBeenCalledTimes(1);
   });
 
@@ -707,7 +711,7 @@ describe("Location needed", () => {
     expect(router.state.location.pathname).toBe("/result");
     expect(lookup).toHaveBeenCalledTimes(1);
     expect(vi.mocked(lookup).mock.calls[0]![0].photo).toBe(file);
-    expect(lookup).toHaveBeenCalledWith({ photo: file, location: expect.objectContaining(BERKELEY) });
+    expect(lookup).toHaveBeenCalledWith({ photo: file, description: DESCRIPTION.text, location: expect.objectContaining(BERKELEY) });
     expect(URL.createObjectURL).toHaveBeenCalledTimes(1);
     expect(URL.revokeObjectURL).not.toHaveBeenCalled();
     expect(screen.getByRole("img", { name: "Your photo" })).toHaveAttribute("src", "blob:photo");
@@ -838,7 +842,7 @@ describe("App start with a saved photo", () => {
 
       expect(await screen.findByRole("heading", { name: "Here is what FixFinder found" })).toBeInTheDocument();
       expect(router.state.location.pathname).toBe("/result");
-      expect(lookup).toHaveBeenCalledWith({ photo: record.photo, location: expect.objectContaining(BERKELEY) });
+      expect(lookup).toHaveBeenCalledWith({ photo: record.photo, description: DESCRIPTION.text, location: expect.objectContaining(BERKELEY) });
       expect(describePhoto).not.toHaveBeenCalled();
       expect(screen.getByText("Overflowing trash can")).toBeInTheDocument();
       // The finished report no longer needs a saved photo.
@@ -1093,5 +1097,95 @@ describe("Check the report", () => {
     expect(screen.getByRole("alert")).toHaveTextContent(
       "Your report was not sent. Sending isn't built yet, so nothing left your phone.",
     );
+  });
+});
+
+// The real lookup's answers (#26): a party from the routing table with its source and reporting channel.
+describe("Real responsible party", () => {
+  const CALTRANS: LookupResponse = {
+    responsibleParty: "Caltrans (District 4)",
+    source: { name: "csr.dot.ca.gov", url: "https://csr.dot.ca.gov" },
+    channel: { id: "caltrans-csr-form", kind: "form", value: "https://csr.dot.ca.gov" },
+    emergency: false,
+    generalRoute: false,
+    placeholder: false,
+  };
+  const GENERAL: LookupResponse = {
+    responsibleParty: "City of Berkeley 311 (Report & Pay)",
+    source: { name: "berkeleyca.gov", url: "https://berkeleyca.gov/city-services/report-pay" },
+    channel: { id: "berkeley-311-general-form", kind: "form", value: "https://berkeleyca.qscend.com/311/request/add?typeId=399" },
+    emergency: false,
+    generalRoute: true,
+    placeholder: false,
+  };
+
+  async function reachResult() {
+    const geo = stubGeolocation();
+    const router = await renderAt("/");
+    await takePhoto();
+    await vi.waitFor(() => expect(geo.getCurrentPosition).toHaveBeenCalledTimes(1));
+    geo.allow();
+    return router;
+  }
+
+  it("shows the party's public name and a source link on Result, with no Sample chip", async () => {
+    vi.mocked(lookup).mockResolvedValue(CALTRANS);
+    await reachResult();
+
+    await screen.findByRole("heading", { name: "Here is what FixFinder found" });
+    expect(screen.getByText("Caltrans (District 4)")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /Source: csr\.dot\.ca\.gov/ })).toHaveAttribute("href", "https://csr.dot.ca.gov");
+    expect(screen.queryByText("Sample")).not.toBeInTheDocument();
+    expect(screen.queryByText(/General route/)).not.toBeInTheDocument();
+  });
+
+  it("shows the reporting channel on Check the report, as a link the user can open", async () => {
+    vi.mocked(lookup).mockResolvedValue(CALTRANS);
+    await reachResult();
+    await screen.findByRole("heading", { name: "Here is what FixFinder found" });
+
+    fireEvent.click(screen.getByRole("button", { name: "Looks right, draft the report" }));
+    await screen.findByRole("heading", { name: "Check the report" });
+    expect(screen.getByText("Reporting channel: Online portal")).toBeInTheDocument();
+    const links = screen.getAllByRole("link", { name: /csr\.dot\.ca\.gov/ });
+    expect(links.map((link) => link.getAttribute("href"))).toContain("https://csr.dot.ca.gov");
+    expect(screen.getByRole("link", { name: /Source: csr\.dot\.ca\.gov/ })).toBeInTheDocument();
+    expect(screen.queryByText("Sample")).not.toBeInTheDocument();
+  });
+
+  it("shows a phone channel as its number", async () => {
+    vi.mocked(lookup).mockResolvedValue({
+      ...CALTRANS,
+      responsibleParty: "Berkeley Animal Care Services",
+      channel: { id: "berkeley-animal-services-phone", kind: "phone", value: "(510) 981-6600" },
+    });
+    await reachResult();
+    await screen.findByRole("heading", { name: "Here is what FixFinder found" });
+
+    fireEvent.click(screen.getByRole("button", { name: "Looks right, draft the report" }));
+    await screen.findByRole("heading", { name: "Check the report" });
+    expect(screen.getByText("Reporting channel: Phone")).toBeInTheDocument();
+    expect(screen.getByText("(510) 981-6600")).toBeInTheDocument();
+  });
+
+  it("marks 311's general form plainly as a general route, not a specific match", async () => {
+    vi.mocked(lookup).mockResolvedValue(GENERAL);
+    await reachResult();
+
+    await screen.findByRole("heading", { name: "Here is what FixFinder found" });
+    expect(screen.getByText("City of Berkeley 311 (Report & Pay)")).toBeInTheDocument();
+    expect(screen.getByText(/General route, not a specific match/)).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Looks right, draft the report" }));
+    await screen.findByRole("heading", { name: "Check the report" });
+    expect(screen.getByText(/General route, not a specific match/)).toBeInTheDocument();
+  });
+
+  it("stops with the Berkeley-only notice when the location is outside Berkeley", async () => {
+    vi.mocked(lookup).mockResolvedValue({ outsideBerkeley: true });
+    const router = await reachResult();
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(NOTICES.outsideBerkeley);
+    expect(router.state.location.pathname).toBe("/");
   });
 });

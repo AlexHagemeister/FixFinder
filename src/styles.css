@@ -234,6 +234,8 @@ button { font: inherit; color: inherit; }
 .source { display: block; padding-block: 12px; font-size: 14px; line-height: 1.4; font-weight: 500; color: var(--link); text-decoration: none; }
 .source svg { margin-left: 6px; vertical-align: -2px; }
 .source:active { text-decoration: underline; }
+/* A reporting channel's link or address can be one long word, so it wraps anywhere rather than run off the card. */
+.channel-value { overflow-wrap: anywhere; }
 /* Placeholder note: most of the result is sample output, and the screen says so right under the heading. */
 .placeholder-note { gap: 8px; border-color: var(--accent-track); background: var(--accent-soft); }
 .chip {
