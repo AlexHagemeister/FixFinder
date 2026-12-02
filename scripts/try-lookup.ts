@@ -6,7 +6,7 @@
 // Every case in Berkeley makes two real model calls, which spend the team's OpenRouter credit, so the script runs only
 // the cases named: there is no "run all". For each case it:
 // 1. downloads the case's photo from Wikimedia Commons at 1024 px and turns it into a JPEG, as the app shrinks photos,
-// 2. finds the case's text location with Nominatim's search, then builds the location detail the way the app does
+// 2. uses the case's fixed position as the phone's reading and builds the location detail the way the app does
 //    (src/location/location-detail.ts, Nominatim's reverse lookup at that position),
 // 3. asks the real photo reader (/api/describe-photo) for the description, as the app does. The case's own description
 //    is not sent, since some of them give the answer away ("on state boulevard"),
@@ -70,34 +70,6 @@ async function downloadPhoto(fileUrl: string): Promise<Blob> {
   return new Blob([new Uint8Array(jpeg)], { type: "image/jpeg" });
 }
 
-/** Search queries for a case's text location, best first. Nominatim can't search "X & Y" or "north side of". */
-function searchQueries(location: string): string[] {
-  const cleaned = location.replace(/^(north|south|east|west) side of /i, "");
-  const [place = "", ...rest] = cleaned.split(/,\s*/);
-  const area = rest.join(", ");
-  const queries = [cleaned];
-  // "Sather Gate / Sproul Plaza, UC Berkeley Campus": each part, in the area given and then in Berkeley, CA.
-  const parts = place.split(/\s*\/\s*|\s+(?:&|at|and|near)\s+/i);
-  const areas = /\bCA\b/.test(area) ? [area] : [area, "Berkeley, CA"];
-  if (parts.length > 1 || areas.length > 1) {
-    for (const where of areas) queries.push(...parts.map((part) => [part, where].filter(Boolean).join(", ")));
-  }
-  // "Wildcat Gorge Trail, Tilden Regional Park, Berkeley, CA": the park, if the trail isn't found.
-  if (rest.length >= 3) queries.push(area);
-  return [...new Set(queries)];
-}
-
-async function geocode(location: string): Promise<{ query: string; latitude: number; longitude: number } | null> {
-  for (const query of searchQueries(location)) {
-    const url = `${NOMINATIM}search?format=jsonv2&limit=1&countrycodes=us&q=${encodeURIComponent(query)}`;
-    const response = await fetch(url);
-    if (!response.ok) throw new Error(`Nominatim answered ${response.status}`);
-    const [hit] = (await response.json()) as { lat: string; lon: string }[];
-    if (hit) return { query, latitude: Number(hit.lat), longitude: Number(hit.lon) };
-  }
-  return null;
-}
-
 const partyIdByName = new Map<string, string>(PARTIES.map((party) => [party.name, party.id]));
 
 interface Outcome {
@@ -125,14 +97,9 @@ async function tryCase(testCase: TestCase): Promise<Outcome> {
   console.log(`\nCase ${testCase.id}: ${testCase.description}`);
   console.log(`  Location:  ${testCase.location}`);
 
-  const found = await geocode(testCase.location);
-  if (!found) {
-    console.log("  Could not find this location with Nominatim, so the case was skipped. No model call.");
-    console.log(`  Expected:  ${expected}`);
-    return { partyRight: false, channelRight: false };
-  }
-  const { detail, location } = await findLocation({ ...found, accuracyMeters: ACCURACY_METERS });
-  console.log(`  Found:     ${location ?? "(no name)"} at ${found.latitude.toFixed(5)}, ${found.longitude.toFixed(5)} (search: "${found.query}")`);
+  const { latitude, longitude } = testCase.position;
+  const { detail, location } = await findLocation({ latitude, longitude, accuracyMeters: ACCURACY_METERS });
+  console.log(`  Found:     ${location ?? "(no name)"} at ${latitude.toFixed(5)}, ${longitude.toFixed(5)}`);
 
   const photo = await downloadPhoto(testCase.photos[0]!.url);
   const description = await readPhoto(photo);

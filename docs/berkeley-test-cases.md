@@ -58,8 +58,8 @@ Half a block changes the responsible party in these pairs.
 | Ashby Ave (SR-13) vs. city street | 8: graffiti on Ashby Ave, Caltrans | 3: dumping one block north, City 311 | Exact placement on SR-13 |
 | UC campus vs. City | 10: broken window at Sather Gate, UC Facilities | 20: trash can at Shattuck & Center, Downtown Berkeley Association | Inside the Hearst-Oxford-Bancroft-Gayley perimeter or not |
 | BART station vs. sidewalk | 14: escalator inside Downtown Berkeley BART, BART | 20: trash can on the sidewalk outside, Downtown Berkeley Association | Station property vs. the street outside |
-| Berkeley vs. Oakland (Alcatraz Ave) | 2: sidewalk on the north side, Public Works Sidewalk Repair | 22: pothole on the south side, out of bounds | Centerline boundary |
-| Berkeley vs. Albany (Solano Ave) | 25: trash can on the south side, City 311 | 24: obstruction on the north side, out of bounds | Centerline boundary |
+| Berkeley vs. Oakland (Alcatraz Ave) | 2: sidewalk on the north side at College Ave, Public Works Sidewalk Repair | 22: pothole on the south side at College Ave, out of bounds | Centerline boundary near College Ave |
+| Berkeley vs. Albany (Solano Ave) | 25: trash can on the north side, City 311 | 24: obstruction on the south side, out of bounds | Centerline boundary between Peralta and Tulare Aves |
 
 ## Checked against primary sources (2026-12-01)
 

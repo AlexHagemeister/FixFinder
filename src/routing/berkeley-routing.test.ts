@@ -66,6 +66,18 @@ describe("the Berkeley test cases", () => {
       ...Array.from({ length: 6 }, (_, i) => String(i + 20)),
     ]);
   });
+
+  // A rough box around Berkeley and its edges (Oakland, Emeryville, Albany, Tilden), so a typo in a position shows up.
+  it.each(TEST_CASES.map((testCase) => [testCase.id, testCase] as const))(
+    "puts case %s's position in the Berkeley area",
+    (_id, testCase) => {
+      const { latitude, longitude } = testCase.position;
+      expect(latitude).toBeGreaterThan(37.83);
+      expect(latitude).toBeLessThan(37.91);
+      expect(longitude).toBeGreaterThan(-122.32);
+      expect(longitude).toBeLessThan(-122.23);
+    },
+  );
 });
 
 describe("the channel rule", () => {
