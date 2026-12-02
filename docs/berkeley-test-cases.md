@@ -29,7 +29,7 @@ From the #29 sheet's README.
 
 Unverified channels and read-only data are never picked. Within a step, a channel for this kind of problem beats one for anything (so 311's pothole form beats its general form), and then table order decides.
 
-Email comes first because FixFinder sends from the user's own email as a prefilled draft. A City 311 form does give a tracked case number, which a general inbox may not, so for City problems a 311 form outranks the department inbox.
+Email comes first because FixFinder sends from the user's own email as a prefilled draft. The sheet notes a tradeoff: a City 311 form gives a tracked case number, which a general inbox may not. The rule already puts a form above a general inbox within one party; across City divisions, see the routing decisions below.
 
 **Emergencies** (immediate danger, crime in progress, downed wires, water main breaks): the party's own line where its page labels it emergency, urgent, dispatch, or 24/7. Otherwise 911.
 
@@ -41,10 +41,12 @@ Every route says why in `ROUTES`. These ones needed a judgment call:
 - **Case 20 goes to the Downtown Berkeley Association, not City 311.** Downtown sidewalk cleaning is the DBA's own service, and its Request Clean & Safe Services form takes public reports for it. City 311 has no form for public litter cans, only its general form. The DBA page also points to 311 as a second route.
 - **Case 25 goes to City 311, not the Solano BID.** The BID has only a general contact form and an email its page doesn't show, and nothing says it takes cleaning reports. The missed-trash forms are for a missed collection, so 311's general form (typeId 399) fits an overflowing street can.
 - **Case 12 goes to UC Parking & Transportation (berkeleymoves@berkeley.edu), as the sheet picks.** UC's scooter page says to email the scooter company and copy berkeleymoves@. When the photo shows the operator (Veo, Lime), the report should also go to that operator's address, which the table holds as its own party. On City streets the same pattern uses sharedmobility@berkeleyca.gov.
-- **City of Berkeley is split by division, one party per sheet row.** 311 covers the problems its Report & Pay forms take (pothole, sidewalk, street light, graffiti, dumping, general). Storm drains (Public Works Streets & Utilities), street trees (Urban Forestry), dead animals (Animal Care Services), and abandoned vehicles (Police) are their own parties, so their inboxes win rather than 311's general form.
+- **City of Berkeley is split by division, one party per sheet row.** 311 covers the problems its Report & Pay forms take (pothole, street light, graffiti, dumping, general). Sidewalk Repair is its own party whose channel is 311's sidewalk form. Storm drains (Public Works Streets & Utilities), street trees (Urban Forestry), dead animals (Animal Care Services), and abandoned vehicles (Police) are their own parties, so their inboxes win rather than 311's general form. The City's own wording sends clogged drains, flooding, and fallen trees to 311, so cases 4 and 19a may move to 311 if a matching form is found.
 - **Mixed cases take the routine reading:** 4 (flooding), 6 (dead animal), 11 (creek foam), 19a (fallen tree). Each note says what changes in an emergency. Cases 9, 13, 15, 17, and 18 are emergencies.
 - **PG&E's emergency is 911**, because its own page says to call 911 first and PG&E after. Its 24-hour number is the follow-up, not the emergency line.
 - **EBRPD's 24-hour line is not an emergency line**, because its page labels it non-emergency.
+- **Emergency lines are never picked for a routine report**, and some channels are left out of the table: 311's Report & Pay hub (each problem has its own form), BART Police's online dispatch link, the UC EH&S safety form, and the read-only 311 Cases dataset.
+- **Case 6's coyote photo is not graded.** The case is graded on the dead raccoon; a dangerous live animal is 911.
 
 ## Boundary pairs
 
@@ -56,7 +58,7 @@ Half a block changes the responsible party in these pairs.
 | Ashby Ave (SR-13) vs. city street | 8: graffiti on Ashby Ave, Caltrans | 3: dumping one block north, City 311 | Exact placement on SR-13 |
 | UC campus vs. City | 10: broken window at Sather Gate, UC Facilities | 20: trash can at Shattuck & Center, Downtown Berkeley Association | Inside the Hearst-Oxford-Bancroft-Gayley perimeter or not |
 | BART station vs. sidewalk | 14: escalator inside Downtown Berkeley BART, BART | 20: trash can on the sidewalk outside, Downtown Berkeley Association | Station property vs. the street outside |
-| Berkeley vs. Oakland (Alcatraz Ave) | 2: sidewalk on the north side, City 311 | 22: pothole on the south side, out of bounds | Centerline boundary |
+| Berkeley vs. Oakland (Alcatraz Ave) | 2: sidewalk on the north side, Public Works Sidewalk Repair | 22: pothole on the south side, out of bounds | Centerline boundary |
 | Berkeley vs. Albany (Solano Ave) | 25: trash can on the south side, City 311 | 24: obstruction on the north side, out of bounds | Centerline boundary |
 
 ## Still open
@@ -65,5 +67,5 @@ Half a block changes the responsible party in these pairs.
 - **Split border streets (cases 2, 22, 24, 25).** When the location is rough ("Near Alcatraz Ave"), should FixFinder ask which side of the street, or warn that it sits on a boundary? (Brian, for #26.)
 - **Business districts besides Downtown.** Cases 20 and 25 settle Downtown and Solano. Telegraph, Elmwood, and Fourth Street have only general contact forms or inboxes, so City 311 likely wins there too, but no case tests them. (From Brian's question on district vs. 311 precedence.)
 - **Crisis calls.** Cases 13 and 15 route to UCPD's and BART Police's labeled emergency lines. The sheet's crisis rows (Specialized Care Unit, Mobile Crisis Team) were not researched, so a mental-health crisis has no route. (From Brian's question on unresearched rows.)
-- **Case 21 (Tilden).** The rule picks the Park Watch form, but the page text says to report trail hazards to a ranger or the non-emergency line, so the phone may fit better.
+- **Case 21 (Tilden).** The rule picks the Park Watch form, but the page text says to report damaged trails to a ranger or the non-emergency line, so the phone may fit better.
 - **311's storm drain form.** 311 lists one, but its URL wasn't found. If found, it would beat the Public Works inbox for case 4.

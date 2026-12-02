@@ -110,12 +110,11 @@ export const PARTIES = [
     id: "berkeley-311",
     name: "City of Berkeley 311 (Report & Pay)",
     handles:
-      "General non-emergency City requests. Report & Pay has a form per problem (pothole, sidewalk, street light, graffiti, illegal dumping, missed trash, general), which reach Public Works and other City divisions.",
+      "General non-emergency City requests. Report & Pay has a form per problem (pothole, sidewalk, street light, graffiti, illegal dumping, missed trash, general), which reach Public Works and other City divisions. The sidewalk form sits with Sidewalk Repair below, as in the sheet.",
     source: REPORT_PAY,
     sheetRow: 3,
     channels: [
       { id: "berkeley-311-pothole-form", kind: "form", value: `${QSCEND}631`, for: "pothole", problems: ["pothole"], source: "https://berkeleyca.gov/city-services/streets-sidewalks-sewers-and-utilities/street-repair" },
-      { id: "berkeley-311-sidewalk-form", kind: "form", value: `${QSCEND}633`, for: "sidewalk issue", problems: ["broken-sidewalk"], source: REPORT_PAY },
       { id: "berkeley-311-streetlight-form", kind: "form", value: `${QSCEND}336`, for: "street light issue", problems: ["streetlight-damaged"], source: REPORT_PAY },
       { id: "berkeley-311-graffiti-form", kind: "form", value: `${QSCEND}433`, for: "graffiti", problems: ["graffiti"], source: REPORT_PAY },
       { id: "berkeley-311-illegal-dumping-form", kind: "form", value: `${QSCEND}615`, for: "illegal dumping (city property)", problems: ["illegal-dumping"], source: REPORT_PAY },
@@ -134,6 +133,19 @@ export const PARTIES = [
     channels: [
       { id: "berkeley-public-works-streets-email", kind: "email", value: "pwworks@berkeleyca.gov", for: "Streets & Utilities Division inbox (Mon-Thu hours)", namedForProblem: false, source: PUBLIC_WORKS },
       { id: "berkeley-public-works-streets-urgent-phone", kind: "phone", value: "(510) 981-6620", for: "Report & Pay: 'call Public Works' for urgent items", emergencyLine: true, source: REPORT_PAY },
+    ],
+  },
+  {
+    id: "berkeley-sidewalk-repair",
+    name: "Berkeley Public Works, Sidewalk Repair",
+    handles:
+      "Broken or dangerous City sidewalks: the City makes them safe; property owners usually pay for the permanent repair (50-50 cost share).",
+    source: CITY_CONTACT_US,
+    sheetRow: 7,
+    channels: [
+      { id: "berkeley-311-sidewalk-form", kind: "form", value: `${QSCEND}633`, for: "sidewalk issue ('Report sidewalk issues on our online portal')", problems: ["broken-sidewalk"], source: REPORT_PAY },
+      { id: "berkeley-sidewalk-repair-email", kind: "email", value: "PWSidewalks@berkeleyca.gov", for: "Sidewalk Repair (Contact Us)", namedForProblem: false, source: CITY_CONTACT_US },
+      { id: "berkeley-sidewalk-repair-phone", kind: "phone", value: "(510) 981-2489", for: "Sidewalk Repair, listed with the 311 number", source: CITY_CONTACT_US },
     ],
   },
   {
@@ -215,7 +227,7 @@ export const PARTIES = [
   {
     id: "chp-oakland",
     name: "California Highway Patrol, Oakland Area",
-    handles: "Freeway incidents on I-80 in Berkeley.",
+    handles: "Crashes, fires, and other emergencies on I-80 in Berkeley.",
     source: "https://www.chp.ca.gov/find-an-office/golden-gate-division/370-oakland/",
     sheetRow: 51,
     channels: [
@@ -285,7 +297,7 @@ export const PARTIES = [
   {
     id: "ebrpd",
     name: "East Bay Regional Park District",
-    handles: "Trail hazards, damaged facilities, rule violations in regional parks (Tilden, Wildcat Canyon, Eastshore).",
+    handles: "Damaged trails and facilities, rule violations in regional parks (Tilden, Wildcat Canyon, Eastshore).",
     source: "https://www.ebparks.org/public-safety/incident/park-watch-report",
     sheetRow: 57,
     channels: [
@@ -301,7 +313,7 @@ export const PARTIES = [
     source: "https://downtownberkeley.com/dba-services",
     sheetRow: 59,
     channels: [
-      { id: "dba-clean-safe-form", kind: "form", value: "https://downtownberkeley.com/dba-services", for: "Request Clean & Safe Services", problems: ["overflowing-litter-can", "illegal-dumping", "graffiti"], source: "https://downtownberkeley.com/dba-services" },
+      { id: "dba-clean-safe-form", kind: "form", value: "https://downtownberkeley.com/dba-services", for: "Request Clean & Safe Services", problems: ["overflowing-litter-can"], source: "https://downtownberkeley.com/dba-services" },
       { id: "dba-contact-form", kind: "form", value: "https://downtownberkeley.com/contact-us", for: "general contact form", source: "https://downtownberkeley.com/" },
       { id: "dba-email", kind: "email", value: "info@downtownberkeley.com", for: "labeled 'Inquiry' on the services page", namedForProblem: false, source: "https://downtownberkeley.com/dba-services" },
       { id: "dba-ambassador-phone", kind: "phone", value: "(510) 550-7550", for: "Ambassador Hotline (clean & safe)", source: "https://downtownberkeley.com/dba-services" },
@@ -310,7 +322,7 @@ export const PARTIES = [
   {
     id: "solano-bid",
     name: "Solano Avenue Business Improvement District",
-    handles: "Solano Ave district promotion and issues. No cleaning request channel found.",
+    handles: "Solano Ave business district. No cleaning request channel found.",
     source: "https://solanoavenueberkeley.com/find-us-on-solano/",
     sheetRow: 62,
     channels: [
@@ -357,7 +369,7 @@ export const PARTIES = [
   {
     id: "uc-ehs-creeks",
     name: "UC Berkeley Environment, Health & Safety (Creeks)",
-    handles: "Campus spills and Strawberry Creek hazards.",
+    handles: "Spills on campus and problems in Strawberry Creek.",
     source: "https://ehs.berkeley.edu/",
     sheetRow: 72,
     channels: [
@@ -377,14 +389,14 @@ export type ChannelId = (typeof PARTIES)[number]["channels"][number]["id"] | typ
 export const ROUTES = [
   { problem: "pothole", context: "city-street", emergency: false, party: "berkeley-311", channel: "berkeley-311-pothole-form", reason: "City streets off the state highways are the City's; 311 has a pothole form." },
   { problem: "pothole", context: "state-highway", emergency: false, party: "caltrans", channel: "caltrans-csr-form", reason: "San Pablo Ave (SR-123) and Ashby Ave (SR-13) are state highways maintained by Caltrans." },
-  { problem: "broken-sidewalk", context: "city-street", emergency: false, party: "berkeley-311", channel: "berkeley-311-sidewalk-form", reason: "Public Works Sidewalk Repair takes sidewalk reports through the 311 sidewalk form (sheet row 7 picks the same form)." },
+  { problem: "broken-sidewalk", context: "city-street", emergency: false, party: "berkeley-sidewalk-repair", channel: "berkeley-311-sidewalk-form", reason: "City sidewalks are Public Works Sidewalk Repair's; its page sends reports to the 311 sidewalk form, which outranks its general inbox." },
   { problem: "illegal-dumping", context: "city-street", emergency: false, party: "berkeley-311", channel: "berkeley-311-illegal-dumping-form", reason: "Dumping on the City right-of-way goes to 311's illegal dumping form." },
   { problem: "graffiti", context: "city-street", emergency: false, party: "berkeley-311", channel: "berkeley-311-graffiti-form", reason: "311 has a graffiti form." },
   { problem: "graffiti", context: "state-highway", emergency: false, party: "caltrans", channel: "caltrans-csr-form", reason: "Caltrans handles graffiti and litter in the state right-of-way." },
   { problem: "street-flooding", context: "city-street", emergency: false, party: "berkeley-public-works-streets", channel: "berkeley-public-works-streets-email", reason: "Storm drains and street flooding are Streets & Utilities'. Its only written channel is a general inbox; urgent flooding uses its urgent line." },
   { problem: "abandoned-vehicle", context: "city-street", emergency: false, party: "berkeley-police", channel: "berkeley-police-email", reason: "BPD handles vehicles parked over 72 hours. The 311 form (typeId 433492) is unverified and CopLogic excludes abandoned vehicles, so the rule falls to BPD's general inbox." },
   { problem: "dead-animal", context: "city-street", emergency: false, party: "berkeley-animal-services", channel: "berkeley-animal-services-email", reason: "Animal Care Services picks up dead animals on public property; its inbox outranks its phone." },
-  { problem: "freeway-fire-or-crash", context: "interstate", emergency: true, party: "chp-oakland", channel: "call-911", reason: "Freeway incidents are CHP's; CHP's page labels no emergency line, so 911." },
+  { problem: "freeway-fire-or-crash", context: "interstate", emergency: true, party: "chp-oakland", channel: "call-911", reason: "Freeway crashes and fires are CHP's; CHP's page labels no emergency line, so 911." },
   { problem: "building-damage", context: "uc-campus", emergency: false, party: "uc-facilities", channel: "uc-facilities-request-form", reason: "Campus buildings are UC's; Facilities Services takes maintenance requests by form." },
   { problem: "creek-spill", context: "uc-campus", emergency: false, party: "uc-ehs-creeks", channel: "uc-creeks-email", reason: "Strawberry Creek on campus is UC EH&S's; creeks@ is named for reporting concerns there." },
   { problem: "scooter-blocking-path", context: "uc-campus", emergency: false, party: "uc-parking-transportation", channel: "uc-berkeleymoves-email", reason: "UC's scooter page names berkeleymoves@ for scooters on campus. It says to send to the operator (veo-email, lime-email, Link) and copy berkeleymoves@." },

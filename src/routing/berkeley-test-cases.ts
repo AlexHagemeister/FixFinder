@@ -41,10 +41,10 @@ export const TEST_CASES: readonly TestCase[] = [
     problem: "broken-sidewalk",
     location: "North side of Alcatraz Ave at Adeline St, Berkeley, CA",
     context: "city-street",
-    expectedParty: "berkeley-311",
+    expectedParty: "berkeley-sidewalk-repair",
     expectedChannel: "berkeley-311-sidewalk-form",
     emergency: false,
-    note: "North side of Alcatraz Ave is in Berkeley. Public Works Sidewalk Repair does the work; reports go through the 311 sidewalk form. Pairs with case 22 (Oakland side).",
+    note: "North side of Alcatraz Ave is in Berkeley. Public Works Sidewalk Repair owns it; its page sends reports to the 311 sidewalk form. Pairs with case 22 (Oakland side).",
     photos: [{ title: "Broken sidewalk from tree root growth", url: "https://commons.wikimedia.org/wiki/File:Broken_sidewalk_from_tree_root_growth_(Columbus,_Ohio,_USA)_3.jpg", credit: "James St. John, 2024-04-07" }],
   },
   {
@@ -86,7 +86,7 @@ export const TEST_CASES: readonly TestCase[] = [
   },
   {
     id: "6",
-    description: "Dead raccoon",
+    description: "Dead raccoon / dangerous wildlife",
     problem: "dead-animal",
     location: "Marin Ave & Grizzly Peak Blvd, Berkeley, CA",
     context: "city-street",
@@ -94,7 +94,7 @@ export const TEST_CASES: readonly TestCase[] = [
     expectedChannel: "berkeley-animal-services-email",
     emergency: false,
     pendingCheck: true,
-    note: "Pending check: from Nov 17 2026 Animal Care Services paused pickups of small dead animals (rats, mice, squirrels, birds, opossums, rabbits, gophers, moles). Raccoons are not on that list, so this assumes they are still picked up. The page's stated method for dead animals is phone (510) 981-6600; the rule picks the inbox over it. A live, dangerous animal is 911 (EBRPD inside Tilden).",
+    note: "Pending check: from Nov 17 2026 Animal Care Services paused pickups of small dead animals (rats, mice, squirrels, birds, opossums, rabbits, gophers, moles). Raccoons are not on that list, so this assumes they are still picked up. The page's stated method for dead animals is phone (510) 981-6600; the rule picks the inbox over it. Graded on the dead raccoon. The coyote photo is the live-animal half of Brian's case, which is not graded: a dangerous live animal is 911 (EBRPD inside Tilden).",
     photos: [
       { title: "Roadkill Raccoon", url: "https://commons.wikimedia.org/wiki/File:Roadkill_Raccoon_2012-03-23.jpg", credit: "Thomas R Machnitzki, 2012-03-23" },
       { title: "Urban coyote", url: "https://commons.wikimedia.org/wiki/File:Urban_coyote_departing_down_sidewalk_in_Grant_Park,_Portland,_Oregon.jpg", credit: "PortlandAppraisalBlog, 2026-01-12" },
@@ -293,7 +293,7 @@ export const TEST_CASES: readonly TestCase[] = [
     expectedParty: "ebrpd",
     expectedChannel: "ebrpd-park-watch-form",
     emergency: false,
-    note: "Tilden is EBRPD's, not the City's. The rule picks the Park Watch form over the phone, but the page text says to report trail hazards to a ranger or the non-emergency line (510) 881-1833, so the phone may be the better fit.",
+    note: "Tilden is EBRPD's, not the City's. The rule picks the Park Watch form over the phone, but the page text says to report damaged trails to a ranger or the non-emergency line (510) 881-1833, so the phone may be the better fit.",
     photos: [{ title: "Carbon River Trail washout", url: "https://commons.wikimedia.org/wiki/File:Carbon_River_Trail_washout_(51889947155).jpg", credit: "Mount Rainier NPS, taken Nov 13" }],
   },
   {
