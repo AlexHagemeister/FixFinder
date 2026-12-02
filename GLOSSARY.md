@@ -114,6 +114,9 @@ The screen FixFinder shows right after the photo is taken, and the one it works 
 **Check the report**:
 The screen after Result where the user reviews who the report goes to (with its source and reporting channel), the photo, the description, the location, and the drafted report text, and edits the report text before submitting.
 
+**Sent**:
+The screen shown after the user confirms they sent the report. It confirms who the report went to, says how it went, and shows a placeholder section previewing the photo, description, and location that will be saved to My reports once saving is built.
+
 **Sample chip**:
 The small grey "Sample" chip beside a field on Result whose content is sample output, not FixFinder's real answer: the responsible party and the description when they came from the stand-in (until the user edits the description, when the Your edit chip replaces its chip). Home's placeholder sections use the same chip.
 _Avoid_: placeholder result (the note it replaced)
@@ -128,6 +131,9 @@ _Avoid_: classifier, vision model, image AI
 **Stand-in**:
 A part of FixFinder that answers with made-up but realistic output instead of doing the real work, so the team can build without spending the AI budget. `bun run dev` uses the stand-in photo reader and the stand-in lookup, and the live app uses the real ones.
 _Avoid_: mock (that means a test double), fake, dummy
+
+**Test mode**:
+While real report addresses are off (`USE_REAL_REPORT_ADDRESSES` in `src/flow/email-report.ts`), every report email goes to fixfinder-test@example.com instead of the responsible party. Check the report and Sent each say so in one line. Test mode is about where a report goes; the stand-in and the Sample chip are about where an answer came from.
 
 **Change location**:
 The location picker opened from Result. The user moves the map beneath a centered pin and taps Use this location to keep the selected location. Once the lookup has started, that looks up the responsible party again at the new location. Cancel keeps the previous location.
@@ -145,4 +151,4 @@ The full-screen view of the user's photo, shown whole, that opens when the user 
 A short orange message that says why FixFinder stopped, like Home's message when FixFinder could not find the location, Result's message when it couldn't read the photo or look up who is responsible or the location is outside Berkeley, or Location needed's line when location is still off after Ask again.
 
 **Report flow**:
-The path one photo takes through the screens: Home, then Result, then Check the report, or Location needed when the user denies location, or Describe it yourself when FixFinder couldn't read the photo. In code, `ReportFlow` holds the report in progress.
+The path one photo takes through the screens: Home, then Result, then Check the report, then Sent, or Location needed when the user denies location, or Describe it yourself when FixFinder couldn't read the photo. In code, `ReportFlow` holds the report in progress.

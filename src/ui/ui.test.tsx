@@ -78,7 +78,7 @@ describe("design system parts", () => {
         <PartsPage />
       </MemoryRouter>,
     );
-    for (const name of ["Color roles", "Primary button", "Report row", "Step list", "Sheet and toast", "Icons"]) {
+    for (const name of ["Color roles", "Primary button", "Title head", "Summary row", "Report row", "Step list", "Sheet and toast", "Icons"]) {
       expect(screen.getByRole("region", { name })).toBeInTheDocument();
     }
   });

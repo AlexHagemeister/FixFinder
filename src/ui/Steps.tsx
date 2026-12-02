@@ -32,7 +32,8 @@ export function StepList({ steps, label = "Steps" }: { steps: { title: ReactNode
 export function NumberedSteps({ steps, label }: { steps: ReactNode[]; label?: string }) {
   return (
     <ol className="ui-nsteps" aria-label={label}>
-      {steps.map((step, i) => <li key={i}>{step}</li>)}
+      {/* The span keeps a step that mixes text and a link on one line beside its number. */}
+      {steps.map((step, i) => <li key={i}><span>{step}</span></li>)}
     </ol>
   );
 }

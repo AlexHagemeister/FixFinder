@@ -27,7 +27,8 @@ The older screens still use the classes in `src/styles.css`. They move over to `
 | A screen | `Screen` (with `actions` for the bottom buttons, `footer` for `Dock`) |
 | Home's top row | `BrandRow` |
 | Back or Cancel, top left | `TopBar` with `BackButton` |
-| A heading | `Display` (one per screen), `Title`, `SectionTitle`, `SectionHead` (with a count) |
+| A heading | `Display` (one per screen), `Title`, `SectionTitle`, `SectionHead` (with a count; a `Small` right under it is its note) |
+| The top of a report-flow screen: Title, Sample chip, one line | `TitleHead` (`alone` when no `TopBar` sits above it) |
 | The step forward | `Button` (primary) |
 | The quieter choice under it | `Button variant="text"` |
 | An action next to what it acts on | `Button variant="outline"`, two side by side in `ButtonPair` |
@@ -40,6 +41,7 @@ The older screens still use the classes in `src/styles.css`. They move over to `
 | A list where each row opens | `Group` and `GroupRow` |
 | A report on its own | `ReportCard` (in a `Carousel` on Home) |
 | A report in a list | `ReportRow` in a `Group` |
+| One report summed up, not opening (Sent) | `SummaryRow` in `Rows` |
 | Where a report stands | `ReportStatus` (card), `StatusTimeline` (a report's own page) |
 | What FixFinder is doing | `StepList` |
 | Steps the user takes elsewhere | `NumberedSteps` |
