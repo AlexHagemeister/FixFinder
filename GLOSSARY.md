@@ -50,6 +50,10 @@ _Avoid_: department, office, city
 How a responsible party takes reports: an email address, an online portal, a phone number, or an API.
 _Avoid_: method, contact, intake
 
+**Routing table**:
+The table in `src/routing/` that says, for each kind of problem in each context, which responsible party FixFinder routes the report to and which of its reporting channels it uses, each with a source. The channel comes from the channel rule written there. See [docs/berkeley-test-cases.md](docs/berkeley-test-cases.md).
+_Avoid_: directory, agency list, contact sheet
+
 **Source**:
 Where FixFinder's answer about the responsible party came from, shown to the user so they can check it.
 _Avoid_: citation, reference, evidence
