@@ -98,10 +98,13 @@ The page at `/parts` that shows every part of the design system in `src/ui/`, ea
 _Avoid_: storybook, style guide, component gallery
 
 **Working**:
-The screen FixFinder shows after the photo is taken, listing each step it takes (reading the photo, pinning down the location, finding who is responsible) and whether each one worked. When reading the photo doesn't work, Working stops there with a notice and next steps: Retake photo or Try again, and Describe it yourself.
+The screen FixFinder shows after the photo is taken, listing each step it takes (reading the photo, pinning down the location, finding who is responsible) and whether each one worked. Once the photo is read, Working shows Check the description, and finding who is responsible waits for it. When reading the photo doesn't work, Working stops there with a notice and next steps: Retake photo or Try again, and Describe it yourself.
+
+**Check the description**:
+The field on Working, filled with the photo reader's description, where the user fixes it if it's wrong and confirms it. The location step carries on meanwhile, and the lookup starts only once the user confirms, with the description as they left it. A description from Describe it yourself skips it, and so does a report picked back up after Ask again whose description was already checked.
 
 **Try again**:
-Working's main next step when FixFinder couldn't reach the photo reader. It reads the same photo again.
+Working's main next step when FixFinder couldn't reach the photo reader. It reads the same photo again. On Result, Try again looks up the responsible party again when the lookup for an edited description failed.
 _Avoid_: retry, reload
 
 **Describe it yourself**:
@@ -112,7 +115,7 @@ _Avoid_: manual entry, enter description
 The screen FixFinder shows when the user denies location. It says FixFinder needs the location to find who is responsible and stops there, and offers Ask again, which carries on with the same photo. When the phone will likely not ask again, it lists the steps for turning location back on in the phone's settings.
 
 **Result**:
-The screen that shows what FixFinder found: the user's photo, the description, the location, the responsible party, and its source. Retake photo opens the camera for a new report, Looks right, draft the report opens Check the report, and Done goes back to Home.
+The screen that shows what FixFinder found: the user's photo, the description, the location, the responsible party, and its source. Editing the description here looks up the responsible party again, with the same photo and the location the report uses now; drafting waits for that, and if it fails, Result keeps the earlier answer with a notice and Try again. Retake photo opens the camera for a new report, Looks right, draft the report opens Check the report, and Done goes back to Home.
 
 **Check the report**:
 The screen after Result where the user reviews who the report goes to (with its source and reporting channel), the photo, the description, the location, and the drafted report text, and edits the report text before submitting.

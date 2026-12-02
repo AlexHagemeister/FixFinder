@@ -32,8 +32,18 @@ export interface PhotoDescription {
   sample: boolean;
   /** True when the user typed it on Describe it yourself, so Working does not credit FixFinder with it. */
   byUser?: boolean;
-  /** True when the user edited the description on Result, so Result marks it as their edit. */
+  /** True when the user changed FixFinder's suggestion, on Working's check or on Result, so Result marks it as their edit. */
   edited?: boolean;
+  /**
+   * True once the user has checked the description on Working. The lookup waits for that check, so a misread photo
+   * does not send the report to the wrong place. A description typed on Describe it yourself needs no check.
+   */
+  confirmed?: boolean;
+}
+
+/** True when Working should ask the user to check the description before the lookup runs. */
+export function needsCheck(description: PhotoDescription): boolean {
+  return !description.byUser && !description.confirmed;
 }
 
 export interface FlowState {
@@ -54,6 +64,13 @@ export interface FlowState {
   /** Set when the photo step did not work. Working then offers next steps instead of carrying on. */
   photoProblem: PhotoProblem | null;
   result: LookupResponse | null;
+  /** The location `result` was looked up with: the one the location step found, or Change location's pick after a lookup again. */
+  lookupLocation?: FoundLocation;
+  /**
+   * Where the lookup again stands after the user edits the description on Result: running, failed, or answered that
+   * the location is outside Berkeley. Unset when there is none. A failed or outside answer keeps the previous result.
+   */
+  recheck?: "running" | "failed" | "outsideBerkeley";
   /** A short message for Home when a run stopped early, such as when the location could not be found. */
   notice: string | null;
   /**
@@ -77,8 +94,18 @@ export interface FlowActions {
   retryPhoto: () => void;
   /** Describe it yourself: carries on with the description the user typed, with the same photo. */
   describeItYourself: (text: string) => void;
-  /** Updates the description from Result. Empty or unchanged text leaves it as it was. */
+  /**
+   * Confirms the description on Working's check, with any change the user made, and lets the lookup start with it.
+   * Empty text does nothing.
+   */
+  confirmDescription: (text: string) => void;
+  /**
+   * Updates the description from Result and looks up the responsible party again with it, the same photo, and the
+   * location the report uses now. Empty or unchanged text leaves it as it was and looks nothing up.
+   */
   editDescription: (text: string) => void;
+  /** Try again on Result, after a lookup again failed: looks up the responsible party again with what Result shows. */
+  tryLookupAgain: () => void;
   /** Saves the user's edited report text on Check the report. */
   setReportText: (text: string) => void;
 }

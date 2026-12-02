@@ -8,6 +8,7 @@ import { readablePhoto } from "../lookup/readable-photo.ts";
 import { lookup, type LookupResponse, type OutsideBerkeley } from "../lookup/lookup.ts";
 import {
   FlowContext,
+  needsCheck,
   normalizeDescription,
   type FlowState,
   type FlowValue,
@@ -57,6 +58,10 @@ export function ReportFlow() {
   const [state, setState] = useState<FlowState>(EMPTY);
   // Each run gets a number. A run that is no longer the latest (cancelled or replaced) stops quietly.
   const runRef = useRef(0);
+  // While Working waits for the user to check the description, the run that is waiting and how to let it go on.
+  const checkRef = useRef<{ run: number; resolve: (checked: PhotoDescription) => void } | null>(null);
+  // Each lookup again from Result gets a number too. A second edit supersedes the first, and leaving Result ends it.
+  const recheckRef = useRef(0);
   const photoUrlRef = useRef<string | null>(null);
   // True while Ask again is saving the photo before its reload, so a second tap does nothing.
   const askingRef = useRef(false);
@@ -81,6 +86,8 @@ export function ReportFlow() {
   useEffect(() => {
     if (pathname !== "/" || restoring) return;
     runRef.current += 1;
+    checkRef.current = null;
+    recheckRef.current += 1;
     askingRef.current = false;
     releasePhoto();
     void clearPhoto();
@@ -115,6 +122,8 @@ export function ReportFlow() {
     (taken: File, start: RunStart) => {
       let file = taken;
       const run = ++runRef.current;
+      checkRef.current = null;
+      recheckRef.current += 1;
       const isLatest = () => runRef.current === run;
       const stop = (notice: string) => {
         if (!isLatest()) return;
@@ -154,6 +163,17 @@ export function ReportFlow() {
           description = start.description;
         }
 
+        // The user checks the description on Working while the location step runs, and the lookup waits for that check,
+        // so a misread photo does not send the report to the wrong place (invariant 5). The checked description
+        // replaces this run's copy as soon as it comes, so a denial after the check saves the checked one.
+        const checked: Promise<void> = needsCheck(description)
+          ? new Promise<PhotoDescription>((resolve) => {
+              checkRef.current = { run, resolve };
+            }).then((confirmed) => {
+              description = confirmed;
+            })
+          : Promise.resolve();
+
         // Step 2: pinning down the location. A failure also waits out the step's pause, so after Ask again the
         // Working screen shows "Getting your location" before a second denial leads back.
         const askedAt = Date.now();
@@ -191,10 +211,13 @@ export function ReportFlow() {
           ...current,
           location: found,
           locationNeeded: null,
-          steps: { ...current.steps, location: "done", responsibleParty: "current" },
+          steps: { ...current.steps, location: "done" },
         }));
 
-        // Step 3: finding who is responsible.
+        // Step 3: finding who is responsible, once the user has checked the description.
+        await checked;
+        if (!isLatest()) return;
+        setState((current) => ({ ...current, steps: { ...current.steps, responsibleParty: "current" } }));
         let answer: LookupResponse | OutsideBerkeley;
         try {
           [answer] = await Promise.all([
@@ -208,7 +231,12 @@ export function ReportFlow() {
         // Outside Berkeley: a plain notice, not a guess. The check runs before any model call.
         if ("outsideBerkeley" in answer) return stop(NOTICES.outsideBerkeley);
         const result = answer;
-        setState((current) => ({ ...current, result, steps: { ...current.steps, responsibleParty: "done" } }));
+        setState((current) => ({
+          ...current,
+          result,
+          lookupLocation: found,
+          steps: { ...current.steps, responsibleParty: "done" },
+        }));
         // The report no longer needs a saved photo: Result holds it in memory, and a reload there goes Home.
         void clearPhoto();
 
@@ -325,17 +353,74 @@ export function ReportFlow() {
     [photo, navigate, runSteps],
   );
 
-  const editDescription = useCallback((text: string) => {
-    const trimmed = normalizeDescription(text);
-    if (!trimmed) return;
-    setState((current) => {
-      if (!current.description || current.description.text === trimmed) return current;
-      return {
+  // Working's check: the lookup goes on with the description as the user left it. A change is the user's edit, so
+  // Result marks it as theirs, the same as an edit made there.
+  const confirmDescription = useCallback(
+    (text: string) => {
+      const trimmed = normalizeDescription(text);
+      if (!trimmed || !description) return;
+      const confirmed: PhotoDescription =
+        trimmed === description.text
+          ? { ...description, confirmed: true }
+          : { ...description, text: trimmed, sample: false, edited: true, confirmed: true };
+      // Built outside the updater, which can run twice, and handed to the waiting run only if it is still the latest.
+      const waiting = checkRef.current;
+      checkRef.current = null;
+      setState((current) => ({ ...current, description: confirmed }));
+      if (waiting && waiting.run === runRef.current) waiting.resolve(confirmed);
+    },
+    [description],
+  );
+
+  // Looks up the responsible party again from Result. The previous result stays until a new one comes, and stays for
+  // good if the lookup fails or lands outside Berkeley, with a notice and Try again (Nielsen 9).
+  const recheck = useCallback(
+    (text: string, place: FoundLocation) => {
+      if (!photo) return;
+      const attempt = ++recheckRef.current;
+      const isLatest = () => recheckRef.current === attempt;
+      setState((current) => ({ ...current, recheck: "running" }));
+      void (async () => {
+        let answer: LookupResponse | OutsideBerkeley;
+        try {
+          answer = await lookup({ photo: photo.file, description: text, location: place.detail });
+        } catch {
+          if (isLatest()) setState((current) => ({ ...current, recheck: "failed" }));
+          return;
+        }
+        if (!isLatest()) return;
+        if ("outsideBerkeley" in answer) {
+          setState((current) => ({ ...current, recheck: "outsideBerkeley" }));
+          return;
+        }
+        const result = answer;
+        setState((current) => ({ ...current, result, lookupLocation: place, recheck: undefined }));
+      })();
+    },
+    [photo],
+  );
+
+  // The place the report uses now: Change location's pick, if the user made one, or the one the location step found.
+  const place = state.correctedLocation ?? state.location;
+
+  // An edit on Result after the lookup ran can still change who is responsible, so the lookup runs again with it: the
+  // user can fix FixFinder's misreading at any point, not only on Working (Nielsen 3 and 9).
+  const editDescription = useCallback(
+    (text: string) => {
+      const trimmed = normalizeDescription(text);
+      if (!trimmed || !description || description.text === trimmed) return;
+      setState((current) => ({
         ...current,
-        description: { ...current.description, text: trimmed, sample: false, edited: true },
-      };
-    });
-  }, []);
+        description: current.description && { ...current.description, text: trimmed, sample: false, edited: true },
+      }));
+      if (place) recheck(trimmed, place);
+    },
+    [description, place, recheck],
+  );
+
+  const tryLookupAgain = useCallback(() => {
+    if (description && place) recheck(description.text, place);
+  }, [description, place, recheck]);
 
   const setReportText = useCallback((text: string) => {
     setState((current) => ({ ...current, reportText: text }));
@@ -348,11 +433,24 @@ export function ReportFlow() {
       askAgain,
       retryPhoto,
       describeItYourself,
+      confirmDescription,
       editDescription,
+      tryLookupAgain,
       setCorrectedLocation,
       setReportText,
     }),
-    [state, startReport, askAgain, retryPhoto, describeItYourself, editDescription, setCorrectedLocation, setReportText],
+    [
+      state,
+      startReport,
+      askAgain,
+      retryPhoto,
+      describeItYourself,
+      confirmDescription,
+      editDescription,
+      tryLookupAgain,
+      setCorrectedLocation,
+      setReportText,
+    ],
   );
 
   return (

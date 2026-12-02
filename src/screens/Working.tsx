@@ -1,7 +1,17 @@
-import { useRef, useState } from "react";
+import { useRef, useState, type FormEvent } from "react";
 import { Navigate, useNavigate } from "react-router";
-import { STEP_ORDER, useReportFlow, type PhotoProblem, type StepId, type StepStatus } from "../flow/flow-context.ts";
+import {
+  MAX_DESCRIPTION_CHARS,
+  needsCheck,
+  normalizeDescription,
+  STEP_ORDER,
+  useReportFlow,
+  type PhotoProblem,
+  type StepId,
+  type StepStatus,
+} from "../flow/flow-context.ts";
 import { AlertIcon, CheckIcon } from "../icons.tsx";
+import { Button, TextInput } from "../ui/index.ts";
 import { PhotoInput } from "./PhotoInput.tsx";
 
 // Working: shows each step FixFinder takes on the report and whether it worked (VISION invariant 7, Nielsen 1).
@@ -25,6 +35,9 @@ const PHOTO_PROBLEM_COPY: Record<PhotoProblem, { detail: string; notice: string 
   },
 };
 
+// What the lookup step says while it waits for the user to check the description.
+const WAITING_FOR_CHECK = "Waiting for you to check the description";
+
 function StepMark({ status }: { status: StepStatus }) {
   if (status === "failed") {
     return (
@@ -44,11 +57,15 @@ function StepMark({ status }: { status: StepStatus }) {
 }
 
 export function Working() {
-  const { photo, steps, location, description, photoProblem, result, startReport, retryPhoto } = useReportFlow();
+  const { photo, steps, location, description, photoProblem, result, startReport, retryPhoto, confirmDescription } =
+    useReportFlow();
   const navigate = useNavigate();
   const photoInput = useRef<HTMLInputElement>(null);
   // A HEIC photo can't be shown until it has become a JPEG, so the empty photo box stands in for it instead of a broken image.
   const [unshownUrl, setUnshownUrl] = useState<string | null>(null);
+  // The user's text in Check the description, kept with the suggestion it started from. Until they type, the field
+  // shows the suggestion.
+  const [draft, setDraft] = useState<{ suggestion: string; text: string } | null>(null);
 
   // A reload or a direct visit has no photo in memory, so there is nothing to work on.
   if (!photo) return <Navigate to="/" replace />;
@@ -56,6 +73,15 @@ export function Working() {
   const doneCount = STEP_ORDER.filter((id) => steps[id] === "done").length;
   const allDone = doneCount === STEP_ORDER.length;
   const progress = allDone ? `All ${STEP_ORDER.length} steps done` : `Step ${doneCount + 1} of ${STEP_ORDER.length}`;
+  // The lookup waits until the user has checked the photo reader's description.
+  const checking = steps.photo === "done" && description !== null && needsCheck(description);
+  const checkText = draft && draft.suggestion === description?.text ? draft.text : (description?.text ?? "");
+  const checkedText = normalizeDescription(checkText);
+
+  function onConfirm(event: FormEvent) {
+    event.preventDefault();
+    if (checkedText) confirmDescription(checkedText);
+  }
 
   return (
     <main className="screen">
@@ -100,7 +126,9 @@ export function Working() {
                   ? copy.current
                   : status === "failed" && photoProblem
                     ? PHOTO_PROBLEM_COPY[photoProblem].detail
-                    : "Waiting";
+                    : id === "responsibleParty" && checking
+                      ? WAITING_FOR_CHECK
+                      : "Waiting";
             // FixFinder did not read the photo when the user described it, so the step says who did (invariant 7).
             const title = id === "photo" && description?.byUser ? "Described by you" : copy.title;
             return (
@@ -119,7 +147,33 @@ export function Working() {
             {PHOTO_PROBLEM_COPY[photoProblem].notice}
           </p>
         )}
+        {/* Always in place, so a screen reader announces the line when the check appears (Nielsen 1). */}
+        <p className="body-15" aria-live="polite">
+          {checking ? "Check the description, and fix it if it's wrong." : null}
+        </p>
+        {/* Check the description: the photo reader's suggestion in a field the user can fix before the lookup uses it,
+            while the location step carries on (invariants 5 and 8). */}
+        {checking && (
+          <form id="check-description" className="stack describe-form" onSubmit={onConfirm}>
+            <TextInput
+              id="checked-description"
+              label="Description"
+              value={checkText}
+              onChange={(event) => setDraft({ suggestion: description.text, text: event.target.value })}
+              maxLength={MAX_DESCRIPTION_CHARS}
+              enterKeyHint="done"
+            />
+          </form>
+        )}
       </div>
+      {checking && (
+        <div className="actions">
+          {/* Off while the field is empty, so an empty description cannot reach the lookup. */}
+          <Button type="submit" form="check-description" disabled={!checkedText}>
+            Looks right
+          </Button>
+        </div>
+      )}
       {/* The next steps keep the photo: Try again reads it again, and Describe it yourself carries on with it. A photo
           FixFinder couldn't make out leads with Retake photo, since reading the same photo again would not help. */}
       {photoProblem && (

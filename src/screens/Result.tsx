@@ -18,9 +18,28 @@ function FieldName({ name, sample = false, edited = false }: { name: string; sam
   );
 }
 
+// What Result says when a lookup again after an edit does not give a new answer. The previous answer stays (Nielsen 9).
+const RECHECK_NOTICE = {
+  failed: "FixFinder couldn't update who is responsible for your edit. This is still its earlier answer.",
+  outsideBerkeley: "FixFinder covers Berkeley only for now, and this location is outside Berkeley. This is still its earlier answer.",
+} as const;
+
 // Result: shows what FixFinder found, with the photo, the description, the location, the responsible party, and its source.
 export function Result() {
-  const { photo, location, correctedLocation, description, result, startReport, editDescription, setCorrectedLocation } = useReportFlow();
+  const {
+    photo,
+    location,
+    correctedLocation,
+    description,
+    result,
+    lookupLocation,
+    recheck,
+    startReport,
+    editDescription,
+    tryLookupAgain,
+    setCorrectedLocation,
+  } = useReportFlow();
+  const rechecking = recheck === "running";
   const navigate = useNavigate();
   const photoInput = useRef<HTMLInputElement>(null);
   const editButtonRef = useRef<HTMLButtonElement>(null);
@@ -171,23 +190,42 @@ export function Result() {
             <div className="row">
               <BuildingIcon />
               <div className="stack grow">
-                <FieldName name="Responsible party" sample={result.placeholder} />
-                <span className="value">{result.responsibleParty}</span>
+                <FieldName name="Responsible party" sample={!rechecking && result.placeholder} />
+                {/* While the lookup runs again for an edited description, the old answer is not shown as the answer. */}
+                <span className="value" aria-live="polite">
+                  {rechecking ? "Checking again with your edit" : result.responsibleParty}
+                </span>
                 {/* Old .small, not src/ui's Small: Small's muted grey is set for the dark design system and reads
                     too pale on this screen's light card. */}
-                {result.generalRoute && (
+                {!rechecking && result.generalRoute && (
                   <span className="small">
                     General route, not a specific match: FixFinder couldn't tell who is responsible
                     {result.emergency ? "." : ", so this goes to the City's general 311 form."}
                   </span>
                 )}
-                {correctedLocation && (
+                {!rechecking && correctedLocation && lookupLocation !== correctedLocation && (
                   <span className="small">FixFinder used its original location for this lookup.</span>
                 )}
-                <a className="source" href={result.source.url} target="_blank" rel="noopener noreferrer">
-                  Source: {result.source.name}
-                  <ExternalIcon />
-                </a>
+                {!rechecking && (
+                  <a className="source" href={result.source.url} target="_blank" rel="noopener noreferrer">
+                    Source: {result.source.name}
+                    <ExternalIcon />
+                  </a>
+                )}
+                {(recheck === "failed" || recheck === "outsideBerkeley") && (
+                  <>
+                    <p className="notice" role="alert">
+                      {RECHECK_NOTICE[recheck]}
+                    </p>
+                    {/* Old .btn, like the description editor's Cancel above: src/ui's outline button has light text set
+                        for the dark design system, which would not read on this screen's light card. */}
+                    {recheck === "failed" && (
+                      <button type="button" className="btn small" onClick={tryLookupAgain}>
+                        Try again
+                      </button>
+                    )}
+                  </>
+                )}
               </div>
             </div>
           </div>
@@ -195,7 +233,8 @@ export function Result() {
       </div>
       {!editing && (
         <div className="actions">
-          <button type="button" className="btn primary" onClick={() => navigate("/report")}>
+          {/* Off while the lookup runs again, so a report cannot be drafted for an answer that is about to change. */}
+          <button type="button" className="btn primary" disabled={rechecking} onClick={() => navigate("/report")}>
             Looks right, draft the report
           </button>
           <button type="button" className="btn text" onClick={() => navigate("/")}>
