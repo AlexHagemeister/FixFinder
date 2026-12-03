@@ -63,7 +63,10 @@ export interface Channel {
   notFor?: readonly ProblemKind[];
   /** The party's own page labels it emergency, urgent, dispatch, or 24/7. Used only for emergencies. */
   emergencyLine?: boolean;
-  /** Not confirmed on the party's page. The rule never picks it. */
+  /**
+   * Not confirmed on the party's page, or the page turned out not to be what the channel says (a "form" with no form
+   * on it). The rule never picks it.
+   */
   unverified?: boolean;
   /** The page where the channel was seen. */
   source: string;

@@ -1744,7 +1744,7 @@ describe("Real responsible party", () => {
   const CALTRANS: LookupResponse = {
     responsibleParty: "Caltrans (District 4)",
     source: { name: "csr.dot.ca.gov", url: "https://csr.dot.ca.gov" },
-    channel: { id: "caltrans-csr-form", kind: "form", value: "https://csr.dot.ca.gov" },
+    channel: { id: "caltrans-csr-form", kind: "form", value: "https://csr.dot.ca.gov/index.php/Msrsubmit/" },
     emergency: false,
     generalRoute: false,
     placeholder: false,
@@ -1787,7 +1787,10 @@ describe("Real responsible party", () => {
     fireEvent.click(screen.getByRole("button", { name: "Looks right, draft the report" }));
     await screen.findByRole("heading", { name: "Check the report" });
     expect(screen.getByText("Reporting channel: Online portal")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Copy and open the form" })).toHaveAttribute("href", "https://csr.dot.ca.gov");
+    expect(screen.getByRole("link", { name: "Copy and open the form" })).toHaveAttribute(
+      "href",
+      "https://csr.dot.ca.gov/index.php/Msrsubmit/",
+    );
     expect(screen.getByRole("link", { name: /Source: csr\.dot\.ca\.gov/ })).toBeInTheDocument();
     expect(screen.queryByText("Sample")).not.toBeInTheDocument();
   });
