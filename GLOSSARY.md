@@ -112,10 +112,14 @@ The screen FixFinder shows when the user denies location. It says FixFinder need
 The screen FixFinder shows right after the photo is taken, and the one it works on: the user's photo in a short strip on top, then one row each for the description, the location, and the responsible party with its source. Each row fills in place with a mark for where its step stands (waiting, running, done, or failed). The Responsible party row waits greyed out until the description and location are in, and then the lookup starts on its own, with them as Result shows them; the row shows it running and then its answer, a notice and Try again if it fails, or a notice that FixFinder covers Berkeley only for now if the location is outside Berkeley. After the lookup, editing the description looks up the responsible party again; drafting waits for that, and if it fails, Result keeps the earlier answer with a notice and Try again. Picking a new location on Change location looks it up again from scratch, since the earlier answer was for another place. When reading the photo doesn't work, the Description row says so with a notice, and Result offers Retake photo or Try again, and Describe it yourself. Cancel, on the photo, goes back to Home until there is an answer; then the photo carries Retake photo, which opens the camera for a new report, and Done, which goes back to Home, and Looks right, draft the report at the bottom opens Check the report. Tapping the photo opens the photo viewer.
 
 **Check the report**:
-The screen after Result where the user reviews who the report goes to (with its source and reporting channel), the photo, the description, the location, and the drafted report text, and edits the report text before submitting.
+The screen after Result where the user reviews who the report goes to (with its source and reporting channel), the photo, the description, the location, and the drafted report text, and edits the report text before submitting. Its button at the bottom sends the report the way the reporting channel takes it: Submit by email opens the user's mail app, and Copy and open the form starts the portal handoff.
+
+**Portal handoff**:
+What Check the report does when the reporting channel is an online portal, since FixFinder can't fill in or submit another site's form. Copy and open the form copies the report text, with the location written in, and opens the responsible party's form in a new tab. Numbered steps say what is left to do there, and a Copy button beside the report text copies it again. Back in FixFinder, a sheet asks "Did you submit the form?": Yes opens Sent, and Not yet keeps the report text and the button.
+_Avoid_: redirect, deep link, autofill
 
 **Sent**:
-The screen shown after the user confirms they sent the report. It confirms who the report went to, says how it went, and shows a placeholder section previewing the photo, description, and location that will be saved to My reports once saving is built.
+The screen shown after the user confirms they sent the report by email or submitted it on the responsible party's online portal. It confirms who the report went to, says how it went, and shows a placeholder section previewing the photo, description, and location that will be saved to My reports once saving is built.
 
 **Sample chip**:
 The small grey "Sample" chip beside a field on Result whose content is sample output, not FixFinder's real answer: the responsible party and the description when they came from the stand-in (until the user edits the description, when the Your edit chip replaces its chip). Home's placeholder sections use the same chip.
@@ -133,7 +137,7 @@ A part of FixFinder that answers with made-up but realistic output instead of do
 _Avoid_: mock (that means a test double), fake, dummy
 
 **Test mode**:
-While real report addresses are off (`USE_REAL_REPORT_ADDRESSES` in `src/flow/email-report.ts`), every report email goes to fixfinder-test@example.com instead of the responsible party. Check the report and Sent each say so in one line. Test mode is about where a report goes; the stand-in and the Sample chip are about where an answer came from.
+While real report addresses are off (`USE_REAL_REPORT_ADDRESSES` in `src/flow/email-report.ts`), every report email goes to fixfinder-test@example.com instead of the responsible party. Check the report and Sent each say so in one line. An online portal has no test address to swap in, so in test mode the portal handoff still opens the real form, and its line tells testers to stop before the form's submit button. Test mode is about where a report goes; the stand-in and the Sample chip are about where an answer came from.
 
 **Change location**:
 The location picker opened from Result. The user moves the map beneath a centered pin and taps Use this location to keep the selected location. Once the lookup has started, that looks up the responsible party again at the new location. Cancel keeps the previous location.

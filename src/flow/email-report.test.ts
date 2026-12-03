@@ -35,6 +35,13 @@ describe("email-report", () => {
       "Pothole at 2160 Shattuck Avenue, Berkeley.",
     );
     expect(buildDefaultReportText("Pothole", place)).toBe("Pothole at 2160 Shattuck Avenue, Berkeley. Photo attached.");
+    // A location that opens with its own preposition joins on without "at".
+    expect(
+      buildDefaultReportText("Pothole", { ...place, location: "In front of 2274 Shattuck Avenue, Berkeley" }, { photoAttached: false }),
+    ).toBe("Pothole in front of 2274 Shattuck Avenue, Berkeley.");
+    expect(buildDefaultReportText("Pothole", { ...place, location: "Near Shattuck Avenue, Berkeley" })).toBe(
+      "Pothole near Shattuck Avenue, Berkeley. Photo attached.",
+    );
 
     const body = decodeURIComponent(
       buildReportMailto({

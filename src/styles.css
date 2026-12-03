@@ -306,6 +306,8 @@ div.result-photo { background: var(--photo-bg); }
 }
 .report-draft-card { gap: 12px; }
 .report-text-field { gap: 8px; }
+/* The Copy button sits at the far end of the Report text heading, away from the label. */
+.report-text-head { justify-content: space-between; }
 .report-textarea { min-height: 120px; line-height: 1.5; resize: vertical; }
 
 /* Primary button: full width and 58px tall, a large target near the screen edge (Fitts's law). */

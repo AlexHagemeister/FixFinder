@@ -7,7 +7,10 @@ export const TEST_REPORT_EMAIL = "fixfinder-test@example.com";
 /** Deliberate toggle for switching from the example.com test address to real responsible party addresses. */
 export const USE_REAL_REPORT_ADDRESSES: boolean = false;
 
-/** How long the "Opening your mail app…" toast shows before FixFinder asks whether the email was sent. */
+/**
+ * How long the "Opening your mail app…" toast shows before FixFinder asks whether the email was sent. The portal
+ * handoff waits the same time after opening the party's form.
+ */
 export const MAIL_APP_PAUSE_MS = 1500;
 
 /**
