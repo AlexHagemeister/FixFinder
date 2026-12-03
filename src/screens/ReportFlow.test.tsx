@@ -3,7 +3,7 @@ import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { openMailto, TEST_REPORT_EMAIL } from "../flow/email-report.ts";
 import { NOTICES } from "../flow/notices.ts";
-import { copyText, openPortal } from "../flow/portal-handoff.ts";
+import { copyText } from "../flow/portal-handoff.ts";
 import { reloadPage } from "../flow/reload.ts";
 import { clearPhoto, loadPhoto, SAVED_PHOTO_MAX_AGE_MS, savePhoto, type SavedPhoto } from "../flow/saved-photo.ts";
 import { reverseGeocode, type ReverseGeocode } from "../location/nominatim.ts";
@@ -62,11 +62,10 @@ vi.mock("../flow/email-report.ts", async (importOriginal) => ({
   MAIL_APP_PAUSE_MS: 0,
 }));
 
-// jsdom has no clipboard and opens no tabs, so the portal handoff's copy and its new tab are stand-ins.
+// jsdom has no clipboard, so the portal handoff's copy is a stand-in.
 vi.mock("../flow/portal-handoff.ts", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../flow/portal-handoff.ts")>()),
   copyText: vi.fn(),
-  openPortal: vi.fn(),
 }));
 
 const SAMPLE: LookupResponse = {
@@ -201,7 +200,6 @@ beforeEach(() => {
   vi.mocked(openMailto).mockReset();
   vi.mocked(copyText).mockReset();
   vi.mocked(copyText).mockResolvedValue(true);
-  vi.mocked(openPortal).mockReset();
 });
 
 afterEach(() => {
@@ -1632,18 +1630,22 @@ describe("Check the report", () => {
 
     // The act lets the copy's answer land, so the toast can say the text was copied.
     await act(async () => {
-      fireEvent.click(screen.getByRole("button", { name: "Copy and open the form" }));
+      fireEvent.click(screen.getByRole("link", { name: "Copy and open the form" }));
     });
 
     // Both happen inside the tap. The user's edit is what gets copied, with the location written in since they cut it.
     expect(copyText).toHaveBeenCalledWith("Edited report text before the form.\nLocation: 2160 Shattuck Avenue, Berkeley");
-    expect(openPortal).toHaveBeenCalledTimes(1);
-    expect(openPortal).toHaveBeenCalledWith("https://berkeleyca.qscend.com/311/request/add?typeId=631");
+    // The button is a real link to the form in a new tab, so a phone never blocks it as a pop-up.
+    const openForm = screen.getByRole("link", { name: "Copy and open the form" });
+    expect(openForm).toHaveAttribute("href", "https://berkeleyca.qscend.com/311/request/add?typeId=631");
+    expect(openForm).toHaveAttribute("target", "_blank");
+    expect(copyText).toHaveBeenCalledTimes(1);
     expect(openMailto).not.toHaveBeenCalled();
     expect(screen.getByRole("status")).toHaveTextContent("Report text copied. Opening the form…");
     // A second tap while the form is opening doesn't open a second tab.
-    fireEvent.click(screen.getByRole("button", { name: "Copy and open the form" }));
-    expect(openPortal).toHaveBeenCalledTimes(1);
+    // (fireEvent.click answers false when the tap was cancelled.)
+    expect(fireEvent.click(openForm)).toBe(false);
+    expect(copyText).toHaveBeenCalledTimes(1);
 
     const sheet = await screen.findByRole("dialog", { name: "Did you submit the form?" });
     expect(screen.queryByRole("status")).not.toBeInTheDocument();
@@ -1656,8 +1658,8 @@ describe("Check the report", () => {
     expect(screen.getByLabelText("Report text")).toHaveValue("Edited report text before the form.");
 
     // The form can be opened again, and the text is copied again.
-    fireEvent.click(screen.getByRole("button", { name: "Copy and open the form" }));
-    expect(openPortal).toHaveBeenCalledTimes(2);
+    expect(fireEvent.click(screen.getByRole("link", { name: "Copy and open the form" }))).toBe(true);
+    expect(copyText).toHaveBeenCalledTimes(2);
     const sheetAgain = await screen.findByRole("dialog", { name: "Did you submit the form?" });
     fireEvent.click(within(sheetAgain).getByRole("button", { name: "Yes, I submitted it" }));
 
@@ -1666,7 +1668,7 @@ describe("Check the report", () => {
     expect(screen.getByText("You submitted it on their online portal.")).toBeInTheDocument();
     expect(screen.queryByText(/by email/)).not.toBeInTheDocument();
     expect(
-      screen.getByText("Test mode: if you stopped before the form's submit button, nothing was filed."),
+      screen.getByText("Test mode: nothing was filed unless you submitted the real form."),
     ).toBeInTheDocument();
     expect(screen.queryByText(/example\.com/)).not.toBeInTheDocument();
 
@@ -1683,7 +1685,6 @@ describe("Check the report", () => {
     fireEvent.click(screen.getByRole("button", { name: "Copy" }));
 
     expect(copyText).toHaveBeenCalledWith("Overflowing trash can at 2160 Shattuck Avenue, Berkeley.");
-    expect(openPortal).not.toHaveBeenCalled();
     expect(await screen.findByRole("status")).toHaveTextContent("Report text copied");
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
@@ -1694,16 +1695,17 @@ describe("Check the report", () => {
     fireEvent.click(screen.getByRole("button", { name: "Looks right, draft the report" }));
     await screen.findByRole("heading", { name: "Check the report" });
 
-    fireEvent.click(screen.getByRole("button", { name: "Copy and open the form" }));
+    fireEvent.click(screen.getByRole("link", { name: "Copy and open the form" }));
 
-    expect(openPortal).toHaveBeenCalledTimes(1);
     expect(await screen.findByRole("alert")).toHaveTextContent(
       "FixFinder couldn't copy your report text. Select the text above and copy it, then paste it into the form.",
     );
     expect(screen.queryByText(/Report text copied/)).not.toBeInTheDocument();
     const sheet = await screen.findByRole("dialog", { name: "Did you submit the form?" });
     fireEvent.click(within(sheet).getByRole("button", { name: "Not yet" }));
-    // The notice is still there after the sheet closes, since the text still isn't copied.
+    // The notice is still there after the sheet closes and after an edit, since the text still isn't copied.
+    expect(screen.getByRole("alert")).toHaveTextContent("FixFinder couldn't copy your report text.");
+    fireEvent.change(screen.getByLabelText("Report text"), { target: { value: "Edited after the refusal." } });
     expect(screen.getByRole("alert")).toHaveTextContent("FixFinder couldn't copy your report text.");
   });
 
@@ -1727,13 +1729,13 @@ describe("Check the report", () => {
     expect(screen.queryByRole("list", { name: "Sending your photo" })).not.toBeInTheDocument();
     expect(screen.queryByRole("list", { name: "Finishing on the form" })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Copy" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Copy and open the form" })).not.toBeInTheDocument();
     expect(screen.queryByText(/Test mode/)).not.toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: "Submit report" }));
     expect(screen.getByRole("alert")).toHaveTextContent(
       "Your report was not sent. Sending isn't built yet, so nothing left your phone.",
     );
-    expect(openPortal).not.toHaveBeenCalled();
   });
 });
 
@@ -1777,7 +1779,7 @@ describe("Real responsible party", () => {
     expect(screen.queryByText(/General route/)).not.toBeInTheDocument();
   });
 
-  it("shows the reporting channel on Check the report, and opens the party's own form from the button", async () => {
+  it("shows the reporting channel on Check the report, with the button linking to the party's own form", async () => {
     vi.mocked(lookup).mockResolvedValue(CALTRANS);
     await reachResult();
     await findAnswer();
@@ -1785,8 +1787,7 @@ describe("Real responsible party", () => {
     fireEvent.click(screen.getByRole("button", { name: "Looks right, draft the report" }));
     await screen.findByRole("heading", { name: "Check the report" });
     expect(screen.getByText("Reporting channel: Online portal")).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "Copy and open the form" }));
-    expect(openPortal).toHaveBeenCalledWith("https://csr.dot.ca.gov");
+    expect(screen.getByRole("link", { name: "Copy and open the form" })).toHaveAttribute("href", "https://csr.dot.ca.gov");
     expect(screen.getByRole("link", { name: /Source: csr\.dot\.ca\.gov/ })).toBeInTheDocument();
     expect(screen.queryByText("Sample")).not.toBeInTheDocument();
   });

@@ -1,5 +1,7 @@
 // The portal handoff (#39): when the reporting channel is an online portal, FixFinder can't fill in or submit the
 // party's form, so it copies the report text, opens the form, and asks afterwards whether the user submitted it.
+// The form opens from a real link on Check the report (a new tab, so FixFinder stays open behind it with the report):
+// a script can't tell whether a tab it opened was blocked, and a link the user taps is never blocked.
 
 import { USE_REAL_REPORT_ADDRESSES } from "./email-report.ts";
 
@@ -27,14 +29,6 @@ export async function copyText(text: string): Promise<boolean> {
 }
 
 /**
- * Opens the party's form in a new tab, so FixFinder stays open behind it with the report. Call it inside the tap,
- * before anything is awaited, so phones don't block it. Kept in its own module so tests can replace it.
- */
-export function openPortal(url: string): void {
-  window.open(url, "_blank", "noopener,noreferrer");
-}
-
-/**
  * The test-mode line for the portal handoff on Check the report (`"check"`) and Sent (`"sent"`), or null once real
  * reports are on. A portal has no test address to swap in: the link opens the party's real form, so the line tells
  * testers to stop before the form's submit button.
@@ -43,5 +37,5 @@ export function portalTestModeLine(where: "check" | "sent"): string | null {
   if (USE_REAL_REPORT_ADDRESSES) return null;
   return where === "check"
     ? "Test mode: this opens the real form. Stop before its submit button, so no real report is filed."
-    : "Test mode: if you stopped before the form's submit button, nothing was filed.";
+    : "Test mode: nothing was filed unless you submitted the real form.";
 }

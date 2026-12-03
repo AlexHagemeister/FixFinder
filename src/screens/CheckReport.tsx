@@ -1,8 +1,8 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type MouseEvent } from "react";
 import { Navigate, useNavigate } from "react-router";
 import { buildReportMailto, MAIL_APP_PAUSE_MS, openMailto, savedPhotoName, testModeLine } from "../flow/email-report.ts";
 import { buildDefaultReportText, useReportFlow } from "../flow/flow-context.ts";
-import { copyText, openPortal, portalClipboardText, portalTestModeLine } from "../flow/portal-handoff.ts";
+import { copyText, portalClipboardText, portalTestModeLine } from "../flow/portal-handoff.ts";
 import { BackIcon, ExternalIcon } from "../icons.tsx";
 import type { LookupChannel } from "../lookup/lookup.ts";
 import { ActionButton, Button, Notice, NumberedSteps, Sheet, Small, Toast } from "../ui/index.ts";
@@ -88,24 +88,28 @@ export function CheckReport() {
       }, MAIL_APP_PAUSE_MS);
       return;
     }
-    if (isForm) {
-      if (openingForm) return;
-      // Copy and open right away, inside the tap, so phones allow both. Only the question waits.
-      const copying = copyNow();
-      openPortal(result.channel.value);
-      setOpeningForm("pending");
-      setCopyResult(null);
-      void copying.then((copied) => {
-        setCopyResult(copied ? null : "notCopied");
-        setOpeningForm((current) => (current ? (copied ? "copied" : "notCopied") : current));
-      });
-      askTimer.current = setTimeout(() => {
-        setOpeningForm(null);
-        setAskSentOpen(true);
-      }, MAIL_APP_PAUSE_MS);
+    setSubmitted(true);
+  }
+
+  // The portal handoff's button is a real link to the party's form, so the phone opens it as a link the user tapped
+  // and never blocks it as a pop-up. The tap copies the report text on the way; only the question waits.
+  function handleOpenForm(event: MouseEvent<HTMLAnchorElement>) {
+    // A second tap while the form is opening doesn't open a second tab.
+    if (openingForm) {
+      event.preventDefault();
       return;
     }
-    setSubmitted(true);
+    const copying = copyNow();
+    setOpeningForm("pending");
+    setCopyResult(null);
+    void copying.then((copied) => {
+      setCopyResult(copied ? null : "notCopied");
+      setOpeningForm((current) => (current ? (copied ? "copied" : "notCopied") : current));
+    });
+    askTimer.current = setTimeout(() => {
+      setOpeningForm(null);
+      setAskSentOpen(true);
+    }, MAIL_APP_PAUSE_MS);
   }
 
   return (
@@ -176,7 +180,6 @@ export function CheckReport() {
               onChange={(event) => {
                 setReportText(event.target.value);
                 if (submitted) setSubmitted(false);
-                if (copyResult) setCopyResult(null);
               }}
             />
           </div>
@@ -203,7 +206,6 @@ export function CheckReport() {
                   "Submit it there, then come back here.",
                 ]}
               />
-              {testMode && <span className="small">{testMode}</span>}
             </div>
           )}
           {isEmail && (
@@ -239,10 +241,24 @@ export function CheckReport() {
               ? "Copies your report text and opens the form. Nothing is sent until you submit it there."
               : "Nothing is sent until you tap Submit."}
         </p>
-        <button type="button" className="btn primary" onClick={handleSubmit}>
-          {isEmail ? "Submit by email" : isForm ? "Copy and open the form" : "Submit report"}
-          {isForm && <ExternalIcon />}
-        </button>
+        {/* Right above the button, so a tester sees it before opening the real form (Nielsen 5). */}
+        {isForm && testMode && <p className="small center">{testMode}</p>}
+        {isForm ? (
+          <a
+            className="btn primary"
+            href={result.channel.value}
+            target="_blank"
+            rel="noopener noreferrer"
+            onClick={handleOpenForm}
+          >
+            Copy and open the form
+            <ExternalIcon />
+          </a>
+        ) : (
+          <button type="button" className="btn primary" onClick={handleSubmit}>
+            {isEmail ? "Submit by email" : "Submit report"}
+          </button>
+        )}
       </div>
       <Sheet
         open={askSentOpen}

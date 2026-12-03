@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { copyText, openPortal, portalClipboardText, portalTestModeLine } from "./portal-handoff.ts";
+import { copyText, portalClipboardText, portalTestModeLine } from "./portal-handoff.ts";
 
 afterEach(() => {
   vi.restoreAllMocks();
@@ -36,16 +36,10 @@ describe("portal handoff", () => {
     expect(await copyText("text")).toBe(false);
   });
 
-  it("opens the form in a new tab, so FixFinder stays open behind it", () => {
-    const open = vi.spyOn(window, "open").mockReturnValue(null);
-    openPortal("https://csr.dot.ca.gov");
-    expect(open).toHaveBeenCalledWith("https://csr.dot.ca.gov", "_blank", "noopener,noreferrer");
-  });
-
   it("tells testers to stop before the form's submit button while real reports are off", () => {
     expect(portalTestModeLine("check")).toBe(
       "Test mode: this opens the real form. Stop before its submit button, so no real report is filed.",
     );
-    expect(portalTestModeLine("sent")).toBe("Test mode: if you stopped before the form's submit button, nothing was filed.");
+    expect(portalTestModeLine("sent")).toBe("Test mode: nothing was filed unless you submitted the real form.");
   });
 });
