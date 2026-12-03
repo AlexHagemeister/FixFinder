@@ -12,6 +12,7 @@ export { ActionButton, BackButton, Button, ButtonPair, ExternalLink, PhotoOverla
 export { BigMark, Chip, Notice, Toast } from "./Feedback.tsx";
 export { Icon, ICON_NAMES, type IconName } from "./Icon.tsx";
 export { TextArea, TextInput } from "./Inputs.tsx";
+export { Feed, FeedCard, FeedStatus, type FeedKind } from "./FeedCard.tsx";
 export { Field, Group, GroupRow, Row, Rows, SummaryRow, Thumb } from "./Lists.tsx";
 export { Dock, PhotoButton } from "./Navigation.tsx";
 export { Carousel, REPORT_STATUSES, ReportCard, ReportRow, ReportStatus, StatusTimeline, type ReportStatusName } from "./Report.tsx";

@@ -156,3 +156,18 @@ A short orange message that says why FixFinder stopped, like Home's message when
 
 **Report flow**:
 The path one photo takes through the screens: Home, then Result, then Check the report, then Sent, or Location needed when the user denies location, or Describe it yourself when FixFinder couldn't read the photo. In code, `ReportFlow` holds the report in progress.
+
+## Rabbles and campaigns
+
+**Rabble**:
+Everyone behind one problem: the people who reported it and the people who joined it. "Rabble" stays inside the app; anything a responsible party sees says "12 residents reported this." See #35.
+
+**Campaign**:
+A group of people behind something a place is missing, like public restrooms in a park. It involves no report. See #40.
+
+**Feed card**:
+How a problem, rabble, or campaign shows in a list (My reports, later Near you): a thumbnail, its kind, what it is, where, how many people are in it, and one action or status. Tapping it opens its page.
+
+**Summary**:
+FixFinder's short account, at the top of a rabble's, campaign's, or problem's page, of what members wrote: one sentence, then a few facts. Labeled Drafted by FixFinder, with the posts it came from listed below it. A stand-in writes it for now.
+_Avoid_: AI summary (on screen), recap, digest

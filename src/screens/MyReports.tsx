@@ -1,56 +1,39 @@
-import { PlaceholderNote } from "./PlaceholderNote.tsx";
-import { REPORT_STATUSES, SAMPLE_REPORTS, type ReportStatus } from "./samples.ts";
+import { useNavigate } from "react-router";
+import { itemPath, SAMPLE_ITEMS } from "../rabbles/samples.ts";
+import { Chip, Display, Feed, FeedCard, FeedStatus, Screen, Small } from "../ui/index.ts";
 
-// My reports: will list the reports the user has sent, each with its report status. The real list is not built yet,
-// so this placeholder screen shows two sample reports from the core-app prototype, and says plainly that they are
-// samples. The placeholder is a suggestion: the real screen can look different.
-
-// The report status as three bars, filled up to where the report stands. The bars are drawn for sighted users, and
-// the visually hidden line says the same thing for screen readers.
-function StatusTrack({ status }: { status: ReportStatus }) {
-  const at = REPORT_STATUSES.indexOf(status);
-  return (
-    <div>
-      <span className="visually-hidden">Report status: {status}</span>
-      <div className="status-track" aria-hidden="true">
-        {REPORT_STATUSES.map((name, i) => (
-          <div key={name} className={i === at ? "now" : undefined}>
-            <div className={i <= at ? "bar on" : "bar"} />
-            <span>{name}</span>
-          </div>
-        ))}
-      </div>
-    </div>
-  );
-}
+// My reports: one list, newest first, of your reports and the rabbles and campaigns you've joined (issue #44's
+// mockup). Each card opens its page, with FixFinder's summary at the top. A report of yours that became a rabble shows
+// as the rabble, tagged Your report, with its report status. Everything here is sample content for now and says so,
+// quietly, so it doesn't stand out in a demo video.
 
 export function MyReports() {
+  const navigate = useNavigate();
   return (
-    <main className="screen">
-      <div className="scroll">
-        <h1 className="h-l">My reports</h1>
-        <PlaceholderNote label="Placeholder screen">
-          The real list of your reports is still to be built. These two are samples, not your reports, to show roughly
-          what will go here.
-        </PlaceholderNote>
-        <ul className="report-list" aria-label="Sample reports">
-          {SAMPLE_REPORTS.map((report) => (
-            <li key={report.category} className="card pad report-card">
-              <div className="stack">
-                <div className="row-between">
-                  <strong className="report-title">{report.category}</strong>
-                  <span className="label">{report.when}</span>
-                </div>
-                <span className="small">
-                  {report.location} · {report.responsibleParty}
-                </span>
-                <span className="label">Case number: [case number]</span>
-              </div>
-              <StatusTrack status={report.status} />
-            </li>
-          ))}
-        </ul>
+    <Screen label="My reports">
+      <div>
+        <Display>My reports</Display>
+        <Small>
+          Yours, and what you've joined. Newest first. <Chip tone="sample">Sample</Chip>
+        </Small>
       </div>
-    </main>
+      <Feed label="Sample reports">
+        {SAMPLE_ITEMS.map((item) => (
+          <FeedCard
+            key={item.id}
+            kind={item.kind}
+            yours={item.posts.some((post) => post.yours)}
+            title={item.title}
+            place={item.place}
+            thumb={item.thumb}
+            photos={item.photos}
+            count={item.joined === undefined ? `${item.posts.length} report` : `${item.joined} joined`}
+            countIcon={item.joined === undefined ? "list" : "user"}
+            end={item.yourReportStatus ? <FeedStatus status={item.yourReportStatus} /> : item.joinedByYou ? <Chip tone="ok" icon="check">Joined</Chip> : undefined}
+            onOpen={() => navigate(itemPath(item))}
+          />
+        ))}
+      </Feed>
+    </Screen>
   );
 }

@@ -48,17 +48,18 @@ describe("Tab bar", () => {
 });
 
 describe("Placeholder screens", () => {
-  it("My reports says it is a placeholder and shows sample reports with their report status", async () => {
+  it("My reports shows one list of sample rabbles, campaigns, and problems, marked as sample", async () => {
     await renderAt("/reports");
 
-    const note = screen.getByRole("note", { name: "Placeholder screen" });
-    expect(within(note).getByText("Placeholder screen")).toBeInTheDocument();
-    expect(note).toHaveTextContent("still to be built");
-
-    const reports = within(screen.getByRole("list", { name: "Sample reports" })).getAllByRole("listitem");
-    expect(reports.length).toBeGreaterThan(0);
-    expect(reports[0]).toHaveTextContent("Broken streetlight");
-    expect(within(reports[0]).getByText("Report status: Received")).toBeInTheDocument();
+    const items = within(screen.getByRole("list", { name: "Sample reports" })).getAllByRole("listitem");
+    expect(items).toHaveLength(4);
+    // A report of yours that became a rabble shows as the rabble, tagged Your report, with its report status.
+    const streetlight = items.find((item) => item.textContent?.includes("Streetlight out"));
+    expect(streetlight).toHaveTextContent("Rabble");
+    expect(streetlight).toHaveTextContent("Your report");
+    expect(streetlight).toHaveTextContent("Received");
+    expect(items.some((item) => item.textContent?.includes("Campaign"))).toBe(true);
+    expect(screen.getByText("Sample")).toBeInTheDocument();
   });
 
   it("Settings says it is a placeholder and shows sample rows that are not controls", async () => {

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import {
   ActionButton, BackButton, BigMark, BodyText, BrandRow, Button, ButtonPair, Carousel, Chip, Display, Dock,
-  ExternalLink, Field, Group, GroupRow, Highlight, Icon, ICON_NAMES, Label, Notice, NumberedSteps,
+  ExternalLink, Feed, FeedCard, FeedStatus, Field, Group, GroupRow, Highlight, Icon, ICON_NAMES, Label, Notice, NumberedSteps,
   PhotoOverlayButton, Quote, ReportCard, ReportRow, ReportStatus, Row, Rows, Screen, SectionHead, SectionTitle,
   Sheet, Small, StatusTimeline, StepList, SummaryRow, TextArea, TextInput, Title, TitleHead, Toast, TopBar, Value,
 } from "./index.ts";
@@ -241,6 +241,15 @@ export function PartsPage() {
             <ReportRow title="Missing street sign" place="Hearst Ave & Oxford St" status="Resolved" date="Nov 6" />
           </Group>
         </div>
+      </Part>
+
+      <Part name="Feed card" rule="A problem, rabble, or campaign in a feed (Near you, My reports). The top opens its page; the bottom row holds how many are in it and one action or status. Its kind is a grey chip. At the top of its own page it loses its edge and chevron.">
+        <Feed label="Feed card examples">
+          <FeedCard kind="Rabble" title="Deep pothole in the bike lane" place="Shattuck & Center · 0.1 mi" thumb={pothole} photos={5} count="12 joined" end={<Button variant="outline">Join the rabble</Button>} />
+          <FeedCard kind="Rabble" yours title="Streetlight out for a week" place="Telegraph & Dwight" thumb="Streetlight" photos={7} count="7 joined" end={<FeedStatus status="Received" />} />
+          <FeedCard kind="Campaign" title="Public restrooms at Civic Center Park" place="Civic Center Park" thumb="pin" count="34 joined" end={<Chip tone="ok" icon="check">Joined</Chip>} />
+          <FeedCard kind="Problem" title="Bus shelter glass smashed" place="University & Milvia · 0.3 mi" thumb="Bus shelter" count="1 report" countIcon="list" end={<Button variant="outline">Start a rabble</Button>} />
+        </Feed>
       </Part>
 
       <Part name="Report status" rule="Three icons joined by a line. Done steps are white, the current one has a halo, the rest are dashed. Green only when fixed. A line in words always sits under it.">

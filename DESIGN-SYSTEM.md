@@ -41,12 +41,13 @@ The older screens still use the classes in `src/styles.css`. They move over to `
 | A list where each row opens | `Group` and `GroupRow` |
 | A report on its own | `ReportCard` (in a `Carousel` on Home) |
 | A report in a list | `ReportRow` in a `Group` |
+| A problem, rabble, or campaign in a feed (Near you, My reports) | `FeedCard` in a `Feed`; `header` at the top of its own page; `FeedStatus` for your report's status |
 | One report summed up, not opening (Sent) | `SummaryRow` in `Rows` |
 | Where a report stands | `ReportStatus` (card), `StatusTimeline` (a report's own page) |
 | What FixFinder is doing | `StepList` |
 | Steps the user takes elsewhere | `NumberedSteps` |
 | Text the user sent, shown back | `Quote` |
-| A label beside a field name | `Chip` (`sample`, `yours`, `ok`) |
+| A label beside a field name | `Chip` (`sample`, `yours`, `ok`, `kind` for Rabble, Campaign, Problem) |
 | Something went wrong | `Notice`; `BigMark` at the top of a screen that stops the flow |
 | A question FixFinder can't answer | `Sheet` |
 | A quick confirmation | `Toast` |
