@@ -1610,7 +1610,7 @@ describe("Check the report", () => {
     expect(steps.map((step) => step.textContent)).toEqual([
       "Save photo if it isn't on your phone yet.",
       "Tap Copy and open the form.",
-      "On the form, paste the report text, and add your photo if the form takes one.",
+      "Find the form on the page (it may be further down), paste the report text, and add your photo if the form takes one.",
       "Submit it there, then come back here.",
     ]);
     expect(within(steps[0]).getByRole("link", { name: "Save photo" })).toHaveAttribute("href", "blob:photo");

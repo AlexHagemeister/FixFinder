@@ -223,7 +223,7 @@ export const PARTIES = [
     source: "https://csr.dot.ca.gov",
     sheetRow: 49,
     channels: [
-      { id: "caltrans-csr-form", kind: "form", value: "https://csr.dot.ca.gov", for: "Customer Service Request for highway issues (not emergencies: call 911 or CHP)", source: "https://csr.dot.ca.gov" },
+      { id: "caltrans-csr-form", kind: "form", value: "https://csr.dot.ca.gov/index.php/Msrsubmit/", for: "Customer Service Request for highway issues (not emergencies: call 911 or CHP)", source: "https://csr.dot.ca.gov", detail: "The report form's own address, where the site's Report tab leads. On a phone the site's front page opens a map with a Log In box and no report fields (checked 2026-12-02, #53). No account is needed." },
     ],
   },
   {
@@ -339,7 +339,7 @@ export const PARTIES = [
     source: "https://facilities.berkeley.edu/",
     sheetRow: 69,
     channels: [
-      { id: "uc-facilities-request-form", kind: "form", value: "https://facilities.berkeley.edu/operating-units/customer-service-center/maintenance-requests", for: "Request Service (maintenance request)", source: "https://facilities.berkeley.edu/" },
+      { id: "uc-facilities-request-form", kind: "form", value: "https://facilities.berkeley.edu/operating-units/customer-service-center/maintenance-requests", for: "Request Service (maintenance request)", source: "https://facilities.berkeley.edu/operating-units/customer-service-center/maintenance-requests", detail: "An information page: 'Submit a service request' on it opens a Google Form, which asks a signed-out visitor to sign in to Google, so the link stays on this page (checked 2026-12-02, #53)." },
       { id: "uc-facilities-email", kind: "email", value: "fs-general@berkeley.edu", for: "general Facilities Services address", namedForProblem: false, source: "https://facilities.berkeley.edu/" },
       { id: "uc-facilities-emergency-phone", kind: "phone", value: "510-642-1032", for: "Maintenance Emergency line", emergencyLine: true, source: "https://facilities.berkeley.edu/" },
     ],
@@ -376,7 +376,7 @@ export const PARTIES = [
     sheetRow: 72,
     channels: [
       { id: "uc-creeks-email", kind: "email", value: "creeks@berkeley.edu", for: "creeks contact listed beside 'Report a spill'; non-emergency concerns", namedForProblem: true, source: "https://creeks.berkeley.edu/only-rain-down-drain/creek-safety" },
-      { id: "uc-creeks-concern-form", kind: "form", value: "https://creeks.berkeley.edu/only-rain-down-drain/report-concern", for: "Report a Concern (non-emergency creek and spill concerns)", source: "https://creeks.berkeley.edu/only-rain-down-drain/report-concern" },
+      { id: "uc-creeks-concern-form", kind: "form", value: "https://creeks.berkeley.edu/only-rain-down-drain/report-concern", for: "Report a Concern (non-emergency creek and spill concerns)", unverified: true, source: "https://creeks.berkeley.edu/only-rain-down-drain/report-concern", detail: "The page has no form: it says to email creeks@berkeley.edu or call (510) 642-3073, both channels here. Marked unverified so it is never picked as an online portal (checked 2026-12-02, #53)." },
       { id: "uc-ehs-email", kind: "email", value: "ehs@berkeley.edu", for: "EH&S department email", namedForProblem: false, source: "https://ehs.berkeley.edu/contact-us" },
       { id: "uc-ehs-phone", kind: "phone", value: "(510) 642-3073", for: "EH&S general; creeks site says call to report a spill", source: "https://creeks.berkeley.edu/only-rain-down-drain/creek-safety" },
       { id: "uc-ehs-emergency-phone", kind: "phone", value: "(510) 642-3333", for: "emergency, incident, injury, exposure, fire (or 911)", emergencyLine: true, source: "https://ehs.berkeley.edu/" },

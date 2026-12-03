@@ -202,7 +202,7 @@ export function CheckReport() {
                     if it isn&apos;t on your phone yet.
                   </>,
                   "Tap Copy and open the form.",
-                  "On the form, paste the report text, and add your photo if the form takes one.",
+                  "Find the form on the page (it may be further down), paste the report text, and add your photo if the form takes one.",
                   "Submit it there, then come back here.",
                 ]}
               />
