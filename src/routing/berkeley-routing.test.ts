@@ -20,6 +20,23 @@ describe("the routing table", () => {
     }
   });
 
+  // The portal handoff shows this on a phone as one numbered step, so it stays short and reads as a sentence.
+  it("keeps every step for a party's own page short, a full sentence, and only on online portals", () => {
+    const withStep = allChannels.filter((c) => c.onThePage !== undefined);
+    expect(withStep.length).toBeGreaterThan(0);
+    for (const channel of withStep) {
+      expect(channel.kind, channel.id).toBe("form");
+      expect(channel.onThePage!.length, channel.id).toBeLessThanOrEqual(90);
+      expect(channel.onThePage, channel.id).toMatch(/^[A-Z].*\.$/);
+    }
+    // UC Facilities' link opens an information page with no form on it, so its step has to say where to tap (#56).
+    expect(allChannels.find((c) => c.id === "uc-facilities-request-form")?.onThePage).toBe(
+      "Tap “Submit a service request” on the page. It may ask you to sign in to Google.",
+    );
+    // A Berkeley 311 link opens straight on its form, so it has nothing special to say.
+    expect(allChannels.find((c) => c.id === "berkeley-311-pothole-form")?.onThePage).toBeUndefined();
+  });
+
   it.each(ROUTES.map((r) => [`${r.problem} on ${r.context}`, r] as const))(
     "routes %s to a channel the rule picks",
     (_, route) => {
