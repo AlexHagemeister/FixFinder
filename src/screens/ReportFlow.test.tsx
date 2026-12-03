@@ -1630,7 +1630,7 @@ describe("Check the report", () => {
         id: "uc-facilities-request-form",
         kind: "form",
         value: "https://facilities.berkeley.edu/operating-units/customer-service-center/maintenance-requests",
-        onThePage: "Tap “Submit a service request” on the page. It may ask you to sign in to Google.",
+        onThePage: "Scroll down and tap “Submit a service request”. It may ask for a Google sign-in.",
       },
     });
     await reachResult();
@@ -1642,7 +1642,7 @@ describe("Check the report", () => {
     expect(steps.map((step) => step.textContent)).toEqual([
       "Save photo if it isn't on your phone yet.",
       "Tap Copy and open the form.",
-      "Tap “Submit a service request” on the page. It may ask you to sign in to Google.",
+      "Scroll down and tap “Submit a service request”. It may ask for a Google sign-in.",
       "Paste the report text, and add your photo if the form takes one.",
       "Submit it there, then come back here.",
     ]);

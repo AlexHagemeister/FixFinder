@@ -133,7 +133,7 @@ describe("toLookupResponse", () => {
       id: "uc-facilities-request-form",
       kind: "form",
       value: "https://facilities.berkeley.edu/operating-units/customer-service-center/maintenance-requests",
-      onThePage: "Tap “Submit a service request” on the page. It may ask you to sign in to Google.",
+      onThePage: "Scroll down and tap “Submit a service request”. It may ask for a Google sign-in.",
     });
   });
 

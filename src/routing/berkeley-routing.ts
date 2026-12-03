@@ -268,7 +268,7 @@ export const PARTIES = [
     channels: [
       { id: "pge-report-it-app", kind: "app", value: "https://www.pge.com/en/outages-and-safety/outage-preparedness-and-support/general-outage-resources/report-it-mobile-app.html", for: "PG&E Report It: non-emergency safety issues", source: "https://www.pge.com/en/contact-us/report-an-emergency.html" },
       { id: "pge-outage-form", kind: "form", value: "https://pgealerts.alerts.pge.com/outage-tools/report-an-outage/", for: "report an outage", problems: ["power-outage"], source: "https://pgealerts.alerts.pge.com/outage-tools/report-an-outage/" },
-      { id: "pge-streetlight-form", kind: "form", value: "https://www.pge.com/en/contact-us/report-an-issue/report-streetlight-issue.html", onThePage: "Close the cookie box, then scroll down to “Report streetlight issue”.", for: "PG&E-owned streetlight outage or problem", problems: ["streetlight-damaged"], source: "https://www.pge.com/en/contact-us/report-an-issue/report-streetlight-issue.html" },
+      { id: "pge-streetlight-form", kind: "form", value: "https://www.pge.com/en/contact-us/report-an-issue/report-streetlight-issue.html", onThePage: "Answer the cookie box, then scroll down to “Report streetlight issue”.", for: "PG&E-owned streetlight outage or problem", problems: ["streetlight-damaged"], source: "https://www.pge.com/en/contact-us/report-an-issue/report-streetlight-issue.html" },
       // PG&E's page says to call 911 first for gas leaks and downed lines, then this number, so it is not the
       // emergency line the rule picks.
       { id: "pge-phone", kind: "phone", value: "1-877-660-6789", for: "call after 911 for gas leaks and downed lines; also the 24-hour customer line", source: "https://www.pge.com/en/contact-us/report-an-emergency.html" },
@@ -350,7 +350,7 @@ export const PARTIES = [
     source: "https://facilities.berkeley.edu/",
     sheetRow: 69,
     channels: [
-      { id: "uc-facilities-request-form", kind: "form", value: "https://facilities.berkeley.edu/operating-units/customer-service-center/maintenance-requests", onThePage: "Tap “Submit a service request” on the page. It may ask you to sign in to Google.", for: "Request Service (maintenance request)", source: "https://facilities.berkeley.edu/operating-units/customer-service-center/maintenance-requests", detail: "An information page: 'Submit a service request' on it opens a Google Form, which asks a signed-out visitor to sign in to Google, so the link stays on this page (checked 2026-12-02, #53)." },
+      { id: "uc-facilities-request-form", kind: "form", value: "https://facilities.berkeley.edu/operating-units/customer-service-center/maintenance-requests", onThePage: "Scroll down and tap “Submit a service request”. It may ask for a Google sign-in.", for: "Request Service (maintenance request)", source: "https://facilities.berkeley.edu/operating-units/customer-service-center/maintenance-requests", detail: "An information page: 'Submit a service request' on it opens a Google Form, which asks a signed-out visitor to sign in to Google, so the link stays on this page (checked 2026-12-02, #53)." },
       { id: "uc-facilities-email", kind: "email", value: "fs-general@berkeley.edu", for: "general Facilities Services address", namedForProblem: false, source: "https://facilities.berkeley.edu/" },
       { id: "uc-facilities-emergency-phone", kind: "phone", value: "510-642-1032", for: "Maintenance Emergency line", emergencyLine: true, source: "https://facilities.berkeley.edu/" },
     ],

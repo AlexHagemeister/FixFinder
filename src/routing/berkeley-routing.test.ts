@@ -31,7 +31,7 @@ describe("the routing table", () => {
     }
     // UC Facilities' link opens an information page with no form on it, so its step has to say where to tap (#56).
     expect(allChannels.find((c) => c.id === "uc-facilities-request-form")?.onThePage).toBe(
-      "Tap “Submit a service request” on the page. It may ask you to sign in to Google.",
+      "Scroll down and tap “Submit a service request”. It may ask for a Google sign-in.",
     );
     // A Berkeley 311 link opens straight on its form, so it has nothing special to say.
     expect(allChannels.find((c) => c.id === "berkeley-311-pothole-form")?.onThePage).toBeUndefined();
