@@ -202,7 +202,9 @@ export function CheckReport() {
                     if it isn&apos;t on your phone yet.
                   </>,
                   "Tap Copy and open the form.",
-                  "Find the form on the page (it may be further down), paste the report text, and add your photo if the form takes one.",
+                  // What this party's page needs from the user, from the routing table, or the general step.
+                  result.channel.onThePage ?? "Find the form on the page. It may be further down.",
+                  "Paste the report text, and add your photo if the form takes one.",
                   "Submit it there, then come back here.",
                 ]}
               />

@@ -1610,7 +1610,8 @@ describe("Check the report", () => {
     expect(steps.map((step) => step.textContent)).toEqual([
       "Save photo if it isn't on your phone yet.",
       "Tap Copy and open the form.",
-      "Find the form on the page (it may be further down), paste the report text, and add your photo if the form takes one.",
+      "Find the form on the page. It may be further down.",
+      "Paste the report text, and add your photo if the form takes one.",
       "Submit it there, then come back here.",
     ]);
     expect(within(steps[0]).getByRole("link", { name: "Save photo" })).toHaveAttribute("href", "blob:photo");
@@ -1619,6 +1620,33 @@ describe("Check the report", () => {
     ).toBeInTheDocument();
     expect(screen.queryByRole("list", { name: "Sending your photo" })).not.toBeInTheDocument();
     expect(screen.queryByText(/the email goes to/)).not.toBeInTheDocument();
+  });
+
+  it("says what this responsible party's own page needs, in place of the general step", async () => {
+    vi.mocked(lookup).mockResolvedValue({
+      ...SAMPLE,
+      responsibleParty: "UC Berkeley Facilities Services",
+      channel: {
+        id: "uc-facilities-request-form",
+        kind: "form",
+        value: "https://facilities.berkeley.edu/operating-units/customer-service-center/maintenance-requests",
+        onThePage: "Scroll down and tap “Submit a service request”. It may ask for a Google sign-in.",
+      },
+    });
+    await reachResult();
+
+    fireEvent.click(screen.getByRole("button", { name: "Looks right, draft the report" }));
+    await screen.findByRole("heading", { name: "Check the report" });
+
+    const steps = within(screen.getByRole("list", { name: "Finishing on the form" })).getAllByRole("listitem");
+    expect(steps.map((step) => step.textContent)).toEqual([
+      "Save photo if it isn't on your phone yet.",
+      "Tap Copy and open the form.",
+      "Scroll down and tap “Submit a service request”. It may ask for a Google sign-in.",
+      "Paste the report text, and add your photo if the form takes one.",
+      "Submit it there, then come back here.",
+    ]);
+    expect(screen.queryByText(/Find the form on the page/)).not.toBeInTheDocument();
   });
 
   it("copies the report text and opens the form, lets Not yet keep edits, and Yes open Sent", async () => {

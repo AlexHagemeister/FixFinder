@@ -47,7 +47,12 @@ export function toLookupResponse(choice: ResponsiblePartyChoice, placeholder = f
   return {
     responsibleParty: party.name,
     source: { name: sourceName(party.source), url: party.source },
-    channel: { id: channel.id, kind: channel.kind, value: channel.value },
+    channel: {
+      id: channel.id,
+      kind: channel.kind,
+      value: channel.value,
+      ...(channel.onThePage ? { onThePage: channel.onThePage } : {}),
+    },
     emergency: choice.emergency,
     generalRoute: choice.generalRoute,
     placeholder,

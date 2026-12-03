@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import type { LocationDetail } from "../location/location-detail.ts";
-import { findResponsiblePartyFor, inBerkeley, sourceName, standInAnswer } from "./find-responsible-party.ts";
+import { checkAnswer, chooseResponsibleParty } from "../routing/responsible-party.ts";
+import { findResponsiblePartyFor, inBerkeley, sourceName, standInAnswer, toLookupResponse } from "./find-responsible-party.ts";
 
 const BERKELEY: LocationDetail = {
   latitude: 37.8716,
@@ -119,6 +120,28 @@ describe("standInAnswer", () => {
       channel: { id: "berkeley-311-pothole-form" },
       placeholder: true,
       generalRoute: false,
+    });
+  });
+});
+
+describe("toLookupResponse", () => {
+  const choose = (partyId: string, channelId: string) =>
+    toLookupResponse(chooseResponsibleParty(checkAnswer({ partyId, channelIds: [channelId], emergency: false })));
+
+  it("carries what the party's own page needs from the user, for the portal handoff", () => {
+    expect(choose("uc-facilities", "uc-facilities-request-form").channel).toEqual({
+      id: "uc-facilities-request-form",
+      kind: "form",
+      value: "https://facilities.berkeley.edu/operating-units/customer-service-center/maintenance-requests",
+      onThePage: "Scroll down and tap “Submit a service request”. It may ask for a Google sign-in.",
+    });
+  });
+
+  it("leaves it out when the page needs nothing special", () => {
+    expect(choose("berkeley-311", "berkeley-311-pothole-form").channel).toEqual({
+      id: "berkeley-311-pothole-form",
+      kind: "form",
+      value: "https://berkeleyca.qscend.com/311/request/add?typeId=631",
     });
   });
 });

@@ -68,6 +68,14 @@ export interface Channel {
    * on it). The rule never picks it.
    */
   unverified?: boolean;
+  /**
+   * Online portals only: what the user has to do on the page the link opens to reach the right form, in words for the
+   * screen (one short sentence or two, naming what the page itself shows). The portal handoff shows it as a step on
+   * Check the report. Absent: the page needs nothing special, and the handoff's general step stands. Each one says
+   * what the page showed at phone width on 2026-12-02 (#53's check, listed in PR 55); a page that changes needs its
+   * step checked again.
+   */
+  onThePage?: string;
   /** The page where the channel was seen. */
   source: string;
   detail?: string;
@@ -182,7 +190,7 @@ export const PARTIES = [
     source: "https://berkeleyca.gov/safety-health/police/report-crime",
     sheetRow: 28,
     channels: [
-      { id: "berkeley-police-coplogic-form", kind: "form", value: "https://secure.coplogic.com/dors/startreport/148954400/", for: "online non-emergency crime reports (theft, vandalism, and similar). Not abandoned vehicles.", problems: ["property-crime"], source: "https://berkeleyca.gov/safety-health/police/report-crime" },
+      { id: "berkeley-police-coplogic-form", kind: "form", value: "https://secure.coplogic.com/dors/startreport/148954400/", onThePage: "On the form, choose the incident type first.", for: "online non-emergency crime reports (theft, vandalism, and similar). Not abandoned vehicles.", problems: ["property-crime"], source: "https://berkeleyca.gov/safety-health/police/report-crime" },
       { id: "berkeley-311-abandoned-vehicle-form", kind: "form", value: `${QSCEND}433492`, for: "abandoned vehicle / parked longer than 72 hours", problems: ["abandoned-vehicle"], source: "https://berkeleyca.gov/city-services/livable-neighborhoods/abandoned-autos", detail: "Labeled 'Abandoned Vehicle' on the Report & Pay page; the abandoned-autos page says to use it or call (510) 981-5900" },
       { id: "berkeley-police-email", kind: "email", value: "police@berkeleyca.gov", for: "Police Department general inbox", namedForProblem: false, source: "https://berkeleyca.gov/safety-health/police/report-crime" },
       { id: "berkeley-police-phone", kind: "phone", value: "(510) 981-5900", for: "non-emergency, parking", source: "https://berkeleyca.gov/safety-health/police/report-crime", detail: "TDD (510) 981-5799" },
@@ -226,7 +234,7 @@ export const PARTIES = [
     source: "https://csr.dot.ca.gov",
     sheetRow: 49,
     channels: [
-      { id: "caltrans-csr-form", kind: "form", value: "https://csr.dot.ca.gov/index.php/Msrsubmit/", for: "Customer Service Request for highway issues (not emergencies: call 911 or CHP)", source: "https://csr.dot.ca.gov", detail: "The report form's own address, where the site's Report tab leads. On a phone the site's front page opens a map with a Log In box and no report fields (checked 2026-12-02, #53). No account is needed." },
+      { id: "caltrans-csr-form", kind: "form", value: "https://csr.dot.ca.gov/index.php/Msrsubmit/", onThePage: "Close the instructions box that covers the form.", for: "Customer Service Request for highway issues (not emergencies: call 911 or CHP)", source: "https://csr.dot.ca.gov", detail: "The report form's own address, where the site's Report tab leads. On a phone the site's front page opens a map with a Log In box and no report fields (checked 2026-12-02, #53). No account is needed." },
     ],
   },
   {
@@ -247,7 +255,7 @@ export const PARTIES = [
     sheetRow: 52,
     channels: [
       { id: "ebmud-emergency-phone", kind: "phone", value: "1-866-403-2683", for: "Emergency dispatch 24/7 for water main breaks, hit hydrants, heavy flow", emergencyLine: true, source: "https://www.ebmud.com/customers/contact-us", detail: "Choose English, then emergency dispatch" },
-      { id: "ebmud-leak-form", kind: "form", value: "https://www.ebmud.com/customers/contact-us", for: "non-urgent leaks (topic 'Report a leak')", source: "https://www.ebmud.com/customers/contact-us" },
+      { id: "ebmud-leak-form", kind: "form", value: "https://www.ebmud.com/customers/contact-us", onThePage: "Scroll down to “Contact us form” and choose the topic “Report a leak”.", for: "non-urgent leaks (topic 'Report a leak')", source: "https://www.ebmud.com/customers/contact-us" },
       { id: "ebmud-email", kind: "email", value: "customerservice@ebmud.com", for: "non-urgent matters; not for breaks or hydrants", namedForProblem: false, source: "https://www.ebmud.com/customers/contact-us" },
     ],
   },
@@ -260,7 +268,7 @@ export const PARTIES = [
     channels: [
       { id: "pge-report-it-app", kind: "app", value: "https://www.pge.com/en/outages-and-safety/outage-preparedness-and-support/general-outage-resources/report-it-mobile-app.html", for: "PG&E Report It: non-emergency safety issues", source: "https://www.pge.com/en/contact-us/report-an-emergency.html" },
       { id: "pge-outage-form", kind: "form", value: "https://pgealerts.alerts.pge.com/outage-tools/report-an-outage/", for: "report an outage", problems: ["power-outage"], source: "https://pgealerts.alerts.pge.com/outage-tools/report-an-outage/" },
-      { id: "pge-streetlight-form", kind: "form", value: "https://www.pge.com/en/contact-us/report-an-issue/report-streetlight-issue.html", for: "PG&E-owned streetlight outage or problem", problems: ["streetlight-damaged"], source: "https://www.pge.com/en/contact-us/report-an-issue/report-streetlight-issue.html" },
+      { id: "pge-streetlight-form", kind: "form", value: "https://www.pge.com/en/contact-us/report-an-issue/report-streetlight-issue.html", onThePage: "Answer the cookie box, then scroll down to “Report streetlight issue”.", for: "PG&E-owned streetlight outage or problem", problems: ["streetlight-damaged"], source: "https://www.pge.com/en/contact-us/report-an-issue/report-streetlight-issue.html" },
       // PG&E's page says to call 911 first for gas leaks and downed lines, then this number, so it is not the
       // emergency line the rule picks.
       { id: "pge-phone", kind: "phone", value: "1-877-660-6789", for: "call after 911 for gas leaks and downed lines; also the 24-hour customer line", source: "https://www.pge.com/en/contact-us/report-an-emergency.html" },
@@ -273,7 +281,7 @@ export const PARTIES = [
     source: "https://www.actransit.org/contact-us",
     sheetRow: 54,
     channels: [
-      { id: "ac-transit-stop-shelter-form", kind: "form", value: "https://actransit1.my.site.com/support/s/feedback?language=en_US&source=Stop%2FShelter", for: "bus stop or shelter problems", problems: ["bus-shelter-damage"], source: "https://www.actransit.org/contact-us" },
+      { id: "ac-transit-stop-shelter-form", kind: "form", value: "https://actransit1.my.site.com/support/s/feedback?language=en_US&source=Stop%2FShelter", onThePage: "Scroll down past the menu to the “Feedback” form.", for: "bus stop or shelter problems", problems: ["bus-shelter-damage"], source: "https://www.actransit.org/contact-us" },
       { id: "ac-transit-phone", kind: "phone", value: "(510) 891-4777", for: "customer comments", source: "https://www.actransit.org/contact-us", detail: "Option 2; TTY 711" },
     ],
   },
@@ -284,7 +292,7 @@ export const PARTIES = [
     source: "https://www.bart.gov/comments",
     sheetRow: 55,
     channels: [
-      { id: "bart-comments-form", kind: "form", value: "https://www.bart.gov/comments", for: "feedback form (Type: Maintenance Issue)", source: "https://www.bart.gov/comments" },
+      { id: "bart-comments-form", kind: "form", value: "https://www.bart.gov/comments", onThePage: "Scroll down to the form and choose the type “Maintenance Issue”.", for: "feedback form (Type: Maintenance Issue)", source: "https://www.bart.gov/comments" },
     ],
   },
   {
@@ -306,7 +314,7 @@ export const PARTIES = [
     source: "https://www.ebparks.org/public-safety/incident/park-watch-report",
     sheetRow: 57,
     channels: [
-      { id: "ebrpd-park-watch-form", kind: "form", value: "https://www.ebparks.org/public-safety/incident/park-watch-report", for: "Park Watch Report: rule violations or other incidents", source: "https://www.ebparks.org/public-safety/incident/park-watch-report" },
+      { id: "ebrpd-park-watch-form", kind: "form", value: "https://www.ebparks.org/public-safety/incident/park-watch-report", onThePage: "Scroll down past the guidance to “Occurrence Information”.", for: "Park Watch Report: rule violations or other incidents", source: "https://www.ebparks.org/public-safety/incident/park-watch-report" },
       // Labeled non-emergency, so it is not an emergency line even though it runs 24 hours.
       { id: "ebrpd-phone", kind: "phone", value: "(510) 881-1833", for: "Non-Emergency Public Safety Line, 24 hours: trail hazards, damaged facilities", source: "https://www.ebparks.org/public-safety/incident/park-watch-report" },
     ],
@@ -318,8 +326,8 @@ export const PARTIES = [
     source: "https://downtownberkeley.com/dba-services",
     sheetRow: 59,
     channels: [
-      { id: "dba-clean-safe-form", kind: "form", value: "https://downtownberkeley.com/dba-services", for: "Request Clean & Safe Services", problems: ["overflowing-litter-can"], source: "https://downtownberkeley.com/dba-services" },
-      { id: "dba-contact-form", kind: "form", value: "https://downtownberkeley.com/contact-us", for: "general contact form", source: "https://downtownberkeley.com/" },
+      { id: "dba-clean-safe-form", kind: "form", value: "https://downtownberkeley.com/dba-services", onThePage: "Scroll down to “Submit a Service Request”.", for: "Request Clean & Safe Services", problems: ["overflowing-litter-can"], source: "https://downtownberkeley.com/dba-services" },
+      { id: "dba-contact-form", kind: "form", value: "https://downtownberkeley.com/contact-us", onThePage: "Scroll down to the “How Can We Help?” form.", for: "general contact form", source: "https://downtownberkeley.com/" },
       { id: "dba-email", kind: "email", value: "info@downtownberkeley.com", for: "labeled 'Inquiry' on the services page", namedForProblem: false, source: "https://downtownberkeley.com/dba-services" },
       { id: "dba-ambassador-phone", kind: "phone", value: "(510) 550-7550", for: "Ambassador Hotline (clean & safe)", source: "https://downtownberkeley.com/dba-services" },
     ],
@@ -331,7 +339,7 @@ export const PARTIES = [
     source: "https://solanoavenueberkeley.com/find-us-on-solano/",
     sheetRow: 62,
     channels: [
-      { id: "solano-bid-contact-form", kind: "form", value: "https://solanoavenueberkeley.com/find-us-on-solano/", for: "general Contact Us form", source: "https://solanoavenueberkeley.com/find-us-on-solano/" },
+      { id: "solano-bid-contact-form", kind: "form", value: "https://solanoavenueberkeley.com/find-us-on-solano/", onThePage: "Scroll down to the “Contact Us!” form.", for: "general Contact Us form", source: "https://solanoavenueberkeley.com/find-us-on-solano/" },
       { id: "solano-bid-email", kind: "email", value: "hello@solanoavenueberkeley.com", for: "from Brian's sheet; the page lists 'Email: None'", namedForProblem: false, unverified: true, source: "https://solanoavenueberkeley.com/find-us-on-solano/" },
     ],
   },
@@ -342,7 +350,7 @@ export const PARTIES = [
     source: "https://facilities.berkeley.edu/",
     sheetRow: 69,
     channels: [
-      { id: "uc-facilities-request-form", kind: "form", value: "https://facilities.berkeley.edu/operating-units/customer-service-center/maintenance-requests", for: "Request Service (maintenance request)", source: "https://facilities.berkeley.edu/operating-units/customer-service-center/maintenance-requests", detail: "An information page: 'Submit a service request' on it opens a Google Form, which asks a signed-out visitor to sign in to Google, so the link stays on this page (checked 2026-12-02, #53)." },
+      { id: "uc-facilities-request-form", kind: "form", value: "https://facilities.berkeley.edu/operating-units/customer-service-center/maintenance-requests", onThePage: "Scroll down and tap “Submit a service request”. It may ask for a Google sign-in.", for: "Request Service (maintenance request)", source: "https://facilities.berkeley.edu/operating-units/customer-service-center/maintenance-requests", detail: "An information page: 'Submit a service request' on it opens a Google Form, which asks a signed-out visitor to sign in to Google, so the link stays on this page (checked 2026-12-02, #53)." },
       { id: "uc-facilities-email", kind: "email", value: "fs-general@berkeley.edu", for: "general Facilities Services address", namedForProblem: false, source: "https://facilities.berkeley.edu/" },
       { id: "uc-facilities-emergency-phone", kind: "phone", value: "510-642-1032", for: "Maintenance Emergency line", emergencyLine: true, source: "https://facilities.berkeley.edu/" },
     ],

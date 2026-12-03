@@ -35,6 +35,8 @@ export interface LookupChannel {
   kind: ChannelKind;
   /** The address, link, number, or app name. */
   value: string;
+  /** Online portals only: what the user has to do on the page the link opens, when it needs something special. */
+  onThePage?: string;
 }
 
 /** What the lookup sends back when it found a responsible party. */
