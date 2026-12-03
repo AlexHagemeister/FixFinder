@@ -1,18 +1,16 @@
-/* Tokens and type scale from the core-app prototype (design/prototypes/core-app.html). */
+/* The older screens' tokens. Each points at a design-system token (src/ui/ui.css), so these screens share its look
+   until they are rebuilt from src/ui. Dark only for now, like the design system. */
 :root {
-  --bg: #f6f5f1; --surface: #ffffff; --fg: #15171c; --muted: #4a4f5c; --line: #e2e0d8; --line-soft: #eeece6; --press: #eceae3;
-  --accent: #c2410c; --accent-fg: #ffffff; --accent-soft: #fdf1ea; --accent-track: #f3d3c2; --warn-text: #9a3412;
-  --link: #1d4ed8; --ok: #166534; --ok-fg: #ffffff; --ok-text: #166534; --ok-soft: #e8f5ec; --pending: #c9c6bc; --photo-bg: #55585e;
-  --font-display: "Space Grotesk", system-ui, sans-serif;
-  --font-body: Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
-}
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #121316; --surface: #1c1e22; --fg: #f2f1ec; --muted: #a9adb8; --line: #2e3036; --line-soft: #26282d; --press: #2a2c31;
-    --accent-soft: #3a2418; --accent-track: #5a3523; --warn-text: #f5a26f;
-    --link: #8ab4ff; --ok: #1f8a4c; --ok-text: #7ee2a0; --ok-soft: #16301f; --pending: #4a4d55; --photo-bg: #3a3c40;
-    color-scheme: dark;
-  }
+  --bg: var(--ui-bg); --surface: var(--ui-surface); --fg: var(--ui-fg); --muted: var(--ui-muted);
+  --line: var(--ui-edge); --line-soft: var(--ui-line); --press: var(--ui-surface-2);
+  /* Blue is for what you can tap. Amber (the notice role) is for why FixFinder stopped. */
+  --accent: var(--ui-accent); --accent-fg: var(--ui-ink); --accent-soft: var(--ui-notice-soft); --accent-track: var(--ui-track);
+  --warn-text: var(--ui-notice); --link: var(--ui-accent);
+  --ok: var(--ui-success); --ok-fg: var(--ui-ink); --ok-text: var(--ui-success); --ok-soft: var(--ui-success-soft);
+  --pending: var(--ui-track); --photo-bg: var(--ui-surface-2);
+  --font-display: var(--ui-font);
+  --font-body: var(--ui-font);
+  color-scheme: dark;
 }
 
 *, *::before, *::after { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
@@ -25,10 +23,10 @@ body {
   font-size: 16px;
   -webkit-font-smoothing: antialiased;
 }
-h1, h2 { margin: 0; font-family: var(--font-display); font-weight: 700; letter-spacing: -0.015em; line-height: 1.08; text-wrap: balance; }
+h1, h2 { margin: 0; font-family: var(--font-display); font-weight: 800; letter-spacing: -0.025em; line-height: 1.08; text-wrap: balance; }
 p { margin: 0; }
 button { font: inherit; color: inherit; }
-:focus-visible { outline: 3px solid var(--link); outline-offset: 2px; }
+:focus-visible { outline: 1.5px solid rgba(76, 154, 255, 0.7); outline-offset: 2px; }
 
 .h-xl { font-size: 38px; }
 .h-l { font-size: 28px; }
@@ -102,8 +100,8 @@ button { font: inherit; color: inherit; }
 .tabbar {
   flex-shrink: 0;
   display: flex;
-  background: var(--surface);
-  border-top: 1px solid var(--line);
+  background: var(--bg);
+  border-top: 1px solid var(--line-soft);
   padding-bottom: env(safe-area-inset-bottom, 0px);
   padding-left: env(safe-area-inset-left, 0px);
   padding-right: env(safe-area-inset-right, 0px);
@@ -114,11 +112,11 @@ button { font: inherit; color: inherit; }
   color: var(--muted); font-size: 11px; font-weight: 500; text-decoration: none;
   transition: background-color 80ms ease;
 }
-.tab[aria-current="page"] { color: var(--fg); font-weight: 700; }
+.tab[aria-current="page"] { color: var(--ui-accent); font-weight: 700; }
 .tab:active { background: var(--press); }
 
 .brand { display: flex; align-items: center; gap: 10px; min-height: 44px; }
-.brand span { font-family: var(--font-display); font-weight: 700; font-size: 22px; }
+.brand span { font-family: var(--font-display); font-weight: 800; font-size: 20px; letter-spacing: -0.02em; }
 
 /* Top bar: a back or cancel control on the left, status on the right. */
 .top { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; }
@@ -130,7 +128,7 @@ button { font: inherit; color: inherit; }
 }
 .back:active { background: var(--press); }
 
-.card { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--ui-r-lg); }
 .pad { padding: 14px 16px; }
 
 /* The user's photo, shown small beside a heading so it never pushes the content below the fold. */
@@ -147,8 +145,8 @@ button { font: inherit; color: inherit; }
 /* Result's step marks: one per row, for done, in progress, waiting, or failed. */
 .mark { width: 28px; height: 28px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; }
 .mark.done { border-radius: 14px; background: var(--ok); }
-.mark.failed { border-radius: 14px; background: var(--accent); }
-.spin { width: 22px; height: 22px; border-radius: 50%; border: 3px solid var(--accent-track); border-top-color: var(--accent); animation: spin 0.9s linear infinite; }
+.mark.failed { border-radius: 14px; background: var(--ui-notice); }
+.spin { width: 22px; height: 22px; border-radius: 50%; border: 2px solid var(--accent-track); border-top-color: var(--accent); animation: spin 0.9s linear infinite; }
 .wait { width: 20px; height: 20px; border-radius: 50%; border: 2px solid var(--pending); }
 @keyframes spin { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) {
@@ -271,7 +269,7 @@ div.result-photo { background: var(--photo-bg); }
 .location-picker-content { gap: 12px; padding: 16px; }
 .location-picker-map-wrap { position: relative; isolation: isolate; border-radius: 14px; overflow: hidden; }
 .location-picker-map { height: clamp(150px, 44dvh, 380px); background: var(--bg); }
-.location-picker-pin { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -100%); z-index: 1000; pointer-events: none; color: var(--accent); filter: drop-shadow(0 0 2px white); }
+.location-picker-pin { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -100%); z-index: 1000; pointer-events: none; color: var(--accent); filter: drop-shadow(0 0 2px var(--ui-ink)); }
 .location-picker-pin svg { display: block; margin: 0; width: 32px; height: 32px; }
 .location-picker .btn:disabled { opacity: 0.55; cursor: default; }
 .value { font-size: 17px; font-weight: 600; }
@@ -303,9 +301,10 @@ div.result-photo { background: var(--photo-bg); }
 .field-label { font-size: 15px; font-weight: 600; }
 .text-input {
   width: 100%; min-height: 52px; padding: 12px 14px;
-  border: 1px solid var(--line); border-radius: 12px;
+  border: 1px solid var(--ui-edge-strong); border-radius: var(--ui-r-sm);
   background: var(--surface); color: var(--fg); font: inherit; font-size: 17px;
 }
+.text-input:focus { border-color: var(--ui-accent); box-shadow: 0 0 0 4px var(--ui-accent-soft); outline: none; }
 .report-draft-card { gap: 12px; }
 .report-text-field { gap: 8px; }
 /* The Copy button sits at the far end of the Report text heading, away from the label. */
@@ -315,21 +314,22 @@ div.result-photo { background: var(--photo-bg); }
 /* Primary button: full width and 58px tall, a large target near the screen edge (Fitts's law). */
 .btn {
   display: flex; align-items: center; justify-content: center; gap: 10px;
-  width: 100%; min-height: 58px;
-  border: none; border-radius: 16px;
-  font-weight: 600; font-size: 18px;
+  width: 100%; min-height: 54px;
+  border: none; border-radius: var(--ui-r-pill);
+  font-weight: 800; font-size: 17px;
   cursor: pointer; flex-shrink: 0;
   transition: transform 80ms ease, filter 80ms ease;
 }
-.btn.primary { background: var(--accent); color: var(--accent-fg); }
+/* Blue outline on a faint blue fill, never a solid block, no glow (DESIGN-SYSTEM.md). */
+.btn.primary { background: var(--ui-accent-fill); color: var(--ui-accent); border: var(--ui-hair) solid var(--ui-accent); }
 /* A primary button that is a real link (Copy and open the form) looks like any other button. */
 a.btn { text-decoration: none; }
 /* Text button: the quieter way out below a primary button, still a full-width 46px target. */
-.btn.text { min-height: 46px; background: none; color: var(--link); font-size: 16px; }
+.btn.text { min-height: 46px; background: none; color: var(--link); font-size: 15px; font-weight: 700; }
 /* Off until it can do something, as Describe it yourself's Continue is with no text yet. */
 .btn:disabled { opacity: 0.45; cursor: default; }
 /* Pressed state: phones have no hover, so every tap answers right away. */
-.btn:active { transform: scale(0.97); filter: brightness(0.9); }
+.btn:active { transform: scale(0.97); filter: brightness(1.15); }
 @media (prefers-reduced-motion: reduce) {
   .btn:active { transform: none; }
 }
@@ -341,7 +341,7 @@ a.btn { text-decoration: none; }
 .report-card { display: flex; flex-direction: column; gap: 12px; }
 .report-title { font-size: 16px; }
 .status-track { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
-.status-track .bar { height: 6px; border-radius: 3px; background: var(--line); }
+.status-track .bar { height: 4px; border-radius: 2px; background: var(--ui-track); }
 .status-track .bar.on { background: var(--ok); }
 .status-track span { display: block; margin-top: 6px; font-size: 12px; color: var(--muted); }
 .status-track .now span { color: var(--fg); font-weight: 600; }
@@ -357,8 +357,8 @@ a.btn { text-decoration: none; }
 /* Home's placeholder sections: sample content from the core-app prototype's home screen for a returning user. */
 .section { gap: 10px; }
 .section-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
-.section-head h2 { font-family: var(--font-body); letter-spacing: 0.07em; line-height: 1.3; }
-.chip.sample { align-self: center; color: var(--muted); background: var(--line-soft); }
+.section-head h2 { font-family: var(--font-body); letter-spacing: 0.06em; line-height: 1.3; }
+.chip.sample { align-self: center; color: var(--ui-sample); background: var(--ui-sample-bg); }
 .chip.edited { align-self: center; color: var(--warn-text); background: var(--accent-soft); }
 .sample-card { gap: 8px; }
 .pill { font-size: 13px; font-weight: 600; padding: 3px 10px; border-radius: 999px; color: var(--ok-text); background: var(--ok-soft); white-space: nowrap; }
@@ -367,9 +367,9 @@ a.btn { text-decoration: none; }
 .near-card { display: flex; align-items: center; gap: 12px; }
 /* Wide enough for "Following", so a tap on Follow does not widen the button and shift the card. */
 .near-card .btn.small { min-width: 116px; }
-.btn.small { min-height: 44px; width: auto; padding: 0 16px; border-radius: 12px; font-size: 15px; background: var(--line-soft); color: var(--fg); }
-.btn.small.primary { background: var(--accent); color: var(--accent-fg); }
-.btn.small.on { background: var(--ok-soft); color: var(--ok-text); }
+.btn.small { min-height: 44px; width: auto; padding: 0 16px; border-radius: var(--ui-r-pill); font-size: 14px; font-weight: 700; background: none; border: var(--ui-hair) solid var(--ui-edge-strong); color: var(--fg); }
+.btn.small.primary { background: var(--ui-accent-fill); border-color: var(--ui-accent); color: var(--ui-accent); }
+.btn.small.on { background: var(--ui-accent-soft); border-color: var(--ui-accent); color: var(--ui-accent); }
 .btn-row { display: flex; gap: 8px; }
 .btn-row .btn.small { flex: 1; }
 .thanks { font-size: 15px; font-weight: 600; color: var(--ok-text); }

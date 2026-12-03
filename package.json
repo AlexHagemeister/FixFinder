@@ -15,9 +15,7 @@
     "try-lookup": "bun scripts/try-lookup.ts"
   },
   "dependencies": {
-    "@fontsource/inter": "^5.3.0",
     "@fontsource/plus-jakarta-sans": "^5.3.0",
-    "@fontsource/space-grotesk": "^5.3.0",
     "@openrouter/ai-sdk-provider": "^3.1.0",
     "ai": "^7.0.181",
     "heic-to": "1.6.7",

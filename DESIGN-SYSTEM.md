@@ -7,7 +7,7 @@ How every FixFinder screen looks, so the app reads as one app however many peopl
 - **How screens look and flow:** [design/system/prototype.html](design/system/prototype.html), a clickable prototype of every screen. Open it in a browser. Match it; build it from `src/ui`.
 - **The values:** tokens in [src/ui/ui.css](src/ui/ui.css) (`--ui-accent`, `--ui-line`, and so on). Don't write a color, size, or font anywhere else.
 
-The older screens still use the classes in `src/styles.css`. They move over to `src/ui` in their own issue. New UI uses `src/ui` even when the screen next to it hasn't moved yet.
+The older screens still use the classes in `src/styles.css`, but those classes' tokens point at the design system's (`--ui-*`), so the older screens already share its colors, font, and button shapes. Their layout moves over to `src/ui` screen by screen. Don't add colors to `src/styles.css`; use a `--ui-*` token. New UI uses `src/ui` even when the screen next to it hasn't moved yet.
 
 ## Rules
 

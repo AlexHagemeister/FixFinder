@@ -3,11 +3,9 @@ import { createRoot } from "react-dom/client";
 import { createBrowserRouter, RouterProvider } from "react-router";
 import { registerSW } from "virtual:pwa-register";
 import { routes } from "./routes.tsx";
-// Fonts are bundled with the app, so it makes no third-party requests. Latin subset, only the weights styles.css uses.
-import "@fontsource/inter/latin-400.css";
-import "@fontsource/inter/latin-500.css";
-import "@fontsource/inter/latin-600.css";
-import "@fontsource/space-grotesk/latin-700.css";
+// The design system's font and tokens (src/ui) load first, so the older classes in styles.css can use its --ui-* tokens.
+// Fonts are bundled with the app, so it makes no third-party requests.
+import "./ui/index.ts";
 import "./styles.css";
 
 // Registers the service worker as soon as the page loads, instead of after the window's load event. When a new build
