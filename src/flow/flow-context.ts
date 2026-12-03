@@ -21,8 +21,8 @@ export function normalizeDescription(text: string): string {
 
 /**
  * Builds the initial fill-in-the-blanks report text from the current description and location. Pass
- * `photoAttached: false` when FixFinder can't attach the photo itself (the email channel), so the text doesn't claim
- * an attachment the user may forget to add.
+ * `photoAttached: false` when FixFinder can't attach the photo itself (email, or an online portal's form), so the
+ * text doesn't claim an attachment the user may forget to add.
  */
 export function buildDefaultReportText(
   description: string,
@@ -30,7 +30,10 @@ export function buildDefaultReportText(
   { photoAttached = true }: { photoAttached?: boolean } = {},
 ): string {
   const place = location?.location ?? "the reported location";
-  return photoAttached ? `${description} at ${place}. Photo attached.` : `${description} at ${place}.`;
+  // A location that opens with its own preposition ("In front of 2274 Shattuck Avenue", "Near Shattuck Avenue") joins
+  // on without "at", so the sentence doesn't read "at In front of".
+  const where = /^(In front of|Near) /.test(place) ? `${place[0].toLowerCase()}${place.slice(1)}` : `at ${place}`;
+  return photoAttached ? `${description} ${where}. Photo attached.` : `${description} ${where}.`;
 }
 
 /** The description FixFinder suggests from the photo, like "Overflowing trash can". */

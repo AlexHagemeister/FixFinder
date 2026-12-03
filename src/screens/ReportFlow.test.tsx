@@ -3,6 +3,7 @@ import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { openMailto, TEST_REPORT_EMAIL } from "../flow/email-report.ts";
 import { NOTICES } from "../flow/notices.ts";
+import { copyText } from "../flow/portal-handoff.ts";
 import { reloadPage } from "../flow/reload.ts";
 import { clearPhoto, loadPhoto, SAVED_PHOTO_MAX_AGE_MS, savePhoto, type SavedPhoto } from "../flow/saved-photo.ts";
 import { reverseGeocode, type ReverseGeocode } from "../location/nominatim.ts";
@@ -59,6 +60,12 @@ vi.mock("../flow/email-report.ts", async (importOriginal) => ({
   openMailto: vi.fn(),
   // The "Opening your mail app…" toast still shows; the sheet just doesn't wait for it in tests.
   MAIL_APP_PAUSE_MS: 0,
+}));
+
+// jsdom has no clipboard, so the portal handoff's copy is a stand-in.
+vi.mock("../flow/portal-handoff.ts", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../flow/portal-handoff.ts")>()),
+  copyText: vi.fn(),
 }));
 
 const SAMPLE: LookupResponse = {
@@ -190,6 +197,9 @@ beforeEach(() => {
   vi.mocked(clearPhoto).mockReset();
   vi.mocked(clearPhoto).mockResolvedValue(undefined);
   vi.mocked(reloadPage).mockReset();
+  vi.mocked(openMailto).mockReset();
+  vi.mocked(copyText).mockReset();
+  vi.mocked(copyText).mockResolvedValue(true);
 });
 
 afterEach(() => {
@@ -1416,11 +1426,12 @@ describe("Check the report", () => {
     expect(screen.getByRole("img", { name: "Your photo" })).toHaveAttribute("src", "blob:photo");
     expect(screen.getByText("Overflowing trash can")).toBeInTheDocument();
     expect(screen.getByText("2160 Shattuck Avenue, Berkeley")).toBeInTheDocument();
-    expect(screen.getByText("Photo attached")).toBeInTheDocument();
-    expect(screen.getByLabelText("Report text")).toHaveValue(
-      "Overflowing trash can at 2160 Shattuck Avenue, Berkeley. Photo attached.",
-    );
-    expect(screen.getByText("Nothing is sent until you tap Submit.")).toBeInTheDocument();
+    // FixFinder can't put the photo in the party's form, so nothing claims it is attached.
+    expect(screen.queryByText("Photo attached")).not.toBeInTheDocument();
+    expect(screen.getByLabelText("Report text")).toHaveValue("Overflowing trash can at 2160 Shattuck Avenue, Berkeley.");
+    expect(
+      screen.getByText("Copies your report text and opens the form. Nothing is sent until you submit it there."),
+    ).toBeInTheDocument();
   });
 
   it("shows the email steps, the agency's address, and the test-mode line when the reporting channel is email", async () => {
@@ -1486,7 +1497,7 @@ describe("Check the report", () => {
     expect(screen.getByText("Broken curb")).toBeInTheDocument();
     expect(screen.getByText("2000 Oxford Street, Berkeley")).toBeInTheDocument();
     expect(screen.getByLabelText("Report text")).toHaveValue(
-      "Broken curb at 2000 Oxford Street, Berkeley. Photo attached.",
+      "Broken curb at 2000 Oxford Street, Berkeley.",
     );
   });
 
@@ -1585,20 +1596,140 @@ describe("Check the report", () => {
     expect(router.state.location.pathname).toBe("/");
   });
 
-  it("plainly tells the user the report was not sent when the reporting channel is not email", async () => {
+  it("says what's left to do on the form, with the test-mode line, when the reporting channel is an online portal", async () => {
     await reachResult();
 
     fireEvent.click(screen.getByRole("button", { name: "Looks right, draft the report" }));
     await screen.findByRole("heading", { name: "Check the report" });
 
-    // The form path keeps its draft, label, and note; the email-only steps and test-mode line stay off.
+    expect(screen.getByText("Reporting channel: Online portal")).toBeInTheDocument();
+    // The form opens from the button at the bottom, which copies first, so no loose link opens it without the text.
+    expect(screen.queryByRole("link", { name: "Open the online portal" })).not.toBeInTheDocument();
+    expect(screen.getByText("FixFinder can't fill in the form for you.")).toBeInTheDocument();
+    const steps = within(screen.getByRole("list", { name: "Finishing on the form" })).getAllByRole("listitem");
+    expect(steps.map((step) => step.textContent)).toEqual([
+      "Save photo if it isn't on your phone yet.",
+      "Tap Copy and open the form.",
+      "On the form, paste the report text, and add your photo if the form takes one.",
+      "Submit it there, then come back here.",
+    ]);
+    expect(within(steps[0]).getByRole("link", { name: "Save photo" })).toHaveAttribute("href", "blob:photo");
+    expect(
+      screen.getByText("Test mode: this opens the real form. Stop before its submit button, so no real report is filed."),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole("list", { name: "Sending your photo" })).not.toBeInTheDocument();
+    expect(screen.queryByText(/the email goes to/)).not.toBeInTheDocument();
+  });
+
+  it("copies the report text and opens the form, lets Not yet keep edits, and Yes open Sent", async () => {
+    const router = await reachResult();
+
+    fireEvent.click(screen.getByRole("button", { name: "Looks right, draft the report" }));
+    const field = await screen.findByLabelText("Report text");
+    fireEvent.change(field, { target: { value: "Edited report text before the form." } });
+
+    // The act lets the copy's answer land, so the toast can say the text was copied.
+    await act(async () => {
+      fireEvent.click(screen.getByRole("link", { name: "Copy and open the form" }));
+    });
+
+    // Both happen inside the tap. The user's edit is what gets copied, with the location written in since they cut it.
+    expect(copyText).toHaveBeenCalledWith("Edited report text before the form.\nLocation: 2160 Shattuck Avenue, Berkeley");
+    // The button is a real link to the form in a new tab, so a phone never blocks it as a pop-up.
+    const openForm = screen.getByRole("link", { name: "Copy and open the form" });
+    expect(openForm).toHaveAttribute("href", "https://berkeleyca.qscend.com/311/request/add?typeId=631");
+    expect(openForm).toHaveAttribute("target", "_blank");
+    expect(copyText).toHaveBeenCalledTimes(1);
+    expect(openMailto).not.toHaveBeenCalled();
+    expect(screen.getByRole("status")).toHaveTextContent("Report text copied. Opening the form…");
+    // A second tap while the form is opening doesn't open a second tab.
+    // (fireEvent.click answers false when the tap was cancelled.)
+    expect(fireEvent.click(openForm)).toBe(false);
+    expect(copyText).toHaveBeenCalledTimes(1);
+
+    const sheet = await screen.findByRole("dialog", { name: "Did you submit the form?" });
+    expect(screen.queryByRole("status")).not.toBeInTheDocument();
+    expect(sheet).toHaveFocus();
+    expect(within(sheet).queryByText(/mail app/)).not.toBeInTheDocument();
+    fireEvent.click(within(sheet).getByRole("button", { name: "Not yet" }));
+
+    expect(screen.queryByRole("dialog", { name: "Did you submit the form?" })).not.toBeInTheDocument();
+    expect(router.state.location.pathname).toBe("/report");
+    expect(screen.getByLabelText("Report text")).toHaveValue("Edited report text before the form.");
+
+    // The form can be opened again, and the text is copied again.
+    expect(fireEvent.click(screen.getByRole("link", { name: "Copy and open the form" }))).toBe(true);
+    expect(copyText).toHaveBeenCalledTimes(2);
+    const sheetAgain = await screen.findByRole("dialog", { name: "Did you submit the form?" });
+    fireEvent.click(within(sheetAgain).getByRole("button", { name: "Yes, I submitted it" }));
+
+    expect(await screen.findByRole("heading", { name: "Sent to Berkeley Public Works" })).toBeInTheDocument();
+    expect(router.state.location.pathname).toBe("/sent");
+    expect(screen.getByText("You submitted it on their online portal.")).toBeInTheDocument();
+    expect(screen.queryByText(/by email/)).not.toBeInTheDocument();
+    expect(
+      screen.getByText("Test mode: nothing was filed unless you submitted the real form."),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/example\.com/)).not.toBeInTheDocument();
+
+    // Sent replaced Check the report in history, as it does for email.
+    await act(() => router.navigate(-1));
+    expect(router.state.location.pathname).not.toBe("/report");
+  });
+
+  it("copies the drafted text as it is, since it already names the location", async () => {
+    await reachResult();
+    fireEvent.click(screen.getByRole("button", { name: "Looks right, draft the report" }));
+    await screen.findByRole("heading", { name: "Check the report" });
+
+    fireEvent.click(screen.getByRole("button", { name: "Copy" }));
+
+    expect(copyText).toHaveBeenCalledWith("Overflowing trash can at 2160 Shattuck Avenue, Berkeley.");
+    expect(await screen.findByRole("status")).toHaveTextContent("Report text copied");
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  });
+
+  it("still opens the form when the phone refuses the copy, and says how to copy the text by hand", async () => {
+    vi.mocked(copyText).mockResolvedValue(false);
+    await reachResult();
+    fireEvent.click(screen.getByRole("button", { name: "Looks right, draft the report" }));
+    await screen.findByRole("heading", { name: "Check the report" });
+
+    fireEvent.click(screen.getByRole("link", { name: "Copy and open the form" }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "FixFinder couldn't copy your report text. Select the text above and copy it, then paste it into the form.",
+    );
+    expect(screen.queryByText(/Report text copied/)).not.toBeInTheDocument();
+    const sheet = await screen.findByRole("dialog", { name: "Did you submit the form?" });
+    fireEvent.click(within(sheet).getByRole("button", { name: "Not yet" }));
+    // The notice is still there after the sheet closes and after an edit, since the text still isn't copied.
+    expect(screen.getByRole("alert")).toHaveTextContent("FixFinder couldn't copy your report text.");
+    fireEvent.change(screen.getByLabelText("Report text"), { target: { value: "Edited after the refusal." } });
+    expect(screen.getByRole("alert")).toHaveTextContent("FixFinder couldn't copy your report text.");
+  });
+
+  it("plainly tells the user the report was not sent when the reporting channel is neither email nor an online portal", async () => {
+    vi.mocked(lookup).mockResolvedValue({
+      ...SAMPLE,
+      channel: { id: "berkeley-311-phone", kind: "phone", value: "(510) 981-2489" },
+    });
+    await reachResult();
+
+    fireEvent.click(screen.getByRole("button", { name: "Looks right, draft the report" }));
+    await screen.findByRole("heading", { name: "Check the report" });
+
+    // A phone channel keeps its draft, label, and note; the email and portal steps and test-mode lines stay off.
     expect(screen.getByText("Photo attached")).toBeInTheDocument();
     expect(screen.getByLabelText("Report text")).toHaveValue(
       "Overflowing trash can at 2160 Shattuck Avenue, Berkeley. Photo attached.",
     );
     expect(screen.getByText("Nothing is sent until you tap Submit.")).toBeInTheDocument();
-    expect(screen.getByText("Reporting channel: Online portal")).toBeInTheDocument();
+    expect(screen.getByText("Reporting channel: Phone")).toBeInTheDocument();
     expect(screen.queryByRole("list", { name: "Sending your photo" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("list", { name: "Finishing on the form" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Copy" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Copy and open the form" })).not.toBeInTheDocument();
     expect(screen.queryByText(/Test mode/)).not.toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: "Submit report" }));
@@ -1648,7 +1779,7 @@ describe("Real responsible party", () => {
     expect(screen.queryByText(/General route/)).not.toBeInTheDocument();
   });
 
-  it("shows the reporting channel on Check the report, as a link the user can open", async () => {
+  it("shows the reporting channel on Check the report, with the button linking to the party's own form", async () => {
     vi.mocked(lookup).mockResolvedValue(CALTRANS);
     await reachResult();
     await findAnswer();
@@ -1656,11 +1787,7 @@ describe("Real responsible party", () => {
     fireEvent.click(screen.getByRole("button", { name: "Looks right, draft the report" }));
     await screen.findByRole("heading", { name: "Check the report" });
     expect(screen.getByText("Reporting channel: Online portal")).toBeInTheDocument();
-    // Named for what it opens, not its web address.
-    expect(screen.getByRole("link", { name: "Open the online portal" })).toHaveAttribute(
-      "href",
-      "https://csr.dot.ca.gov",
-    );
+    expect(screen.getByRole("link", { name: "Copy and open the form" })).toHaveAttribute("href", "https://csr.dot.ca.gov");
     expect(screen.getByRole("link", { name: /Source: csr\.dot\.ca\.gov/ })).toBeInTheDocument();
     expect(screen.queryByText("Sample")).not.toBeInTheDocument();
   });

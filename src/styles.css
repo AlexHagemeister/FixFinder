@@ -306,6 +306,8 @@ div.result-photo { background: var(--photo-bg); }
 }
 .report-draft-card { gap: 12px; }
 .report-text-field { gap: 8px; }
+/* The Copy button sits at the far end of the Report text heading, away from the label. */
+.report-text-head { justify-content: space-between; }
 .report-textarea { min-height: 120px; line-height: 1.5; resize: vertical; }
 
 /* Primary button: full width and 58px tall, a large target near the screen edge (Fitts's law). */
@@ -318,6 +320,8 @@ div.result-photo { background: var(--photo-bg); }
   transition: transform 80ms ease, filter 80ms ease;
 }
 .btn.primary { background: var(--accent); color: var(--accent-fg); }
+/* A primary button that is a real link (Copy and open the form) looks like any other button. */
+a.btn { text-decoration: none; }
 /* Text button: the quieter way out below a primary button, still a full-width 46px target. */
 .btn.text { min-height: 46px; background: none; color: var(--link); font-size: 16px; }
 /* Off until it can do something, as Describe it yourself's Continue is with no text yet. */

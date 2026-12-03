@@ -89,7 +89,8 @@
 .ui-back { display: inline-flex; align-items: center; gap: 6px; height: 40px; font-weight: 700; font-size: 15px; color: var(--ui-accent); }
 /* Inline action beside a field (Edit, Change), and links. */
 .ui-action, .ui-link { display: inline-flex; align-items: center; gap: 5px; color: var(--ui-accent); font-weight: 700; font-size: 13.5px; }
-.ui-action { height: 32px; }
+/* Its own reset, so it also looks right on a screen that still uses the older classes (Check the report). */
+.ui-action { height: 40px; background: none; border: 0; padding: 0; font-family: inherit; cursor: pointer; }
 /* Button over a photo: frosted dark glass with a white edge, so it shows on any photo. */
 .ui-float { display: inline-flex; align-items: center; gap: 6px; height: 40px; padding: 0 15px 0 11px; border-radius: var(--ui-r-pill); background: rgba(15, 16, 18, 0.62); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); color: #fff; font-weight: 700; font-size: 14px; border: var(--ui-hair) solid rgba(255, 255, 255, 0.55); }
 
