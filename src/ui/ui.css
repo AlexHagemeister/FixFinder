@@ -46,12 +46,12 @@
 /* ---------- Screen ---------- */
 .ui-screen { min-height: 100dvh; display: flex; flex-direction: column; background: var(--ui-bg); color: var(--ui-fg); font-family: var(--ui-font); -webkit-font-smoothing: antialiased; }
 /* Base resets have zero specificity (:where), so every component class below wins over them. */
-:where(.ui-screen) *, :where(.ui-screen) *::before, :where(.ui-screen) *::after { box-sizing: border-box; }
-:where(.ui-screen) :where(button) { font: inherit; color: inherit; cursor: pointer; background: none; border: 0; padding: 0; text-align: inherit; }
-:where(.ui-screen) :where(input, textarea) { font: inherit; color: inherit; }
-:where(.ui-screen) :where(a) { color: inherit; text-decoration: none; }
-:where(.ui-screen) :focus { outline: none; }
-.ui-screen :focus-visible { outline: 1.5px solid rgba(76, 154, 255, 0.7); outline-offset: 2px; }
+:where(.ui-screen, .ui-sheet) *, :where(.ui-screen, .ui-sheet) *::before, :where(.ui-screen, .ui-sheet) *::after { box-sizing: border-box; }
+:where(.ui-screen, .ui-sheet) :where(button) { font: inherit; color: inherit; cursor: pointer; background: none; border: 0; padding: 0; text-align: inherit; }
+:where(.ui-screen, .ui-sheet) :where(input, textarea) { font: inherit; color: inherit; }
+:where(.ui-screen, .ui-sheet) :where(a) { color: inherit; text-decoration: none; }
+:where(.ui-screen, .ui-sheet) :focus { outline: none; }
+.ui-screen :focus-visible, .ui-sheet :focus-visible { outline: 1.5px solid rgba(76, 154, 255, 0.7); outline-offset: 2px; }
 .ui-body { flex: 1; display: flex; flex-direction: column; gap: 28px; padding: calc(16px + env(safe-area-inset-top)) 0 28px; }
 .ui-body > :not(.ui-bleed) { margin-inline: var(--ui-gutter); }
 .ui-actions { position: sticky; bottom: 0; display: flex; flex-direction: column; gap: 4px; padding: 12px var(--ui-gutter) calc(24px + env(safe-area-inset-bottom)); border-top: 1px solid var(--ui-line); background: var(--ui-bg); }
@@ -67,6 +67,9 @@
 .ui-value { font-size: 17px; font-weight: 700; letter-spacing: -0.01em; line-height: 1.35; }
 .ui-body-text { margin: 0; font-size: 15px; line-height: 1.6; color: var(--ui-muted); }
 .ui-small { margin: 0; font-size: 13px; line-height: 1.55; color: var(--ui-muted); }
+.ui-title-head { display: flex; flex-direction: column; gap: 8px; }
+.ui-title-head.is-alone { padding-top: 28px; }
+.ui-title-row { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
 .ui-label { display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; color: var(--ui-muted); }
 .ui-highlight { color: var(--ui-accent); }
 
@@ -86,7 +89,8 @@
 .ui-back { display: inline-flex; align-items: center; gap: 6px; height: 40px; font-weight: 700; font-size: 15px; color: var(--ui-accent); }
 /* Inline action beside a field (Edit, Change), and links. */
 .ui-action, .ui-link { display: inline-flex; align-items: center; gap: 5px; color: var(--ui-accent); font-weight: 700; font-size: 13.5px; }
-.ui-action { height: 32px; }
+/* Its own reset, so it also looks right on a screen that still uses the older classes (Check the report). */
+.ui-action { height: 40px; background: none; border: 0; padding: 0; font-family: inherit; cursor: pointer; }
 /* Button over a photo: frosted dark glass with a white edge, so it shows on any photo. */
 .ui-float { display: inline-flex; align-items: center; gap: 6px; height: 40px; padding: 0 15px 0 11px; border-radius: var(--ui-r-pill); background: rgba(15, 16, 18, 0.62); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); color: #fff; font-weight: 700; font-size: 14px; border: var(--ui-hair) solid rgba(255, 255, 255, 0.55); }
 
@@ -104,7 +108,7 @@
 
 /* ---------- Text inputs ---------- */
 .ui-field-label { display: block; font-size: 14px; font-weight: 700; margin-bottom: 10px; }
-.ui-input { width: 100%; height: 54px; border-radius: var(--ui-r-sm); background: var(--ui-surface); border: 1px solid var(--ui-edge-strong); padding: 0 16px; font-size: 16px; font-weight: 600; outline: none; transition: border-color 0.15s, box-shadow 0.15s; }
+.ui-input { width: 100%; height: 54px; border-radius: var(--ui-r-sm); background: var(--ui-surface); color: var(--ui-fg); font-family: var(--ui-font); border: 1px solid var(--ui-edge-strong); padding: 0 16px; font-size: 16px; font-weight: 600; outline: none; transition: border-color 0.15s, box-shadow 0.15s; }
 .ui-input::placeholder { color: var(--ui-faint); font-weight: 500; }
 .ui-input:focus { border-color: var(--ui-accent); box-shadow: 0 0 0 4px var(--ui-accent-soft); outline: none; }
 .ui-input.is-big { height: 56px; font-size: 24px; font-weight: 800; letter-spacing: -0.02em; padding: 0 14px; }
@@ -122,6 +126,7 @@
 .ui-row-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .ui-row-title { font-weight: 800; font-size: 16px; letter-spacing: -0.015em; line-height: 1.25; }
 .ui-row-meta { font-size: 12px; color: var(--ui-muted); margin-top: 4px; line-height: 1.5; }
+.ui-summary-row { display: flex; align-items: center; gap: 12px; }
 .ui-group { background: var(--ui-surface); border: 1px solid var(--ui-edge); border-radius: var(--ui-r-lg); overflow: hidden; }
 .ui-group-row { display: flex; align-items: center; gap: 14px; width: 100%; padding: 15px 16px; text-align: left; }
 .ui-group-row + .ui-group-row { border-top: 1px solid var(--ui-line); }
@@ -131,6 +136,8 @@
 .ui-chevron { color: var(--ui-faint); }
 .ui-section-head { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; }
 .ui-section-head .ui-section { flex: 1; }
+/* A one-line note right under a section heading (a placeholder section's note), before the section's content. */
+.ui-section-head + .ui-small { margin: -4px 0 12px; }
 .ui-count { font-size: 13px; font-weight: 700; color: var(--ui-faint); }
 
 /* ---------- Photos ---------- */
@@ -173,7 +180,7 @@
 .ui-rstatus .ui-icon { color: var(--ui-muted); }
 .ui-rstatus.is-ok, .ui-rstatus.is-ok .ui-icon { color: var(--ui-success); }
 
-/* ---------- Working's step list ---------- */
+/* ---------- Step list ---------- */
 .ui-steps { list-style: none; margin: 0; padding: 0; }
 .ui-step { display: flex; gap: 14px; position: relative; padding-bottom: 24px; }
 .ui-step:last-child { padding-bottom: 0; }
@@ -198,6 +205,8 @@
 .ui-nsteps { list-style: none; margin: 0; padding: 0; counter-reset: ui-n; display: flex; flex-direction: column; gap: 14px; }
 .ui-nsteps li { counter-increment: ui-n; display: flex; gap: 12px; font-size: 14px; line-height: 1.55; }
 .ui-nsteps li::before { content: counter(ui-n); width: 26px; height: 26px; margin-top: -1px; border-radius: 50%; border: 1px solid var(--ui-edge-strong); display: grid; place-items: center; font-size: 12px; font-weight: 800; color: var(--ui-muted); flex-shrink: 0; }
+/* A link inside a step keeps its 44px tap target without making its line taller than the others. */
+.ui-nsteps li a { margin-block: -12px; }
 .ui-quote { margin: 0; padding: 2px 0 2px 14px; border-left: 2px solid var(--ui-edge-strong); font-size: 14.5px; line-height: 1.6; }
 
 /* ---------- Tab bar and photo button ---------- */
@@ -219,12 +228,16 @@
 .ui-sheet-layer { position: fixed; inset: 0; z-index: 40; display: flex; flex-direction: column; justify-content: flex-end; }
 .ui-backdrop { position: absolute; inset: 0; background: rgba(5, 6, 8, 0.62); }
 .ui-sheet { position: relative; max-width: 480px; width: 100%; margin: 0 auto; background: var(--ui-bg); color: var(--ui-fg); font-family: var(--ui-font); border-radius: var(--ui-r-sheet) var(--ui-r-sheet) 0 0; border-top: 1px solid var(--ui-edge); padding: 12px 0 0; animation: ui-up 0.3s cubic-bezier(0.2, 0.8, 0.2, 1); }
+/* The sheet takes focus when it opens (see Sheet.tsx). It is not a control, so it shows no focus ring itself. */
+.ui-sheet:focus { outline: none; }
 .ui-sheet .ui-grab { width: 40px; height: 4px; border-radius: 2px; background: #34353a; margin: 0 auto 18px; }
 .ui-sheet-body { padding: 0 var(--ui-gutter); }
 .ui-sheet-body .ui-small { margin-top: 8px; }
 .ui-sheet .ui-actions { position: static; border-top: 0; padding-top: 20px; }
 @keyframes ui-up { from { transform: translateY(100%); } }
-.ui-toast { position: fixed; left: 50%; bottom: 140px; z-index: 50; transform: translateX(-50%); display: flex; align-items: center; gap: 8px; height: 40px; padding: 0 16px; border-radius: var(--ui-r-pill); background: var(--ui-surface-2); border: 1px solid var(--ui-edge-strong); color: var(--ui-fg); font-family: var(--ui-font); font-size: 13px; font-weight: 700; white-space: nowrap; animation: ui-rise 0.2s ease both; }
+.ui-toast { position: fixed; left: 50%; bottom: 140px; z-index: 50; transform: translateX(-50%); display: flex; align-items: center; gap: 8px; height: 40px; padding: 0 16px; border-radius: var(--ui-r-pill); background: var(--ui-surface-2); border: 1px solid var(--ui-edge-strong); color: var(--ui-fg); font-family: var(--ui-font); font-size: 13px; font-weight: 700; white-space: nowrap; animation: ui-toast-in 0.2s ease both; }
+/* Its own rise, so the toast stays centered (translateX) while it comes up. */
+@keyframes ui-toast-in { from { opacity: 0; transform: translate(-50%, 10px); } }
 .ui-toast .ui-icon { color: var(--ui-success); }
 
 /* ---------- Brand row ---------- */

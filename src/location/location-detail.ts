@@ -1,5 +1,5 @@
 // From the phone's position to the two things the location step produces (see GLOSSARY.md):
-// - the location, a short phrase a person would say, shown on Working and Result (VISION invariant 9), and
+// - the location, a short phrase a person would say, shown on Result (VISION invariant 9), and
 // - the location detail, the fuller record the lookup gets.
 
 import type { Position } from "./position.ts";

@@ -1,0 +1,129 @@
+// `bun run try-lookup <base-url> <case ids...>`: runs the real responsible-party lookup (#26) on Berkeley test cases
+// against a deployed Worker, usually a branch preview, and prints what each case expected next to what it got.
+//
+//   bun run try-lookup https://issue-26-find-responsible-party-fixfinder.alexhagemeister.workers.dev 1 8 10 16 23
+//
+// Every case in Berkeley makes one real model call, which spends the team's OpenRouter credit, so the script runs only
+// the cases named: there is no "run all". For each case it:
+// 1. downloads the case's photo from Wikimedia Commons at 1024 px and turns it into a JPEG, as the app shrinks photos,
+// 2. uses the case's fixed position as the phone's reading and builds the location detail the way the app does
+//    (src/location/location-detail.ts, Nominatim's reverse lookup at that position),
+// 3. sends the case's checkedDescription: the description as the user leaves it after checking the photo reader's
+//    suggestion. The photo reader is not called, so this tests the lookup alone. In the app the first lookup uses the
+//    photo reader's suggestion as it comes, and an edit by the user looks the party up again. Brian's description is
+//    not sent, since some of them give the answer away ("on state boulevard"),
+// 4. runs the app's own lookup path (src/lookup/find-responsible-party.ts): the Berkeley check, then the Worker route.
+// Nominatim allows one request a second and
+// asks for a User-Agent naming the app, so the script waits between requests and sends one.
+
+import sharp from "sharp";
+import { findLocation } from "../src/location/location-detail.ts";
+import { findResponsiblePartyFor } from "../src/lookup/find-responsible-party.ts";
+import { PARTIES } from "../src/routing/berkeley-routing.ts";
+import { TEST_CASES, type TestCase } from "../src/routing/berkeley-test-cases.ts";
+
+const USER_AGENT = "FixFinder-try-lookup/0.1 (student course project test script)";
+const NOMINATIM = "https://nominatim.openstreetmap.org/";
+const PHOTO_WIDTH = 1024;
+/** The accuracy the script claims for each position, as a good phone reading would have. */
+const ACCURACY_METERS = 10;
+
+const [baseUrl, ...caseIds] = process.argv.slice(2);
+if (!baseUrl || !/^https?:\/\//.test(baseUrl) || caseIds.length === 0) {
+  console.error("Usage: bun run try-lookup <base-url> <case ids...>");
+  console.error("Example: bun run try-lookup https://<branch>-fixfinder.alexhagemeister.workers.dev 1 8 10 16 23");
+  process.exit(1);
+}
+const unknown = caseIds.filter((id) => !TEST_CASES.some((testCase) => testCase.id === id));
+if (unknown.length > 0) {
+  console.error(`No test case with id ${unknown.join(", ")}. Ids: ${TEST_CASES.map((c) => c.id).join(" ")}`);
+  process.exit(1);
+}
+
+const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
+// Every request to Nominatim, including the app's own reverse lookup, goes through here: at most one a second, with a
+// User-Agent naming FixFinder (the browser sends a Referer instead, which Bun does not).
+const realFetch = globalThis.fetch;
+let lastNominatimAt = 0;
+globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+  const url = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
+  if (!url.startsWith(NOMINATIM)) return realFetch(input, init);
+  const wait = lastNominatimAt + 1100 - Date.now();
+  if (wait > 0) await sleep(wait);
+  lastNominatimAt = Date.now();
+  const headers = new Headers(init?.headers);
+  headers.set("User-Agent", USER_AGENT);
+  return realFetch(input, { ...init, headers });
+}) as typeof fetch;
+
+/** The case's photo as a JPEG no wider or taller than PHOTO_WIDTH. */
+async function downloadPhoto(fileUrl: string): Promise<Blob> {
+  const name = decodeURIComponent(fileUrl.split("/wiki/File:")[1] ?? "");
+  if (!name) throw new Error(`Not a Commons File: page: ${fileUrl}`);
+  const url = `https://commons.wikimedia.org/wiki/Special:FilePath/${encodeURIComponent(name)}?width=${PHOTO_WIDTH}`;
+  const response = await realFetch(url, { headers: { "User-Agent": USER_AGENT } });
+  if (!response.ok) throw new Error(`Commons answered ${response.status} for ${name}`);
+  const jpeg = await sharp(Buffer.from(await response.arrayBuffer()))
+    .rotate()
+    .resize({ width: PHOTO_WIDTH, height: PHOTO_WIDTH, fit: "inside", withoutEnlargement: true })
+    .jpeg({ quality: 85 })
+    .toBuffer();
+  return new Blob([new Uint8Array(jpeg)], { type: "image/jpeg" });
+}
+
+const partyIdByName = new Map<string, string>(PARTIES.map((party) => [party.name, party.id]));
+
+interface Outcome {
+  partyRight: boolean;
+  channelRight: boolean;
+}
+
+async function tryCase(testCase: TestCase): Promise<Outcome> {
+  const expected =
+    testCase.expectedParty === "out_of_bounds"
+      ? "outside Berkeley"
+      : `${testCase.expectedParty} / ${testCase.expectedChannel}${testCase.emergency ? " (emergency)" : ""}`;
+  console.log(`\nCase ${testCase.id}: ${testCase.description}`);
+  console.log(`  Location:  ${testCase.location}`);
+
+  const { latitude, longitude } = testCase.position;
+  const { detail, location } = await findLocation({ latitude, longitude, accuracyMeters: ACCURACY_METERS });
+  console.log(`  Found:     ${location ?? "(no name)"} at ${latitude.toFixed(5)}, ${longitude.toFixed(5)}`);
+
+  const photo = await downloadPhoto(testCase.photos[0]!.url);
+  const description = testCase.checkedDescription;
+  console.log(`  Description: ${description}`);
+  const answer = await findResponsiblePartyFor({ photo, description, location: detail }, { baseUrl });
+
+  if ("outsideBerkeley" in answer) {
+    console.log(`  Expected:  ${expected}`);
+    console.log("  Got:       outside Berkeley (no model call)");
+    const right = testCase.expectedParty === "out_of_bounds";
+    return { partyRight: right, channelRight: right };
+  }
+  const partyId = partyIdByName.get(answer.responsibleParty) ?? answer.responsibleParty;
+  const flags = [answer.emergency && "emergency", answer.generalRoute && "general route"].filter(Boolean).join(", ");
+  const partyRight = partyId === testCase.expectedParty;
+  const channelRight = partyRight && answer.channel.id === testCase.expectedChannel;
+  console.log(`  Expected:  ${expected}`);
+  console.log(`  Got:       ${partyId} / ${answer.channel.id}${flags ? ` (${flags})` : ""}`);
+  console.log(`  Party ${partyRight ? "right" : "WRONG"}, channel ${channelRight ? "right" : "WRONG"}`);
+  return { partyRight, channelRight };
+}
+
+console.log(`Trying ${caseIds.length} case(s) against ${baseUrl}. Each case in Berkeley makes one real model call.`);
+let parties = 0;
+let channels = 0;
+for (const id of caseIds) {
+  const testCase = TEST_CASES.find((c) => c.id === id)!;
+  try {
+    const outcome = await tryCase(testCase);
+    if (outcome.partyRight) parties += 1;
+    if (outcome.channelRight) channels += 1;
+  } catch (error) {
+    console.log(`  Failed: ${error instanceof Error ? error.message : String(error)}`);
+  }
+}
+console.log(`\nParty right: ${parties}/${caseIds.length}. Party and channel right: ${channels}/${caseIds.length}.`);
+console.log("Spend so far: bun run model-calls " + baseUrl);

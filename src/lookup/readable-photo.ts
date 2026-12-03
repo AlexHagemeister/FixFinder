@@ -1,6 +1,6 @@
 // Turns a HEIC photo into a JPEG when the browser cannot show it. iPhones save HEIC, and so can some Android phones.
-// Safari draws HEIC itself, but Chrome and Firefox cannot, so without this the photo would not show on Working or
-// Result, could not be shrunk, and the photo reader (which reads JPEG, PNG, WebP, and GIF) could not read it.
+// Safari draws HEIC itself, but Chrome and Firefox cannot, so without this the photo would not show on Result,
+// could not be shrunk, and the photo reader (which reads JPEG, PNG, WebP, and GIF) could not read it.
 //
 // The decoder (heic-to, libheif in WebAssembly) is about 3 MB, so it loads only when a photo needs it.
 
@@ -29,7 +29,7 @@ export async function readablePhoto(photo: File): Promise<File> {
     const name = `${photo.name.replace(/\.hei[cf]$/i, "") || "photo"}.jpg`;
     return new File([jpeg], name, { type: "image/jpeg", lastModified: photo.lastModified });
   } catch {
-    // The photo goes on as it is. The photo reader refuses it, and Working offers Retake photo and Describe it yourself.
+    // The photo goes on as it is. The photo reader refuses it, and Result offers Retake photo and Describe it yourself.
     return photo;
   }
 }

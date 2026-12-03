@@ -4,7 +4,7 @@ import { Icon } from "./Icon.tsx";
 export type StepStatusName = "waiting" | "current" | "done" | "failed";
 
 /**
- * What FixFinder is doing, one row per step (Working). A blue spinner on the current step; once a step is done its
+ * What FixFinder is doing, one row per step (the report flow's steps). A blue spinner on the current step; once a step is done its
  * detail becomes what it found.
  */
 export function StepList({ steps, label = "Steps" }: { steps: { title: ReactNode; detail: ReactNode; status: StepStatusName }[]; label?: string }) {
@@ -32,7 +32,8 @@ export function StepList({ steps, label = "Steps" }: { steps: { title: ReactNode
 export function NumberedSteps({ steps, label }: { steps: ReactNode[]; label?: string }) {
   return (
     <ol className="ui-nsteps" aria-label={label}>
-      {steps.map((step, i) => <li key={i}>{step}</li>)}
+      {/* The span keeps a step that mixes text and a link on one line beside its number. */}
+      {steps.map((step, i) => <li key={i}><span>{step}</span></li>)}
     </ol>
   );
 }

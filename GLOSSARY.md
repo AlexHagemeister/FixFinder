@@ -50,6 +50,10 @@ _Avoid_: department, office, city
 How a responsible party takes reports: an email address, an online portal, a phone number, or an API.
 _Avoid_: method, contact, intake
 
+**Routing table**:
+The table in `src/routing/` that says, for each kind of problem in each context, which responsible party FixFinder routes the report to and which of its reporting channels it uses, each with a source. The channel comes from the channel rule written there. See [docs/berkeley-test-cases.md](docs/berkeley-test-cases.md).
+_Avoid_: directory, agency list, contact sheet
+
 **Source**:
 Where FixFinder's answer about the responsible party came from, shown to the user so they can check it.
 _Avoid_: citation, reference, evidence
@@ -93,28 +97,32 @@ A section of a real screen that shows sample content, marked with a Sample chip 
 The page at `/parts` that shows every part of the design system in `src/ui/`, each with its rule. It is for the team and its agents, not for users. See [DESIGN-SYSTEM.md](DESIGN-SYSTEM.md).
 _Avoid_: storybook, style guide, component gallery
 
-**Working**:
-The screen FixFinder shows after the photo is taken, listing each step it takes (reading the photo, pinning down the location, finding who is responsible) and whether each one worked. When reading the photo doesn't work, Working stops there with a notice and next steps: Retake photo or Try again, and Describe it yourself.
-
 **Try again**:
-Working's main next step when FixFinder couldn't reach the photo reader. It reads the same photo again.
+Result's main next step when FixFinder couldn't reach the photo reader. It reads the same photo again. When a lookup of the responsible party fails, Try again in that row looks it up again.
 _Avoid_: retry, reload
 
 **Describe it yourself**:
-Working's quieter next step when reading the photo didn't work, and the screen it opens. The user types the description, and the report carries on with the same photo to Working and Result.
+Result's quieter next step when reading the photo didn't work, and the screen it opens. The user types the description, and the report carries on with the same photo back on Result.
 _Avoid_: manual entry, enter description
 
 **Location needed**:
 The screen FixFinder shows when the user denies location. It says FixFinder needs the location to find who is responsible and stops there, and offers Ask again, which carries on with the same photo. When the phone will likely not ask again, it lists the steps for turning location back on in the phone's settings.
 
 **Result**:
-The screen that shows what FixFinder found: the user's photo, the description, the location, the responsible party, and its source. Retake photo opens the camera for a new report, Looks right, draft the report opens Check the report, and Done goes back to Home.
+The screen FixFinder shows right after the photo is taken, and the one it works on: the user's photo in a short strip on top, then one row each for the description, the location, and the responsible party with its source. Each row fills in place with a mark for where its step stands (waiting, running, done, or failed). The Responsible party row waits greyed out until the description and location are in, and then the lookup starts on its own, with them as Result shows them; the row shows it running and then its answer, a notice and Try again if it fails, or a notice that FixFinder covers Berkeley only for now if the location is outside Berkeley. After the lookup, editing the description looks up the responsible party again; drafting waits for that, and if it fails, Result keeps the earlier answer with a notice and Try again. Picking a new location on Change location looks it up again from scratch, since the earlier answer was for another place. When reading the photo doesn't work, the Description row says so with a notice, and Result offers Retake photo or Try again, and Describe it yourself. Cancel, on the photo, goes back to Home until there is an answer; then the photo carries Retake photo, which opens the camera for a new report, and Done, which goes back to Home, and Looks right, draft the report at the bottom opens Check the report. Tapping the photo opens the photo viewer.
 
 **Check the report**:
-The screen after Result where the user reviews who the report goes to (with its source and reporting channel), the photo, the description, the location, and the drafted report text, and edits the report text before submitting.
+The screen after Result where the user reviews who the report goes to (with its source and reporting channel), the photo, the description, the location, and the drafted report text, and edits the report text before submitting. Its button at the bottom sends the report the way the reporting channel takes it: Submit by email opens the user's mail app, and Copy and open the form starts the portal handoff.
+
+**Portal handoff**:
+What Check the report does when the reporting channel is an online portal, since FixFinder can't fill in or submit another site's form. Copy and open the form copies the report text, with the location written in, and opens the responsible party's form in a new tab. The button is a real link to the form, so a phone doesn't block it as a pop-up. Numbered steps say what is left to do there, and a Copy button beside the report text copies it again. When the party's page needs something of its own before the form (a tap, a choice, a scroll past a menu), one step says so in the page's own words; the routing table holds it. Back in FixFinder, a sheet asks "Did you submit the form?": Yes opens Sent, and Not yet keeps the report text and the button.
+_Avoid_: redirect, deep link, autofill
+
+**Sent**:
+The screen shown after the user confirms they sent the report by email or submitted it on the responsible party's online portal. It confirms who the report went to, says how it went, and shows a placeholder section previewing the photo, description, and location that will be saved to My reports once saving is built.
 
 **Sample chip**:
-The small grey "Sample" chip beside a field on Result whose content is sample output, not FixFinder's real answer: the responsible party while FixFinder does not look it up yet, and the description when it came from the stand-in (until the user edits it, when the Your edit chip replaces it). Home's placeholder sections use the same chip.
+The small grey "Sample" chip beside a field on Result whose content is sample output, not FixFinder's real answer: the responsible party and the description when they came from the stand-in (until the user edits the description, when the Your edit chip replaces its chip). Home's placeholder sections use the same chip.
 _Avoid_: placeholder result (the note it replaced)
 
 **Your edit chip**:
@@ -125,23 +133,29 @@ The AI step that reads the photo and suggests the description, or says it couldn
 _Avoid_: classifier, vision model, image AI
 
 **Stand-in**:
-A part of FixFinder that answers with made-up but realistic output instead of doing the real work, so the team can build without spending the AI budget. `bun run dev` uses the stand-in photo reader, and the lookup is a stand-in for now.
+A part of FixFinder that answers with made-up but realistic output instead of doing the real work, so the team can build without spending the AI budget. `bun run dev` uses the stand-in photo reader and the stand-in lookup, and the live app uses the real ones.
 _Avoid_: mock (that means a test double), fake, dummy
 
+**Test mode**:
+While real report addresses are off (`USE_REAL_REPORT_ADDRESSES` in `src/flow/email-report.ts`), every report email goes to fixfinder-test@example.com instead of the responsible party. Check the report and Sent each say so in one line. An online portal has no test address to swap in, so in test mode the portal handoff still opens the real form, and its line tells testers to stop before the form's submit button. Test mode is about where a report goes; the stand-in and the Sample chip are about where an answer came from.
+
 **Change location**:
-The location picker opened from Result. The user moves the map beneath a centered pin and taps Use this location to keep the selected location. Cancel keeps the previous location.
+The location picker opened from Result. The user moves the map beneath a centered pin and taps Use this location to keep the selected location. Once the lookup has started, that looks up the responsible party again at the new location. Cancel keeps the previous location.
 
 **Map preview**:
-The small map on Result that shows the pin alongside the location. Tapping the map preview opens Change location.
+The small map on Result that shows the pin alongside the location, with OpenStreetMap's credit in its corner. Tapping the map preview opens Change location.
 
 **Result details**:
-The panel on Result that scrolls up over the bottom of the photo. It shows what FixFinder found and includes the map preview.
+The panel on Result below the photo strip, which stays in view above it. It holds the rows and the map preview, and scrolls only when they don't fit, such as while the description is being edited.
+
+**Photo viewer**:
+The full-screen view of the user's photo, shown whole, that opens when the user taps the photo on Result. Close, or the back gesture, returns to Result.
 
 **Notice**:
-A short orange message that says why FixFinder stopped, like Home's message when FixFinder could not find the location, Working's message when it couldn't read the photo, or Location needed's line when location is still off after Ask again.
+A short orange message that says why FixFinder stopped, like Home's message when FixFinder could not find the location, Result's message when it couldn't read the photo or look up who is responsible or the location is outside Berkeley, or Location needed's line when location is still off after Ask again.
 
 **Report flow**:
-The path one photo takes through the screens: Home, then Working, then Result, then Check the report, or Location needed when the user denies location, or Describe it yourself when FixFinder couldn't read the photo. In code, `ReportFlow` holds the report in progress.
+The path one photo takes through the screens: Home, then Result, then Check the report, then Sent, or Location needed when the user denies location, or Describe it yourself when FixFinder couldn't read the photo. In code, `ReportFlow` holds the report in progress.
 
 ## Rabbles and campaigns
 
