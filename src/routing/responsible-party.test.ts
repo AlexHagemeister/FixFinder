@@ -64,6 +64,13 @@ describe("checkAnswer", () => {
     });
     expect(checked).toEqual({ partyId: "solano-bid", channelIds: ["solano-bid-contact-form"], emergency: false });
   });
+
+  // The creeks "Report a Concern" page has no form (#53), so the lookup can never send a user there to fill one in.
+  it("never offers the UC creeks page as an online portal, even when the lookup picks only that", () => {
+    const checked = checkAnswer({ partyId: "uc-ehs-creeks", channelIds: ["uc-creeks-concern-form"], emergency: false });
+    expect(checked.channelIds).toEqual([]);
+    expect(chooseResponsibleParty(checked).channel.kind).not.toBe("form");
+  });
 });
 
 describe("chooseResponsibleParty", () => {
