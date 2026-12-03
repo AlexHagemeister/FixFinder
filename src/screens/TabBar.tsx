@@ -1,38 +1,34 @@
-import { NavLink, Outlet } from "react-router";
-import { TabHomeIcon, TabReportsIcon, TabSettingsIcon } from "../icons.tsx";
+import { useRef } from "react";
+import { Outlet } from "react-router";
+import { useReportFlow } from "../flow/flow-context.ts";
+import { Dock } from "../ui/index.ts";
+import { PhotoInput } from "./PhotoInput.tsx";
 
-// The tab bar's three tabs, in the core-app prototype's order (design/prototypes/core-app.html).
+// The tab bar's three tabs, in the prototype's order (design/system/prototype.html).
 const TABS = [
-  { to: "/", label: "Home", Icon: TabHomeIcon },
-  { to: "/reports", label: "My reports", Icon: TabReportsIcon },
-  { to: "/settings", label: "Settings", Icon: TabSettingsIcon },
+  { to: "/", label: "Home", icon: "home" as const },
+  { to: "/reports", label: "My reports", icon: "list" as const },
+  { to: "/settings", label: "Settings", icon: "sliders" as const },
 ];
 
-// Tab bar: moves between the main screens. NavLink marks the current tab with aria-current="page", which the styles
-// show too, so the user can see where they are (Nielsen 1). The tabs sit at the bottom edge, full width and 56 px
-// tall, so they are big, close targets for a thumb (Fitts's law).
-export function TabBar() {
-  return (
-    <nav className="tabbar" aria-label="Main">
-      {TABS.map(({ to, label, Icon }) => (
-        // `end` keeps Home from counting as current on every other tab, since every path starts with "/".
-        <NavLink key={to} to={to} end className="tab">
-          <Icon />
-          <span>{label}</span>
-        </NavLink>
-      ))}
-    </nav>
-  );
-}
-
-// Lays out a main screen above the tab bar. Only Home, My reports, and Settings sit inside it, so the report flow's
-// screens (Result, Location needed, Describe it yourself) have no tab bar: a tap on a tab cannot drop a report in progress.
-// Finishing or cancelling a report lands on Home, which brings the bar back.
+// Lays out a main screen above the dock: the tab bar, and the camera button that starts a report from any tab. The
+// tab bar marks the current tab (Nielsen 1), and the camera button sits at the bottom edge in thumb reach (Fitts's
+// law). Only Home, My reports, and Settings sit inside it, so the report flow's screens (Result, Location needed,
+// Describe it yourself) have no tab bar: a tap on a tab cannot drop a report in progress. Finishing or cancelling a
+// report lands on Home, which brings the dock back.
 export function TabScreens() {
+  const { startReport } = useReportFlow();
+  const photoInput = useRef<HTMLInputElement>(null);
+  const libraryInput = useRef<HTMLInputElement>(null);
+
   return (
     <div className="tabbed">
       <Outlet />
-      <TabBar />
+      {/* Take a photo opens the phone's rear camera through the hidden file input; Choose a photo opens the photos
+          already on the phone. Both go through the same report flow, and the photo stays on the phone. */}
+      <Dock tabs={TABS} onTakePhoto={() => photoInput.current?.click()} onChoosePhoto={() => libraryInput.current?.click()} />
+      <PhotoInput ref={photoInput} onPick={startReport} />
+      <PhotoInput ref={libraryInput} onPick={startReport} source="library" />
     </div>
   );
 }

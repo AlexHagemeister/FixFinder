@@ -21,7 +21,6 @@ export function FeedCard({
   countIcon = "user",
   end,
   onOpen,
-  header,
 }: {
   kind: FeedKind;
   /** The user's own report is part of it. */
@@ -35,27 +34,24 @@ export function FeedCard({
   countIcon?: IconName;
   end?: ReactNode;
   onOpen?: () => void;
-  /** At the top of its own page: no edge and no chevron, since it doesn't open anything. */
-  header?: boolean;
 }) {
-  const Top = header ? "div" : "button";
   return (
-    <div className={header ? "ui-feed-card is-header" : "ui-feed-card"} role={header ? undefined : "listitem"}>
-      <Top {...(header ? {} : { type: "button" as const, onClick: onOpen })} className="ui-feed-open">
+    <div className="ui-feed-card" role="listitem">
+      <button type="button" onClick={onOpen} className="ui-feed-open">
         <FeedThumb thumb={thumb} photos={photos} />
         <span className="ui-grow">
           <span className="ui-feed-tags">
             <Chip tone="kind">{kind}</Chip>
             {yours && <Chip tone="yours">Your report</Chip>}
           </span>
-          {header ? <h1 className="ui-row-title">{title}</h1> : <span className="ui-row-title">{title}</span>}
+          <span className="ui-row-title">{title}</span>
           <span className="ui-place">
             <Icon name="pin" size={13} />
             {place}
           </span>
         </span>
-        {!header && <span className="ui-chevron"><Icon name="chevron" /></span>}
-      </Top>
+        <span className="ui-chevron"><Icon name="chevron" /></span>
+      </button>
       <div className="ui-feed-foot">
         <span className="ui-feed-count">
           <Icon name={countIcon} size={15} />

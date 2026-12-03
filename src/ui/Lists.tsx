@@ -21,13 +21,49 @@ export function Field({ label, icon, chip, action, first, children }: { label: R
   );
 }
 
+/** One fact with a large icon beside it, so a list of short facts (a summary's points) isn't a wall of text. */
+export function Fact({ icon, label, children }: { icon: IconName; label: ReactNode; children: ReactNode }) {
+  return (
+    <div className="ui-fact">
+      <span className="ui-fact-icon">
+        <Icon name={icon} size={20} />
+      </span>
+      <div>
+        <span className="ui-label">{label}</span>
+        <p className="ui-fact-text">{children}</p>
+      </div>
+    </div>
+  );
+}
+
 /** A list of things that don't open (Problems near you). Rows sit on the page, split by thin lines. */
 export function Rows({ children }: { children: ReactNode }) {
   return <div className="ui-rows">{children}</div>;
 }
 
-/** One row in Rows: a title with its action on the right, then details, then anything else (like a ButtonPair). */
-export function Row({ title, meta, action, children }: { title: ReactNode; meta?: ReactNode; action?: ReactNode; children?: ReactNode }) {
+/**
+ * One row in Rows: a title with its action on the right, then details, then anything else (like a ButtonPair). With
+ * `onOpen`, the title and details become one button with a chevron that opens the row's own page; the action stays
+ * its own button beside it.
+ */
+export function Row({ title, meta, action, onOpen, children }: { title: ReactNode; meta?: ReactNode; action?: ReactNode; onOpen?: () => void; children?: ReactNode }) {
+  if (onOpen) {
+    return (
+      <div className="ui-row">
+        <div className="ui-row-top">
+          <button type="button" className="ui-row-open" onClick={onOpen}>
+            <span className="ui-row-title">
+              {title}
+              <Icon name="chevron" size={16} />
+            </span>
+            {meta && <span className="ui-row-meta">{meta}</span>}
+          </button>
+          {action}
+        </div>
+        {children}
+      </div>
+    );
+  }
   return (
     <div className="ui-row">
       <div className="ui-row-top">
@@ -61,15 +97,24 @@ export function Group({ children, label }: { children: ReactNode; label?: string
   return <div className="ui-group" role="list" aria-label={label}>{children}</div>;
 }
 
-/** A Settings-style row in a Group: icon tile, name, current value, chevron. */
+/**
+ * A Settings-style row in a Group: icon tile, name, current value, and a chevron when it opens something. Without
+ * `onClick` it is a plain row with no chevron, so it never looks tappable when it isn't.
+ */
 export function GroupRow({ icon, title, value, onClick }: { icon: IconName; title: ReactNode; value?: ReactNode; onClick?: () => void }) {
-  return (
-    <button type="button" className="ui-group-row" role="listitem" onClick={onClick}>
+  const content = (
+    <>
       <span className="ui-tile"><Icon name={icon} /></span>
       <span className="ui-grow">
         <span className="ui-name">{title}</span>
         {value && <span className="ui-small">{value}</span>}
       </span>
+    </>
+  );
+  if (!onClick) return <div className="ui-group-row" role="listitem">{content}</div>;
+  return (
+    <button type="button" className="ui-group-row" role="listitem" onClick={onClick}>
+      {content}
       <span className="ui-chevron"><Icon name="chevron" /></span>
     </button>
   );

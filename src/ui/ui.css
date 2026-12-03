@@ -46,14 +46,16 @@
 /* ---------- Screen ---------- */
 .ui-screen { min-height: 100dvh; display: flex; flex-direction: column; background: var(--ui-bg); color: var(--ui-fg); font-family: var(--ui-font); -webkit-font-smoothing: antialiased; }
 /* Base resets have zero specificity (:where), so every component class below wins over them. */
-:where(.ui-screen, .ui-sheet) *, :where(.ui-screen, .ui-sheet) *::before, :where(.ui-screen, .ui-sheet) *::after { box-sizing: border-box; }
-:where(.ui-screen, .ui-sheet) :where(button) { font: inherit; color: inherit; cursor: pointer; background: none; border: 0; padding: 0; text-align: inherit; }
-:where(.ui-screen, .ui-sheet) :where(input, textarea) { font: inherit; color: inherit; }
-:where(.ui-screen, .ui-sheet) :where(a) { color: inherit; text-decoration: none; }
-:where(.ui-screen, .ui-sheet) :focus { outline: none; }
+:where(.ui-screen, .ui-sheet, .ui-dock) *, :where(.ui-screen, .ui-sheet, .ui-dock) *::before, :where(.ui-screen, .ui-sheet, .ui-dock) *::after { box-sizing: border-box; }
+:where(.ui-screen, .ui-sheet, .ui-dock) :where(button) { font: inherit; color: inherit; cursor: pointer; background: none; border: 0; padding: 0; text-align: inherit; }
+:where(.ui-screen, .ui-sheet, .ui-dock) :where(input, textarea) { font: inherit; color: inherit; }
+:where(.ui-screen, .ui-sheet, .ui-dock) :where(a) { color: inherit; text-decoration: none; }
+:where(.ui-screen, .ui-sheet, .ui-dock) :focus { outline: none; }
 .ui-screen :focus-visible, .ui-sheet :focus-visible { outline: 1.5px solid rgba(76, 154, 255, 0.7); outline-offset: 2px; }
 .ui-body { flex: 1; display: flex; flex-direction: column; gap: 28px; padding: calc(16px + env(safe-area-inset-top)) 0 28px; }
 .ui-body > :not(.ui-bleed) { margin-inline: var(--ui-gutter); }
+/* A section that holds a Carousel runs edge to edge; its heading keeps the screen's edge. */
+.ui-bleed > .ui-section-head { margin-inline: var(--ui-gutter); }
 .ui-actions { position: sticky; bottom: 0; display: flex; flex-direction: column; gap: 4px; padding: 12px var(--ui-gutter) calc(24px + env(safe-area-inset-bottom)); border-top: 1px solid var(--ui-line); background: var(--ui-bg); }
 .ui-topbar { display: flex; align-items: center; justify-content: space-between; margin-bottom: -14px; }
 
@@ -62,6 +64,8 @@
 
 /* ---------- Type ---------- */
 .ui-display { margin: 0; font-family: var(--ui-font); font-size: 38px; line-height: 1.04; font-weight: 800; letter-spacing: -0.03em; }
+/* The highlighted word gets its own line, so the question lands on it. */
+.ui-display.is-hero .ui-highlight { display: block; }
 .ui-title { margin: 0; font-family: var(--ui-font); font-size: 28px; line-height: 1.12; font-weight: 800; letter-spacing: -0.025em; }
 .ui-section { margin: 0; font-family: var(--ui-font); line-height: 1.3; font-size: 17px; font-weight: 800; letter-spacing: -0.01em; }
 .ui-value { font-size: 17px; font-weight: 700; letter-spacing: -0.01em; line-height: 1.35; }
@@ -69,7 +73,11 @@
 .ui-small { margin: 0; font-size: 13px; line-height: 1.55; color: var(--ui-muted); }
 .ui-title-head { display: flex; flex-direction: column; gap: 8px; }
 .ui-title-head.is-alone { padding-top: 28px; }
+/* The user's photo, small, beside a screen's title (Describe the problem). */
+.ui-photo-head { display: flex; align-items: center; gap: 14px; }
 .ui-title-row { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+/* A chip beside a Display title lines up with the middle of its lowercase letters, not the middle of the line box. */
+.ui-title-row:has(.ui-display) > .ui-chip { position: relative; top: 4px; }
 .ui-label { display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; color: var(--ui-muted); }
 .ui-highlight { color: var(--ui-accent); }
 
@@ -85,6 +93,7 @@
 .ui-obtn.is-wide { flex: 1; height: 46px; }
 .ui-obtn.is-on, .ui-obtn.is-accent { border-color: var(--ui-accent); color: var(--ui-accent); background: var(--ui-accent-soft); }
 .ui-pair { display: flex; gap: 10px; }
+.ui-row > .ui-pair { margin-top: 14px; }
 /* Back and Cancel, top left. */
 .ui-back { display: inline-flex; align-items: center; gap: 6px; height: 40px; font-weight: 700; font-size: 15px; color: var(--ui-accent); }
 /* Inline action beside a field (Edit, Change), and links. */
@@ -116,6 +125,9 @@
 .ui-hint { margin-top: 10px; }
 
 /* ---------- Fields, rows, groups ---------- */
+.ui-fact { display: flex; align-items: flex-start; gap: 14px; }
+.ui-fact-icon { width: 44px; height: 44px; flex-shrink: 0; display: grid; place-items: center; border-radius: var(--ui-r-sm); background: var(--ui-surface-2); color: var(--ui-fg); }
+.ui-fact-text { margin: 3px 0 0; font-size: 15px; line-height: 1.5; color: var(--ui-fg); }
 .ui-field { padding: 18px 0; border-top: 1px solid var(--ui-line); }
 .ui-field.is-first { border-top: 0; padding-top: 0; }
 .ui-field-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 32px; }
@@ -124,6 +136,10 @@
 .ui-rows > .ui-row { padding: 16px 0; border-top: 1px solid var(--ui-line); }
 .ui-rows > .ui-row:last-child { border-bottom: 1px solid var(--ui-line); }
 .ui-row-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.ui-row-open { flex: 1; min-width: 0; display: flex; flex-direction: column; text-align: left; }
+.ui-row-open .ui-row-title { display: flex; align-items: center; gap: 2px; }
+.ui-row-open .ui-row-title .ui-icon { color: var(--ui-faint); }
+.ui-row-open .ui-row-meta { display: block; }
 .ui-row-title { font-weight: 800; font-size: 16px; letter-spacing: -0.015em; line-height: 1.25; }
 .ui-row-meta { font-size: 12px; color: var(--ui-muted); margin-top: 4px; line-height: 1.5; }
 .ui-summary-row { display: flex; align-items: center; gap: 12px; }
@@ -131,6 +147,7 @@
 .ui-group-row { display: flex; align-items: center; gap: 14px; width: 100%; padding: 15px 16px; text-align: left; }
 .ui-group-row + .ui-group-row { border-top: 1px solid var(--ui-line); }
 .ui-group-row .ui-tile { width: 36px; height: 36px; border-radius: 10px; background: var(--ui-surface-2); display: grid; place-items: center; color: var(--ui-muted); flex-shrink: 0; }
+.ui-block { display: block; }
 .ui-grow { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 .ui-group-row .ui-name { font-size: 15px; font-weight: 700; }
 .ui-chevron { color: var(--ui-faint); }
@@ -166,13 +183,24 @@
 .ui-timeline .ui-small { display: block; }
 
 /* ---------- Report card and report row ---------- */
-.ui-card { display: block; width: 100%; text-align: left; background: var(--ui-surface); border: 1px solid var(--ui-edge); border-radius: var(--ui-r-lg); padding: 16px; }
+.ui-card { display: flex; flex-direction: column; justify-content: flex-start; width: 100%; text-align: left; background: var(--ui-surface); border: 1px solid var(--ui-edge); border-radius: var(--ui-r-lg); padding: 16px; }
 .ui-card-top { display: flex; justify-content: space-between; gap: 10px; align-items: flex-start; }
 .ui-card-top > span:first-child { display: flex; flex-direction: column; }
 .ui-card-photo { display: block; width: 100%; margin: 12px 0 16px; height: 118px; border-radius: 14px; object-fit: cover; background: var(--ui-surface-2); }
 .ui-carousel { display: flex; gap: 12px; overflow-x: auto; padding: 0 var(--ui-gutter); scroll-snap-type: x mandatory; scroll-padding: 0 var(--ui-gutter); scrollbar-width: none; }
 .ui-carousel::-webkit-scrollbar { display: none; }
+.ui-detail-photo { height: 210px; border-radius: var(--ui-r-lg); overflow: hidden; background: var(--ui-surface-2); }
+.ui-detail-photo img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.ui-detail-photo { position: relative; }
+.ui-detail-photo.is-empty { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; color: var(--ui-faint); }
+.ui-detail-word { font-size: 13px; font-weight: 600; }
+.ui-detail-badge { position: absolute; right: 12px; bottom: 12px; display: inline-flex; align-items: center; gap: 5px; height: 28px; padding: 0 10px; border-radius: var(--ui-r-pill); background: rgba(15, 16, 18, 0.62); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); color: #fff; font-size: 13px; font-weight: 700; }
+.ui-detail-photo.is-scanning::after { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 2px; background: var(--ui-accent); box-shadow: 0 0 16px 4px var(--ui-accent-glow); animation: ui-scan 2.2s ease-in-out infinite alternate; }
+@keyframes ui-scan { to { top: calc(100% - 2px); } }
+@media (prefers-reduced-motion: reduce) { .ui-detail-photo.is-scanning::after { animation: none; top: 50%; } }
+.ui-card-gap { display: block; height: 16px; }
 .ui-carousel > .ui-card { flex: 0 0 264px; scroll-snap-align: start; }
+.ui-seeall { flex: 0 0 112px; scroll-snap-align: start; border-radius: var(--ui-r-lg); border: var(--ui-hair) dashed var(--ui-edge-strong); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; color: var(--ui-accent); font-weight: 700; font-size: 13px; text-align: center; padding: 14px; line-height: 1.35; }
 .ui-report-row { display: flex; align-items: center; gap: 14px; width: 100%; padding: 14px 16px; text-align: left; }
 .ui-report-row + .ui-report-row { border-top: 1px solid var(--ui-line); }
 .ui-report-row .ui-place { font-size: 12.5px; color: var(--ui-muted); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -193,6 +221,8 @@
 .ui-step.is-current .ui-mark { border-color: var(--ui-accent); box-shadow: 0 0 14px var(--ui-accent-glow); }
 .ui-step.is-done .ui-mark { background: var(--ui-fg); border-color: var(--ui-fg); color: var(--ui-ink); }
 .ui-step.is-failed .ui-mark { background: var(--ui-notice-soft); border-color: var(--ui-notice); color: var(--ui-notice); }
+.ui-step-body { flex: 1; min-width: 0; }
+.ui-step-action { flex-shrink: 0; margin-top: 2px; }
 .ui-step-title { display: block; font-size: 15px; font-weight: 700; line-height: 28px; }
 .ui-step.is-waiting .ui-step-title { color: var(--ui-faint); }
 .ui-step-detail { display: block; font-size: 13px; line-height: 1.5; color: var(--ui-muted); }
@@ -227,7 +257,7 @@
 /* ---------- Sheet and toast ---------- */
 .ui-sheet-layer { position: fixed; inset: 0; z-index: 40; display: flex; flex-direction: column; justify-content: flex-end; }
 .ui-backdrop { position: absolute; inset: 0; background: rgba(5, 6, 8, 0.62); }
-.ui-sheet { position: relative; max-width: 480px; width: 100%; margin: 0 auto; background: var(--ui-bg); color: var(--ui-fg); font-family: var(--ui-font); border-radius: var(--ui-r-sheet) var(--ui-r-sheet) 0 0; border-top: 1px solid var(--ui-edge); padding: 12px 0 0; animation: ui-up 0.3s cubic-bezier(0.2, 0.8, 0.2, 1); }
+.ui-sheet { position: relative; max-width: 440px; width: 100%; margin: 0 auto; background: var(--ui-bg); color: var(--ui-fg); font-family: var(--ui-font); border-radius: var(--ui-r-sheet) var(--ui-r-sheet) 0 0; border-top: 1px solid var(--ui-edge); padding: 12px 0 0; animation: ui-up 0.3s cubic-bezier(0.2, 0.8, 0.2, 1); }
 /* The sheet takes focus when it opens (see Sheet.tsx). It is not a control, so it shows no focus ring itself. */
 .ui-sheet:focus { outline: none; }
 .ui-sheet .ui-grab { width: 40px; height: 4px; border-radius: 2px; background: #34353a; margin: 0 auto 18px; }
@@ -247,7 +277,7 @@
 .ui-avatar { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; border: var(--ui-hair) solid var(--ui-edge-strong); }
 
 /* On a wide screen, keep the content in a phone-width column. */
-.ui-body, .ui-actions, .ui-dock { width: 100%; max-width: 480px; margin-inline: auto; }
+.ui-body, .ui-actions, .ui-dock { width: 100%; max-width: 440px; margin-inline: auto; }
 
 /* ---------- The /parts page (for the team, not part of the app) ---------- */
 .ui-part { display: flex; flex-direction: column; gap: 14px; padding-top: 24px; border-top: 1px solid var(--ui-line); }
@@ -281,18 +311,16 @@
 .ui-feed-open .ui-chevron { align-self: center; }
 .ui-feed-tags { display: flex; gap: 6px; margin-bottom: 6px; }
 .ui-feed-open .ui-row-title { display: block; }
+/* A feed card's title is one line; its own page shows it whole. */
+.ui-feed-card .ui-feed-open .ui-row-title { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ui-feed-open .ui-place { display: flex; align-items: center; gap: 4px; margin-top: 4px; font-size: 12.5px; color: var(--ui-muted); }
 .ui-feed-thumb { position: relative; width: 76px; height: 76px; border-radius: var(--ui-r-sm); background: var(--ui-surface-2); flex-shrink: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; color: var(--ui-muted); overflow: hidden; }
-.ui-feed-thumb img { width: 100%; height: 100%; object-fit: cover; }
+.ui-feed-thumb img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .ui-feed-thumb.is-map { color: var(--ui-fg); background: var(--ui-surface-2) repeating-linear-gradient(90deg, transparent 0 22px, var(--ui-track) 22px 24px); }
 .ui-feed-thumb-word { font-size: 10.5px; font-weight: 600; }
-.ui-feed-thumb:has(.ui-feed-badge) { padding-bottom: 18px; }
+.ui-feed-thumb:has(.ui-feed-badge):not(:has(img)) { padding-bottom: 18px; }
 .ui-feed-badge { position: absolute; right: 6px; bottom: 6px; display: inline-flex; align-items: center; gap: 3px; height: 18px; padding: 0 6px; border-radius: var(--ui-r-pill); background: var(--ui-bg); color: var(--ui-fg); font-size: 10.5px; font-weight: 700; }
 .ui-feed-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 52px; padding: 0 14px 12px; }
 .ui-feed-count { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--ui-muted); }
-.ui-feed-card.is-header { background: none; border: 0; border-radius: 0; }
-.ui-feed-card.is-header .ui-feed-open { padding: 0; }
-.ui-feed-card.is-header h1.ui-row-title { margin: 0; font-size: 20px; }
-.ui-feed-card.is-header .ui-feed-foot { padding: 14px 0 0; min-height: 0; }
 .ui-feed-status { display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 10px; border-radius: var(--ui-r-pill); background: var(--ui-surface-2); font-size: 12.5px; font-weight: 700; color: var(--ui-fg); }
 .ui-feed-status.is-ok { background: var(--ui-success-soft); color: var(--ui-success); }

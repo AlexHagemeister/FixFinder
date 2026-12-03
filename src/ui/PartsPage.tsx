@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import {
   ActionButton, BackButton, BigMark, BodyText, BrandRow, Button, ButtonPair, Carousel, Chip, Display, Dock,
-  ExternalLink, Feed, FeedCard, FeedStatus, Field, Group, GroupRow, Highlight, Icon, ICON_NAMES, Label, Notice, NumberedSteps,
-  PhotoOverlayButton, Quote, ReportCard, ReportRow, ReportStatus, Row, Rows, Screen, SectionHead, SectionTitle,
+  ExternalLink, Fact, Feed, FeedCard, FeedStatus, Field, Group, GroupRow, Highlight, Icon, ICON_NAMES, Label, Notice, NumberedSteps,
+  PhotoOverlayButton, Quote, ReportCard, ReportPhoto, ReportRow, ReportStatus, Row, Rows, Screen, SeeAllCard, SectionHead, SectionTitle,
   Sheet, Small, StatusTimeline, StepList, SummaryRow, TextArea, TextInput, Title, TitleHead, Toast, TopBar, Value,
 } from "./index.ts";
 import pothole from "./parts/pothole.webp";
@@ -177,6 +177,11 @@ export function PartsPage() {
         <BigMark icon="pinOff" />
       </Part>
 
+      <Part name="Fact" rule="A short fact with a large icon beside it, for a list of them (a summary's points), so it isn't a wall of text.">
+        <Fact icon="alert" label="Why it matters">Two reports say walking home feels unsafe.</Fact>
+        <Fact icon="clock" label="How long">First reported Nov 12. Newest report Nov 20.</Fact>
+      </Part>
+
       <Part name="Field" rule="One fact FixFinder found. Label with icon, chip after the label, action on the right, then the value.">
         <div>
           <Field first label="Location" icon="pin" chip={<Chip tone="yours" icon="pin">Your pick</Chip>} action={<ActionButton>Change</ActionButton>}>
@@ -189,9 +194,9 @@ export function PartsPage() {
         </div>
       </Part>
 
-      <Part name="Rows" rule="Lists that don't open sit on the page, split by thin lines, with their action on the right.">
+      <Part name="Rows" rule="Lists sit on the page, split by thin lines, with their action on the right. A row that opens its own page takes onOpen: its title gets a chevron.">
         <Rows>
-          <Row title="Pothole" meta="Shattuck Ave & Rose St · Reported by 4 people · 2 days ago" action={<Button variant="outline" icon="plus">Follow</Button>} />
+          <Row title="Pothole" meta="Shattuck Ave & Rose St · Reported by 4 people · 2 days ago" onOpen={() => setToast("Opens the pothole's page")} action={<Button variant="outline" icon="plus">Follow</Button>} />
           <Row title="Graffiti" meta="Milvia St & Allston Way · reported 3 weeks ago">
             <div className="ui-hint">
               <ButtonPair>
@@ -225,7 +230,13 @@ export function PartsPage() {
         <Carousel label="Your latest report">
           <ReportCard title="Pothole" place="2160 Shattuck Ave" photo={pothole} status="Received" line="Berkeley Public Works received it." />
           <ReportCard title="Broken streetlight" place="Telegraph Ave & Dwight Way" status="Submitted" line="Sent to Berkeley Public Works." />
+          <SeeAllCard to="/reports">See all your reports</SeeAllCard>
         </Carousel>
+      </Part>
+
+      <Part name="Report photo" rule="The photo, large, at the top of its own page (Report detail, a rabble, campaign, or problem). Shows how many photos a rabble holds; with no photo, an empty box with an icon stands in.">
+        <ReportPhoto src={pothole} photos={7} />
+        <ReportPhoto icon="pin" word="Civic Center Park" />
       </Part>
 
       <Part name="Report row" rule="A report in a list (My reports). Three lines only: what, where, one status line. Rows sit in a Group under a status heading.">
@@ -246,8 +257,8 @@ export function PartsPage() {
       <Part name="Feed card" rule="A problem, rabble, or campaign in a feed (Near you, My reports). The top opens its page; the bottom row holds how many are in it and one action or status. Its kind is a grey chip. At the top of its own page it loses its edge and chevron.">
         <Feed label="Feed card examples">
           <FeedCard kind="Rabble" title="Deep pothole in the bike lane" place="Shattuck & Center · 0.1 mi" thumb={pothole} photos={5} count="12 joined" end={<Button variant="outline">Join the rabble</Button>} />
-          <FeedCard kind="Rabble" yours title="Streetlight out for a week" place="Telegraph & Dwight" thumb="Streetlight" photos={7} count="7 joined" end={<FeedStatus status="Received" />} />
-          <FeedCard kind="Campaign" title="Public restrooms at Civic Center Park" place="Civic Center Park" thumb="pin" count="34 joined" end={<Chip tone="ok" icon="check">Joined</Chip>} />
+          <FeedCard kind="Rabble" yours title="Streetlight out" place="Telegraph & Dwight" thumb="Streetlight" photos={7} count="7 joined" end={<FeedStatus status="Received" />} />
+          <FeedCard kind="Campaign" title="Public restrooms open" place="Civic Center Park" thumb="pin" count="34 joined" end={<Chip tone="ok" icon="check">Joined</Chip>} />
           <FeedCard kind="Problem" title="Bus shelter glass smashed" place="University & Milvia · 0.3 mi" thumb="Bus shelter" count="1 report" countIcon="list" end={<Button variant="outline">Start a rabble</Button>} />
         </Feed>
       </Part>
@@ -262,10 +273,10 @@ export function PartsPage() {
         <StatusTimeline status="Received" details={["Sent to Berkeley Public Works · Nov 12", "Berkeley Public Works received it · Nov 14"]} waitingFor="Waiting for Berkeley Public Works" />
       </Part>
 
-      <Part name="Step list" rule="What FixFinder is doing, one row per step (the report flow's steps). Blue spinner on the current step; a done step shows what it found.">
+      <Part name="Step list" rule="What FixFinder is doing, one row per step (the report flow's steps). Blue spinner on the current step; a done step shows what it found, and an action like Edit on its right when the user can correct it.">
         <StepList
           steps={[
-            { title: "Reading the photo", detail: "Pothole", status: "done" },
+            { title: "Reading the photo", detail: "Pothole", status: "done", action: <ActionButton>Edit</ActionButton> },
             { title: "Pinning down the location", detail: "Getting your location", status: "current" },
             { title: "Finding who is responsible", detail: "Waiting", status: "waiting" },
           ]}

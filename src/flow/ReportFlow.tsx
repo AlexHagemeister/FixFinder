@@ -381,7 +381,7 @@ export function ReportFlow() {
 
   // Once the description and location are in, the lookup starts on its own, with them as Result shows them. The user
   // checks the answer, not a gate before it: an edit afterwards looks the party up again (Nielsen 3 and 9), and nothing
-  // goes out until they tap Looks right, draft the report (invariant 5).
+  // goes out until they tap Draft the report (invariant 5).
   const lookupReady =
     state.steps.photo === "done" && state.steps.location === "done" && state.steps.responsibleParty === "waiting";
   useEffect(() => {

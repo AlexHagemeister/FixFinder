@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Navigate, useNavigate, useSearchParams } from "react-router";
 import {
   MAX_DESCRIPTION_CHARS,
@@ -8,24 +8,32 @@ import {
   type StepId,
   type StepStatus,
 } from "../flow/flow-context.ts";
-import { AlertIcon, CheckIcon, ExternalIcon } from "../icons.tsx";
-import { PhotoOverlayButton } from "../ui/index.ts";
+import { AlertIcon, CheckIcon } from "../icons.tsx";
+import {
+  ActionButton,
+  BackButton,
+  Button,
+  ButtonPair,
+  Chip,
+  Display,
+  ExternalLink,
+  Field,
+  Notice,
+  PhotoOverlayButton,
+  ReportPhoto,
+  Screen,
+  Small,
+  StepList,
+  TextInput,
+  Title,
+  TopBar,
+  Value,
+} from "../ui/index.ts";
 import { PhotoInput } from "./PhotoInput.tsx";
 import { ChangeLocation } from "./ChangeLocation.tsx";
 import { LocationMapPreview } from "./LocationMapPreview.tsx";
 
 // A field's name, with a chip when the value is sample output or was edited by the user.
-function FieldName({ name, sample = false, edited = false }: { name: string; sample?: boolean; edited?: boolean }) {
-  const chip = edited ? { label: "Your edit", tone: "edited" } : sample ? { label: "Sample", tone: "sample" } : null;
-  if (!chip) return <span className="field-name">{name}</span>;
-  return (
-    <span className="field-head">
-      <span className="field-name">{name}</span>
-      <span className={`chip ${chip.tone}`}>{chip.label}</span>
-    </span>
-  );
-}
-
 // Each row's mark says where its step stands: a grey ring while it waits, a spinner while it runs, a green check once
 // it worked, and an alert mark when it didn't (VISION invariant 7, Nielsen 1).
 function StepMark({ status }: { status: StepStatus }) {
@@ -47,40 +55,12 @@ function StepMark({ status }: { status: StepStatus }) {
 }
 
 // What a row says before its step has an answer.
-const STEP_COPY: Record<StepId, { name: string; current: string }> = {
-  photo: { name: "Description", current: "Looking at what the photo shows" },
-  location: { name: "Location", current: "Getting your location" },
-  responsibleParty: { name: "Responsible party", current: "Checking who maintains this location" },
+// `name` labels the answer's field; `working` names the step while FixFinder is on it.
+const STEP_COPY: Record<StepId, { name: string; working: string; current: string }> = {
+  photo: { name: "Description", working: "Reading the photo", current: "Looking at what the photo shows" },
+  location: { name: "Location", working: "Pinning down the location", current: "Getting your location" },
+  responsibleParty: { name: "Responsible party", working: "Finding who is responsible", current: "Checking who maintains this location" },
 };
-
-// A row whose step has no answer yet: its mark, its name, and what the step is doing. `action` is a button on the
-// row's right, where Edit and Change sit in the rows above; `children` adds what a failed step says, on its own line
-// under the row's text, so a notice gets the row's full width.
-function StepRow({
-  id,
-  status,
-  detail,
-  action,
-  children,
-}: {
-  id: StepId;
-  status: StepStatus;
-  detail?: string;
-  action?: ReactNode;
-  children?: ReactNode;
-}) {
-  return (
-    <div className={["row", children && "row-wrap", status === "waiting" && "row-waiting"].filter(Boolean).join(" ")}>
-      <StepMark status={status} />
-      <div className="stack grow">
-        <span className="field-name">{STEP_COPY[id].name}</span>
-        <span className="small">{detail ?? (status === "current" ? STEP_COPY[id].current : "Waiting")}</span>
-      </div>
-      {action}
-      {children && <div className="row-below">{children}</div>}
-    </div>
-  );
-}
 
 // The photo whole, on its own, opened by tapping the photo on Result. Like Change location, it is a modal dialog behind
 // a search param, so the back gesture closes it instead of leaving Result (Nielsen 3).
@@ -135,9 +115,10 @@ const RECHECK_NOTICE = {
   outsideBerkeley: "FixFinder covers Berkeley only for now, and this location is outside Berkeley. This is still its earlier answer.",
 } as const;
 
-// Result: the one screen of the report flow after the photo. It fills in the description, the location, and the
-// responsible party in place, each row with its mark (VISION invariant 7). Once the description and location are done,
-// the lookup starts on its own; the user checks the answer, and can edit the description to look it up again.
+// Result: the one screen of the report flow after the photo. First it shows Working on your report: the photo and
+// one step at a time, each with its mark, as FixFinder reads the photo, pins down the location, and finds who is
+// responsible (VISION invariant 7). Once the lookup has an answer, or has failed, it shows the answer: the photo on
+// top, then the description, location, and responsible party, which the user checks and can correct (invariant 8).
 export function Result() {
   const {
     photo,
@@ -225,249 +206,302 @@ export function Result() {
     setEditing(false);
   }
 
-  return (
-    <main className="screen result-screen">
-      {/* The photo is a short strip so all three rows and the one current action fit on a phone without scrolling
-          (aesthetic and minimalist design, Nielsen 8). It is shown whole, letterboxed over a blurred copy of itself, so
-          a portrait photo's problem is never cropped out; tapping it opens it full screen. */}
-      <div className="result-photo-wrap">
+  // The description editor, the same whether FixFinder is still working or has its answer. While it works, the user
+  // can correct the description as soon as it is in, and the lookup uses the edit (VISION invariants 5 and 8).
+  // `big` edits the headline in place on the answer; the step list on the working screen uses the normal size.
+  const descriptionForm = (big: boolean) => (
+    <form className="edit-description-form" onSubmit={onSave}>
+      <TextInput
+        id="edit-description"
+        label="Description"
+        big={big}
+        value={draft}
+        onChange={(event) => setDraft(event.target.value)}
+        onKeyDown={(event) => {
+          if (event.key === "Escape") cancelEditing();
+        }}
+        maxLength={MAX_DESCRIPTION_CHARS}
+        enterKeyHint="done"
+        autoFocus
+      />
+      <ButtonPair>
+        <Button variant="outline" wide onClick={cancelEditing}>
+          Cancel
+        </Button>
+        <Button variant="outline-accent" wide type="submit">
+          Save
+        </Button>
+      </ButtonPair>
+    </form>
+  );
+
+  // Until FixFinder has the description and the location, and the lookup has an answer or has failed, Result shows
+  // what it is doing, one step at a time (VISION invariant 7, Nielsen 1). A photo it couldn't read stops here too.
+  const working =
+    steps.photo !== "done" ||
+    !description ||
+    steps.location !== "done" ||
+    !shownLocation ||
+    (steps.responsibleParty !== "done" && steps.responsibleParty !== "failed") ||
+    (steps.responsibleParty === "done" && !result);
+  if (working) {
+    const stepOrder = [steps.photo, steps.location, steps.responsibleParty];
+    const at = stepOrder.findIndex((status) => status !== "done");
+    return (
+      <Screen
+        label="Result"
+        actions={
+          photoProblem ? (
+            // The next steps keep the photo: Try again reads it again, and Describe it yourself carries on with it. A
+            // photo FixFinder couldn't make out leads with Retake photo, since reading the same photo again would not help.
+            <>
+              {photoProblem === "unclear" ? (
+                <Button icon="camera" onClick={() => photoInput.current?.click()}>
+                  Retake photo
+                </Button>
+              ) : (
+                <Button icon="retry" onClick={retryPhoto}>
+                  Try again
+                </Button>
+              )}
+              <Button variant="text" onClick={() => navigate("/describe")}>
+                Describe it yourself
+              </Button>
+            </>
+          ) : undefined
+        }
+      >
+        {/* Cancel lands on Home, which ends the report (user control and freedom, Nielsen 3). */}
+        <TopBar end={!photoProblem && at >= 0 && <Small>Step {at + 1} of 3</Small>}>
+          <BackButton arrow={false} onClick={() => navigate("/")}>
+            Cancel
+          </BackButton>
+        </TopBar>
         {unshownUrl === photo.url ? (
-          <div className="result-photo" role="img" aria-label="Your photo" />
+          <div className="ui-detail-photo" role="img" aria-label="Your photo" />
+        ) : (
+          <ReportPhoto src={photo.url} alt="Your photo" scanning={!photoProblem} onError={() => setUnshownUrl(photo.url)} />
+        )}
+        <Title>Working on your report</Title>
+        <StepList
+          label="Steps"
+          steps={[
+            {
+              title: STEP_COPY.photo.working,
+              status: steps.photo,
+              // What FixFinder read, with Your edit once the user changed it, and Edit beside it (Nielsen 3, 6).
+              detail:
+                steps.photo === "done" && description
+                  ? editing
+                    ? descriptionForm(false)
+                    : (
+                        <span className="step-found">
+                          <span>{description.text}</span>
+                          {description.edited && (
+                            <Chip tone="yours" icon="pencil">
+                              Your edit
+                            </Chip>
+                          )}
+                        </span>
+                      )
+                  : steps.photo === "failed" && photoProblem
+                    ? PHOTO_PROBLEM_COPY[photoProblem].detail
+                    : steps.photo === "current"
+                      ? STEP_COPY.photo.current
+                      : "Waiting",
+              action:
+                steps.photo === "done" && description && !editing ? (
+                  <ActionButton ref={editButtonRef} aria-label="Edit description" onClick={startEditing}>
+                    Edit
+                  </ActionButton>
+                ) : undefined,
+            },
+            {
+              title: STEP_COPY.location.working,
+              status: steps.location,
+              detail:
+                steps.location === "done" && shownLocation
+                  ? (shownLocation.location ?? "Location name unavailable")
+                  : steps.location === "current"
+                    ? STEP_COPY.location.current
+                    : "Waiting",
+            },
+            {
+              title: STEP_COPY.responsibleParty.working,
+              status: steps.responsibleParty,
+              detail: steps.responsibleParty === "current" ? STEP_COPY.responsibleParty.current : "Waiting",
+            },
+          ]}
+        />
+        {photoProblem && <Notice>{PHOTO_PROBLEM_COPY[photoProblem].notice}</Notice>}
+        <PhotoInput ref={photoInput} onPick={startReport} />
+      </Screen>
+    );
+  }
+
+  // The answer, laid out like the prototype: the photo big on top, and a sheet over its lower edge with what FixFinder
+  // found. The description is the sheet's headline, since it is what the user checks first (Nielsen 8).
+  return (
+    <Screen
+      label="Result"
+      actions={
+        !editing && found ? (
+          <>
+            {/* Off while the lookup runs again, so a report cannot be drafted for an answer that is about to change. */}
+            <Button disabled={rechecking} iconAfter="arrow" onClick={() => navigate("/report")}>
+              Draft the report
+            </Button>
+            <Button variant="text" onClick={() => navigate("/")}>
+              Done for now
+            </Button>
+          </>
+        ) : undefined
+      }
+    >
+      {/* The photo fills its box; tapping it opens it whole, so nothing cropped out is lost. Retake photo opens the
+          camera, and a new photo starts a new report; if the user closes the camera without a photo, Result stays.
+          Without an answer (the lookup failed) the photo carries Cancel instead, which goes back to Home and ends the
+          report (Nielsen 3). Both step aside while the description editor, with its own Cancel, is open. */}
+      <div className="ui-bleed result-hero">
+        {unshownUrl === photo.url ? (
+          <div className="result-hero-photo" role="img" aria-label="Your photo" />
         ) : (
           <>
-            <img className="result-photo-backdrop" src={photo.url} alt="" aria-hidden="true" />
-            <img className="result-photo" src={photo.url} alt="Your photo" onError={() => setUnshownUrl(photo.url)} />
+            <img className="result-hero-photo" src={photo.url} alt="Your photo" onError={() => setUnshownUrl(photo.url)} />
             <button type="button" className="result-photo-open" aria-label="Show the whole photo" onClick={openPhotoViewer} />
           </>
         )}
-        {/* The way out sits on the photo instead of its own bar, to give the rows the room. Until there is an answer,
-            Cancel lands on Home, which ends the report (user control and freedom, Nielsen 3). Once there is one,
-            Retake photo opens the camera, as its label says, and a new photo starts a new report; if the user closes
-            the camera without a photo, Result stays. Done goes back to Home. Cancel and Done step aside while the
-            description editor is open, which has its own Cancel. */}
-        <div className="result-overlay">
-          {found ? (
-            <PhotoOverlayButton icon="camera" onClick={() => photoInput.current?.click()}>
-              Retake photo
-            </PhotoOverlayButton>
-          ) : (
-            !editing && (
+        {!editing && (
+          <span className="result-hero-float">
+            {found ? (
+              <PhotoOverlayButton icon="camera" onClick={() => photoInput.current?.click()}>
+                Retake photo
+              </PhotoOverlayButton>
+            ) : (
               <PhotoOverlayButton icon="x" onClick={() => navigate("/")}>
                 Cancel
               </PhotoOverlayButton>
-            )
-          )}
-          {found && !editing && (
-            <PhotoOverlayButton icon="check" onClick={() => navigate("/")}>
-              Done
-            </PhotoOverlayButton>
-          )}
-        </div>
+            )}
+          </span>
+        )}
         <PhotoInput ref={photoInput} onPick={startReport} />
       </div>
-      <div className="scroll result-scroll">
-        <div className="result-details">
-          {/* One heading that stays the same from the photo to the answer, so nothing below it moves (Nielsen 8). */}
-          <h1 className="h-l">Your report</h1>
-          <div className="card rows">
-            {steps.photo !== "done" || !description ? (
-              <StepRow
-                id="photo"
-                status={steps.photo}
-                detail={steps.photo === "failed" && photoProblem ? PHOTO_PROBLEM_COPY[photoProblem].detail : undefined}
-              >
-                {photoProblem && (
-                  <p className="notice" role="alert">
-                    {PHOTO_PROBLEM_COPY[photoProblem].notice}
-                  </p>
-                )}
-              </StepRow>
-            ) : editing ? (
-              <div className="row">
-                <StepMark status="done" />
-                <form className="stack grow edit-description-form" onSubmit={onSave}>
-                  <label className="field-name" htmlFor="edit-description">
-                    Description
-                  </label>
-                  <input
-                    id="edit-description"
-                    className="text-input"
-                    type="text"
-                    value={draft}
-                    onChange={(event) => setDraft(event.target.value)}
-                    onKeyDown={(event) => {
-                      if (event.key === "Escape") cancelEditing();
-                    }}
-                    maxLength={MAX_DESCRIPTION_CHARS}
-                    autoComplete="off"
-                    enterKeyHint="done"
-                    autoFocus
-                  />
-                  <div className="btn-row">
-                    <button type="button" className="btn small" onClick={cancelEditing}>
-                      Cancel
-                    </button>
-                    <button type="submit" className="btn small primary">
-                      Save
-                    </button>
-                  </div>
-                </form>
+      <div className="ui-bleed result-sheet">
+        <div className="result-grab" />
+        <p className="result-kicker">Here is what FixFinder found</p>
+        {description &&
+          (editing ? (
+            <div className="result-desc">{descriptionForm(true)}</div>
+          ) : (
+            <div className="result-desc" role="group" aria-label="Description">
+              <div className="result-desc-row">
+                <Display>{description.text}</Display>
+                <ActionButton ref={editButtonRef} icon="pencil" aria-label="Edit description" onClick={startEditing}>
+                  Edit
+                </ActionButton>
               </div>
-            ) : (
-              <button ref={editButtonRef} type="button" className="row row-button" onClick={startEditing}>
-                <StepMark status="done" />
-                <span className="stack grow">
-                  {/* A Sample chip marks stand-in output; "Your edit" marks a description the user changed here. */}
-                  <FieldName name="Description" sample={description.sample} edited={description.edited} />
-                  <span className="value">{description.text}</span>
-                </span>
-                <span className="row-action">Edit</span>
-              </button>
+              {/* "Here is what FixFinder found" already says the description is FixFinder's, so it carries no Sample
+                  chip; "Your edit" marks a description the user changed here. */}
+              {description.edited && (
+                <Chip tone="yours" icon="pencil">
+                  Your edit
+                </Chip>
+              )}
+            </div>
+          ))}
+        {shownLocation && (
+          <Field
+            label="Location"
+            icon="pin"
+            chip={
+              correctedLocation && (
+                <Chip tone="yours" icon="pin">
+                  Your pick
+                </Chip>
+              )
+            }
+            action={
+              <ActionButton aria-label="Change location" aria-describedby="result-location" onClick={openLocationPicker}>
+                Change
+              </ActionButton>
+            }
+          >
+            <Value id="result-location">{shownLocation.location ?? "Location name unavailable"}</Value>
+            {!shownLocation.location && (
+              <Small>
+                {correctedLocation
+                  ? "FixFinder saved the pin you chose."
+                  : "FixFinder couldn't put this location into words. It still uses where your phone was to find who is responsible."}
+              </Small>
             )}
-            {steps.location !== "done" || !shownLocation ? (
-              <StepRow id="location" status={steps.location} />
-            ) : (
-              <div className="row">
-                <StepMark status="done" />
-                <div className="stack grow">
-                  <button
-                    type="button"
-                    className="location-change"
-                    aria-label="Change location"
-                    aria-describedby="result-location"
-                    onClick={openLocationPicker}
-                  >
-                    <span className="stack grow">
-                      <span className="field-name">Location</span>
-                      <span className="value" id="result-location">{shownLocation.location ?? "Location name unavailable"}</span>
-                    </span>
-                    <span className="location-change-signifier">Change</span>
-                  </button>
-                  {correctedLocation && <span className="chip location-pick">Your pick</span>}
-                  {!shownLocation.location && (correctedLocation ? (
-                    <span className="small">FixFinder saved the pin you chose.</span>
-                  ) : (
-                    <span className="small">
-                      FixFinder couldn't put this location into words. It still uses where your phone was to find who
-                      is responsible.
-                    </span>
-                  ))}
-                  <LocationMapPreview location={shownLocation} onChange={openLocationPicker} />
-                </div>
-              </div>
-            )}
+            <LocationMapPreview location={shownLocation} onChange={openLocationPicker} />
+          </Field>
+        )}
+        <div ref={answerRowRef}>
+          <Field
+            label="Responsible party"
+            icon="building"
+            chip={found && !rechecking && result.placeholder && <Chip tone="sample">Sample</Chip>}
+          >
             {!found ? (
-              <StepRow
-                id="responsibleParty"
-                status={steps.responsibleParty}
-                detail={
-                  steps.responsibleParty !== "failed"
-                    ? undefined
-                    : outsideBerkeley
-                      ? "Outside Berkeley"
-                      : "Couldn't finish the lookup"
-                }
-                action={
-                  // A failed first lookup puts Try again on the row's right, where Edit and Change sit in the rows
-                  // above (Nielsen 9). Outside Berkeley has none: looking again would give the same answer. Old .btn,
-                  // like the description editor's buttons.
-                  steps.responsibleParty === "failed" && !outsideBerkeley ? (
-                    <button type="button" className="btn small row-next" onClick={tryLookupAgain}>
-                      Try again
-                    </button>
-                  ) : undefined
-                }
-              >
-                {/* The first lookup failed, so there is no earlier answer to keep: a notice here, on the same screen,
-                    instead of ending the report (Nielsen 9). Outside Berkeley says so plainly, not a guess. */}
-                {steps.responsibleParty === "failed" && (
-                  <p className="notice" role="alert">
-                    {outsideBerkeley
-                      ? "FixFinder covers Berkeley only for now, and this location is outside Berkeley. If the problem is in Berkeley, tap Change location."
-                      : "FixFinder couldn't look up who is responsible. Try again."}
-                  </p>
+              // The first lookup failed, so there is no earlier answer to keep: a notice here, on the same screen,
+              // instead of ending the report (Nielsen 9). Outside Berkeley says so plainly, not a guess, and has no Try
+              // again, since looking again would give the same answer.
+              <div className="result-party-problem">
+                <span className="result-party-status">
+                  <StepMark status="failed" />
+                  <Value>{outsideBerkeley ? "Outside Berkeley" : "Couldn't finish the lookup"}</Value>
+                </span>
+                <Notice>
+                  {outsideBerkeley
+                    ? "FixFinder covers Berkeley only for now, and this location is outside Berkeley. If the problem is in Berkeley, tap Change location."
+                    : "FixFinder couldn't look up who is responsible. Try again."}
+                </Notice>
+                {!outsideBerkeley && (
+                  <Button variant="outline" icon="retry" onClick={tryLookupAgain}>
+                    Try again
+                  </Button>
                 )}
-              </StepRow>
+              </div>
             ) : (
-              <div className={recheckProblem ? "row row-wrap" : "row"} ref={answerRowRef}>
-                {/* The lookup again after an edit spins like the first lookup; a failed one keeps the earlier answer. */}
-                <StepMark status={rechecking ? "current" : "done"} />
-                <div className="stack grow">
-                  <FieldName name="Responsible party" sample={!rechecking && result.placeholder} />
-                  {/* While the lookup runs again for an edited description, the old answer is not shown as the answer. */}
-                  <span className="value" aria-live="polite">
-                    {rechecking ? "Checking again with your edit" : result.responsibleParty}
-                  </span>
-                  {/* Old .small, not src/ui's Small: Small's muted grey is set for the dark design system and reads
-                      too pale on this screen's light card. */}
-                  {!rechecking && result.generalRoute && (
-                    <span className="small">
-                      General route, not a specific match: FixFinder couldn't tell who is responsible
-                      {result.emergency ? "." : ", so this goes to the City's general 311 form."}
-                    </span>
-                  )}
-                  {/* An emergency says so here, with the number to call, not first on Check the report (Nielsen 1).
-                      Emergency channels are phone lines, so the number is a tap to call. */}
-                  {!rechecking && result.emergency && (
-                    <span className="small">
-                      <strong>FixFinder read this as an emergency.</strong> Call{" "}
-                      <a href={`tel:${result.channel.value.replace(/[^\d+]/g, "")}`}>{result.channel.value}</a>.
-                    </span>
-                  )}
-                  {!rechecking && (
-                    <a className="source" href={result.source.url} target="_blank" rel="noopener noreferrer">
-                      Source: {result.source.name}
-                      <ExternalIcon />
-                    </a>
-                  )}
-                </div>
-                {/* A lookup again that did not give a new answer: the earlier answer stays above, and the notice and
-                    Try again go under it at the row's full width (Nielsen 9). */}
+              <>
+                {/* While the lookup runs again for an edited description, it spins like the first lookup, and the old
+                    answer is not shown as the answer. */}
+                <span className="result-party-status" aria-live="polite">
+                  {rechecking && <StepMark status="current" />}
+                  <Value>{rechecking ? "Checking again with your edit" : result.responsibleParty}</Value>
+                </span>
+                {!rechecking && result.generalRoute && (
+                  <Small>
+                    General route, not a specific match: FixFinder couldn't tell who is responsible
+                    {result.emergency ? "." : ", so this goes to the City's general 311 form."}
+                  </Small>
+                )}
+                {/* An emergency says so here, with the number to call, not first on Check the report (Nielsen 1).
+                    Emergency channels are phone lines, so the number is a tap to call. */}
+                {!rechecking && result.emergency && (
+                  <Small>
+                    <strong>FixFinder read this as an emergency.</strong> Call{" "}
+                    <a href={`tel:${result.channel.value.replace(/[^\d+]/g, "")}`}>{result.channel.value}</a>.
+                  </Small>
+                )}
+                {!rechecking && <ExternalLink href={result.source.url}>Source: {result.source.name}</ExternalLink>}
+                {/* A lookup again that did not give a new answer: the earlier answer stays above, with the notice and
+                    Try again under it (Nielsen 9). */}
                 {recheckProblem && (
-                  <div className="row-below stack recheck-problem" ref={recheckProblemRef}>
-                    <p className="notice" role="alert">
-                      {RECHECK_NOTICE[recheckProblem]}
-                    </p>
+                  <div className="result-party-problem" ref={recheckProblemRef}>
+                    <Notice>{RECHECK_NOTICE[recheckProblem]}</Notice>
                     {recheckProblem === "failed" && (
-                      <button type="button" className="btn small" onClick={tryLookupAgain}>
+                      <Button variant="outline" icon="retry" onClick={tryLookupAgain}>
                         Try again
-                      </button>
+                      </Button>
                     )}
                   </div>
                 )}
-              </div>
+              </>
             )}
-          </div>
+          </Field>
         </div>
-      </div>
-      {/* The bottom area is there from the start, empty until it has something to hold, so its arrival never moves the
-          rows or covers the answer (Nielsen 8). It holds the next steps when the photo could not be read, and the step
-          forward once there is an answer. Old .btn classes, like the rest of this screen. */}
-      <div className="actions result-actions">
-        {!editing && photoProblem && (
-          // The next steps keep the photo: Try again reads it again, and Describe it yourself carries on with it. A
-          // photo FixFinder couldn't make out leads with Retake photo, since reading the same photo again would not help.
-          <>
-            {photoProblem === "unclear" ? (
-              <button type="button" className="btn primary" onClick={() => photoInput.current?.click()}>
-                Retake photo
-              </button>
-            ) : (
-              <button type="button" className="btn primary" onClick={retryPhoto}>
-                Try again
-              </button>
-            )}
-            <button type="button" className="btn text" onClick={() => navigate("/describe")}>
-              Describe it yourself
-            </button>
-          </>
-        )}
-        {!editing && found && (
-          // Off while the lookup runs again, so a report cannot be drafted for an answer that is about to change.
-          <button type="button" className="btn primary" disabled={rechecking} onClick={() => navigate("/report")}>
-            Looks right, draft the report
-          </button>
-        )}
       </div>
       {viewingPhoto && <PhotoViewer url={photo.url} onClose={() => navigate(-1)} />}
       {editingLocation && shownLocation && (
@@ -480,6 +514,6 @@ export function Result() {
           }}
         />
       )}
-    </main>
+    </Screen>
   );
 }

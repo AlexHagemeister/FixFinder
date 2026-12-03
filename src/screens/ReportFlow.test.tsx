@@ -168,13 +168,26 @@ async function lookupStarts() {
 // Waits for the responsible party's answer on Result. Result's heading stays the same through every stage, so the
 // answer's arrival shows in its step forward, which appears only then.
 function findAnswer() {
-  return screen.findByRole("button", { name: "Looks right, draft the report" });
+  return screen.findByRole("button", { name: "Draft the report" });
 }
 
-// The mark on the Result row named `name`: waiting, current (a spinner), done, or failed.
+// Each step's name in Working on your report, by the name of the answer's field it fills.
+const STEP_TITLES: Record<string, string> = {
+  Description: "Reading the photo",
+  Location: "Pinning down the location",
+  "Responsible party": "Finding who is responsible",
+};
+
+// Where the step behind the Result field named `name` stands: waiting, current (a spinner), done, or failed. While
+// FixFinder works, that's the step's mark in the step list. Once there is an answer, a field without a mark is done.
 function markOf(name: string) {
-  const mark = screen.getByText(name).closest(".row")!.querySelector(".mark")!;
-  if (mark.classList.contains("done")) return "done";
+  const stepList = screen.queryByRole("list", { name: "Steps" });
+  if (stepList) {
+    const step = within(stepList).getByText(STEP_TITLES[name]).closest("li")!;
+    return (["waiting", "current", "done", "failed"] as const).find((status) => step.classList.contains(`is-${status}`));
+  }
+  const mark = screen.getByText(name).closest(".ui-field")!.querySelector(".mark");
+  if (!mark || mark.classList.contains("done")) return "done";
   if (mark.classList.contains("failed")) return "failed";
   return mark.querySelector(".spin") ? "current" : "waiting";
 }
@@ -225,7 +238,7 @@ describe("Report flow", () => {
     await findAnswer();
     const edit = screen.getByRole("button", { name: "Change location" });
 
-    fireEvent.click(screen.getByRole("button", { name: /Description.*Edit/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Edit description" }));
     fireEvent.change(screen.getByLabelText("Description"), { target: { value: "Broken curb" } });
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
 
@@ -257,7 +270,7 @@ describe("Report flow", () => {
     fireEvent.click(screen.getByRole("button", { name: "Use this location" }));
     expect(await screen.findByText("Your pick")).toBeInTheDocument();
     expect(screen.getByText("2000 Oxford Street, Berkeley")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /Description.*Your edit.*Broken curb/ })).toBeInTheDocument();
+    expect(screen.getByRole("group", { name: "Description" })).toHaveTextContent(/Broken curb.*Your edit/);
     expect(screen.getByRole("button", { name: "Change location on the map" }))
       .toHaveAccessibleDescription("2000 Oxford Street, Berkeley");
     expect(reverseGeocode).toHaveBeenLastCalledWith(37.87, -122.27);
@@ -272,12 +285,11 @@ describe("Report flow", () => {
 
     const file = await takePhoto();
 
-    expect(await screen.findByRole("heading", { name: "Your report" })).toBeInTheDocument();
+    expect(await screen.findByRole("main", { name: "Result" })).toBeInTheDocument();
     expect(router.state.location.pathname).toBe("/result");
     expect(screen.getByRole("img", { name: "Your photo" })).toHaveAttribute("src", "blob:photo");
-    expect(screen.getByText("Description")).toBeInTheDocument();
-    expect(screen.getByText("Location")).toBeInTheDocument();
-    expect(screen.getByText("Responsible party")).toBeInTheDocument();
+    const steps = within(screen.getByRole("list", { name: "Steps" }));
+    for (const title of Object.values(STEP_TITLES)) expect(steps.getByText(title)).toBeInTheDocument();
 
     // Location is asked for after the photo is read, on the location step. The Description row shows what it found.
     await vi.waitFor(() => expect(geo.getCurrentPosition).toHaveBeenCalledTimes(1));
@@ -295,8 +307,7 @@ describe("Report flow", () => {
     expect(router.state.historyAction).toBe("PUSH");
 
     expect(screen.getByRole("img", { name: "Your photo" })).toHaveAttribute("src", "blob:photo");
-    expect(screen.getByText("Description")).toBeInTheDocument();
-    expect(screen.getByText("Overflowing trash can")).toBeInTheDocument();
+    expect(screen.getByRole("group", { name: "Description" })).toHaveTextContent("Overflowing trash can");
     expect(screen.getByText("Berkeley Public Works")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: /Source: City of Berkeley, Street Repair page/ })).toHaveAttribute(
       "href",
@@ -310,7 +321,7 @@ describe("Report flow", () => {
 
     const file = await choosePhoto();
 
-    expect(await screen.findByRole("heading", { name: "Your report" })).toBeInTheDocument();
+    expect(await screen.findByRole("main", { name: "Result" })).toBeInTheDocument();
     await vi.waitFor(() => expect(geo.getCurrentPosition).toHaveBeenCalledTimes(1));
     geo.allow();
     await lookupStarts();
@@ -330,7 +341,7 @@ describe("Report flow", () => {
     fireEvent.error(await screen.findByRole("img", { name: "Your photo" }));
     const box = screen.getByRole("img", { name: "Your photo" });
     expect(box.tagName).toBe("DIV");
-    expect(box).toHaveClass("result-photo");
+    expect(box).toHaveClass("ui-detail-photo");
   });
 
   it("opens Location needed for a chosen photo when the user denies location", async () => {
@@ -428,10 +439,10 @@ describe("Report flow", () => {
     await findAnswer();
     expect(screen.getAllByText("Sample")).toHaveLength(1);
     expect(screen.getByText("Responsible party").parentElement).toHaveTextContent("Sample");
-    expect(screen.getByText("Description").parentElement).not.toHaveTextContent("Sample");
+    expect(screen.getByRole("group", { name: "Description" })).not.toHaveTextContent("Sample");
   });
 
-  it("marks the description as sample output too when it came from the stand-in photo reader", async () => {
+  it("marks only the responsible party as sample output, not the description, when the stand-in photo reader answered", async () => {
     vi.mocked(describePhoto).mockResolvedValue({ outcome: "described", description: "Pothole", sample: true });
     const geo = stubGeolocation();
     await renderAt("/");
@@ -441,8 +452,8 @@ describe("Report flow", () => {
     await lookupStarts();
 
     await findAnswer();
-    expect(screen.getByText("Description").parentElement).toHaveTextContent("Sample");
-    expect(screen.getAllByText("Sample")).toHaveLength(2);
+    expect(screen.getByRole("group", { name: "Description" })).not.toHaveTextContent("Sample");
+    expect(screen.getAllByText("Sample")).toHaveLength(1);
   });
 
   it("stops on Result with Retake photo and Describe it yourself when FixFinder can't tell what the problem is", async () => {
@@ -520,7 +531,7 @@ describe("Report flow", () => {
     fireEvent.change(field, { target: { value: "  Broken   bench " } });
     fireEvent.click(go);
 
-    expect(await screen.findByRole("heading", { name: "Your report" })).toBeInTheDocument();
+    expect(await screen.findByRole("main", { name: "Result" })).toBeInTheDocument();
     expect(router.state.location.pathname).toBe("/result");
     expect(screen.getByText("Broken bench")).toBeInTheDocument();
     expect(markOf("Description")).toBe("done");
@@ -533,7 +544,7 @@ describe("Report flow", () => {
     expect(await findAnswer()).toBeInTheDocument();
     expect(screen.getByText("Broken bench")).toBeInTheDocument();
     // The user's own description is not sample output.
-    expect(screen.getByText("Description").parentElement).not.toHaveTextContent("Sample");
+    expect(screen.getByRole("group", { name: "Description" })).not.toHaveTextContent("Sample");
     expect(lookup).toHaveBeenCalledWith({ photo: file, description: "Broken bench", location: expect.objectContaining(BERKELEY) });
     expect(describePhoto).toHaveBeenCalledTimes(1);
   });
@@ -549,7 +560,7 @@ describe("Report flow", () => {
     await screen.findByRole("heading", { name: "Describe the problem" });
     fireEvent.click(screen.getByRole("button", { name: "Back" }));
 
-    expect(await screen.findByRole("heading", { name: "Your report" })).toBeInTheDocument();
+    expect(await screen.findByRole("main", { name: "Result" })).toBeInTheDocument();
     expect(router.state.location.pathname).toBe("/result");
     expect(screen.getByRole("button", { name: "Retake photo" })).toBeInTheDocument();
   });
@@ -572,7 +583,7 @@ describe("Report flow", () => {
 
     const retake = new File(["new photo"], "retake.jpg", { type: "image/jpeg" });
     fireEvent.change(input, { target: { files: [retake] } });
-    expect(await screen.findByRole("heading", { name: "Your report" })).toBeInTheDocument();
+    expect(await screen.findByRole("main", { name: "Result" })).toBeInTheDocument();
     // The new report replaces the old one in history, so the back gesture goes Home.
     expect(router.state.location.pathname).toBe("/result");
     expect(router.state.historyAction).toBe("REPLACE");
@@ -631,7 +642,7 @@ describe("Report flow", () => {
 
     await takePhoto();
 
-    expect(await screen.findByRole("heading", { name: "Your report" })).toBeInTheDocument();
+    expect(await screen.findByRole("main", { name: "Result" })).toBeInTheDocument();
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });
 
@@ -656,7 +667,7 @@ describe("Report flow", () => {
     expect(screen.getByRole("navigation", { name: "Main" })).toBeInTheDocument();
 
     await takePhoto();
-    expect(await screen.findByRole("heading", { name: "Your report" })).toBeInTheDocument();
+    expect(await screen.findByRole("main", { name: "Result" })).toBeInTheDocument();
     expect(screen.queryByRole("navigation", { name: "Main" })).not.toBeInTheDocument();
 
     await vi.waitFor(() => expect(geo.getCurrentPosition).toHaveBeenCalled());
@@ -665,7 +676,7 @@ describe("Report flow", () => {
     expect(await findAnswer()).toBeInTheDocument();
     expect(screen.queryByRole("navigation", { name: "Main" })).not.toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole("button", { name: "Done" }));
+    fireEvent.click(screen.getByRole("button", { name: "Done for now" }));
     expect(await screen.findByRole("heading", { name: "See something broken?" })).toBeInTheDocument();
     expect(screen.getByRole("navigation", { name: "Main" })).toBeInTheDocument();
   });
@@ -735,7 +746,7 @@ describe("Filling in Result", () => {
     expect(markOf("Location")).toBe("current");
     expect(markOf("Responsible party")).toBe("waiting");
     // Edit is there as soon as the description is, while the location step carries on.
-    expect(screen.getByRole("button", { name: /Description.*Overflowing trash can.*Edit/ })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Edit description" })).toBeInTheDocument();
     expect(lookup).not.toHaveBeenCalled();
 
     geo.allow();
@@ -757,7 +768,7 @@ describe("Filling in Result", () => {
     expect(lookup).toHaveBeenCalledWith({ photo: file, description: DESCRIPTION.text, location: expect.objectContaining(BERKELEY) });
     expect(await findAnswer()).toBeInTheDocument();
     expect(lookup).toHaveBeenCalledTimes(1);
-    expect(screen.getByRole("button", { name: "Done" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Done for now" })).toBeInTheDocument();
   });
 
   it("shows the photo whole on a tap, and closing it, or going back, stays on Result", async () => {
@@ -780,7 +791,7 @@ describe("Filling in Result", () => {
     await act(() => router.navigate(-1));
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     expect(router.state.location.pathname).toBe("/result");
-    expect(screen.getByRole("heading", { name: "Your report" })).toBeInTheDocument();
+    expect(screen.getByRole("main", { name: "Result" })).toBeInTheDocument();
   });
 
   it("sends an edit made while the location step ran to the first lookup, without a lookup for the edit itself", async () => {
@@ -790,12 +801,13 @@ describe("Filling in Result", () => {
     const file = await takePhoto();
     await vi.waitFor(() => expect(geo.getCurrentPosition).toHaveBeenCalledTimes(1));
 
-    fireEvent.click(screen.getByRole("button", { name: /Description.*Fallen street sign pole/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Edit description" }));
     fireEvent.change(screen.getByLabelText("Description"), { target: { value: "  Downed   streetlight " } });
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
-    const descriptionHead = screen.getByText("Description").parentElement!;
-    expect(descriptionHead).toHaveTextContent("Your edit");
-    expect(descriptionHead).not.toHaveTextContent("Sample");
+    const descriptionStep = screen.getByText(STEP_TITLES.Description).closest("li")!;
+    expect(descriptionStep).toHaveTextContent("Downed streetlight");
+    expect(descriptionStep).toHaveTextContent("Your edit");
+    expect(descriptionStep).not.toHaveTextContent("Sample");
     expect(lookup).not.toHaveBeenCalled();
 
     geo.allow();
@@ -815,7 +827,7 @@ describe("Filling in Result", () => {
     // The report stays on Result with what was found so far.
     expect(router.state.location.pathname).toBe("/result");
     expect(screen.getByText("Overflowing trash can")).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Looks right, draft the report" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Draft the report" })).not.toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: "Try again" }));
     expect(await findAnswer()).toBeInTheDocument();
@@ -833,7 +845,7 @@ describe("Filling in Result", () => {
     expect(markOf("Responsible party")).toBe("current");
 
     vi.mocked(lookup).mockResolvedValueOnce({ ...SAMPLE, responsibleParty: "Berkeley Public Works Electrical" });
-    fireEvent.click(screen.getByRole("button", { name: /Description.*Overflowing trash can/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Edit description" }));
     fireEvent.change(screen.getByLabelText("Description"), { target: { value: "Downed streetlight" } });
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
 
@@ -848,7 +860,7 @@ describe("Filling in Result", () => {
     await renderAt("/");
     const file = await takePhoto();
     await vi.waitFor(() => expect(geo.getCurrentPosition).toHaveBeenCalledTimes(1));
-    fireEvent.click(screen.getByRole("button", { name: /Description.*Overflowing trash can/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Edit description" }));
     fireEvent.change(screen.getByLabelText("Description"), { target: { value: "Broken bench" } });
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
     answerAfter(A_PERSON_ANSWERING_MS);
@@ -947,7 +959,7 @@ describe("Location needed", () => {
     fireEvent.click(screen.getByRole("button", { name: "Ask again" }));
 
     // Back on Result, at the location step: the photo step is already done, and the photo is not read again.
-    expect(await screen.findByRole("heading", { name: "Your report" })).toBeInTheDocument();
+    expect(await screen.findByRole("main", { name: "Result" })).toBeInTheDocument();
     expect(router.state.location.pathname).toBe("/result");
     expect(screen.getByText("Overflowing trash can")).toBeInTheDocument();
     expect(describePhoto).toHaveBeenCalledTimes(1);
@@ -976,7 +988,7 @@ describe("Location needed", () => {
     expect(screen.queryByRole("list", { name: "Steps to turn location on" })).not.toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: "Ask again" }));
-    await screen.findByRole("heading", { name: "Your report" });
+    await screen.findByRole("main", { name: "Result" });
     await vi.waitFor(() => expect(geo.getCurrentPosition).toHaveBeenCalledTimes(2));
     geo.fail(1); // The phone denies on its own, with no time for a person to answer.
 
@@ -1074,7 +1086,7 @@ describe("App start with a saved photo", () => {
       const geo = stubGeolocation();
       const router = await renderAt(path);
 
-      expect(await screen.findByRole("heading", { name: "Your report" })).toBeInTheDocument();
+      expect(await screen.findByRole("main", { name: "Result" })).toBeInTheDocument();
       expect(router.state.location.pathname).toBe("/result");
       // The saved description comes back, so the photo is not read (and paid for) again.
       expect(screen.getByText("Overflowing trash can")).toBeInTheDocument();
@@ -1170,37 +1182,38 @@ describe("Editing the description on Result", () => {
   it("lets the user edit FixFinder's pre-filled suggestion and marks the new description as their edit", async () => {
     await reachResult();
 
-    const row = screen.getByRole("button", { name: /Description.*Overflowing trash can/ });
+    const row = screen.getByRole("button", { name: "Edit description" });
     expect(row).toHaveTextContent("Edit");
+    expect(screen.getByRole("group", { name: "Description" })).toHaveTextContent("Overflowing trash can");
     expect(screen.queryByText("Your edit")).not.toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Done" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Done for now" })).toBeInTheDocument();
 
     fireEvent.click(row);
     const input = screen.getByLabelText("Description");
     expect(input).toHaveValue("Overflowing trash can");
     // Done hides while the editor is open so Save is the sole primary button.
-    expect(screen.queryByRole("button", { name: "Done" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Done for now" })).not.toBeInTheDocument();
 
     fireEvent.change(input, { target: { value: "  Smashed   bus shelter glass " } });
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
 
-    expect(screen.queryByLabelText("Description")).not.toBeInTheDocument();
+    expect(screen.queryByRole("textbox", { name: "Description" })).not.toBeInTheDocument();
     expect(screen.getByText("Smashed bus shelter glass")).toBeInTheDocument();
-    expect(screen.getByText("Description").parentElement).toHaveTextContent("Your edit");
-    expect(screen.getByRole("button", { name: "Done" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /Description.*Smashed bus shelter glass/ })).toHaveFocus();
+    expect(screen.getByRole("group", { name: "Description" })).toHaveTextContent("Your edit");
+    expect(screen.getByRole("button", { name: "Done for now" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Edit description" })).toHaveFocus();
   });
 
-  it("clears the Sample chip and marks Your edit when the user edits a stand-in description", async () => {
+  it("marks Your edit when the user edits a stand-in description", async () => {
     vi.mocked(describePhoto).mockResolvedValue({ outcome: "described", description: "Pothole", sample: true });
     await reachResult();
 
-    expect(screen.getByText("Description").parentElement).toHaveTextContent("Sample");
-    fireEvent.click(screen.getByRole("button", { name: /Description.*Pothole/ }));
+    expect(screen.getByRole("group", { name: "Description" })).not.toHaveTextContent("Your edit");
+    fireEvent.click(screen.getByRole("button", { name: "Edit description" }));
     fireEvent.change(screen.getByLabelText("Description"), { target: { value: "Deep pothole in bike lane" } });
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
 
-    const descriptionHead = screen.getByText("Description").parentElement!;
+    const descriptionHead = screen.getByRole("group", { name: "Description" })!;
     expect(descriptionHead).not.toHaveTextContent("Sample");
     expect(descriptionHead).toHaveTextContent("Your edit");
     expect(screen.getByText("Deep pothole in bike lane")).toBeInTheDocument();
@@ -1210,37 +1223,36 @@ describe("Editing the description on Result", () => {
     vi.mocked(describePhoto).mockResolvedValue({ outcome: "described", description: "Pothole", sample: true });
     await reachResult();
 
-    fireEvent.click(screen.getByRole("button", { name: /Description.*Pothole/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Edit description" }));
     fireEvent.change(screen.getByLabelText("Description"), { target: { value: "Something else" } });
     fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
 
-    expect(screen.queryByLabelText("Description")).not.toBeInTheDocument();
+    expect(screen.queryByRole("textbox", { name: "Description" })).not.toBeInTheDocument();
     expect(screen.getByText("Pothole")).toBeInTheDocument();
-    expect(screen.getByText("Description").parentElement).toHaveTextContent("Sample");
     expect(screen.queryByText("Your edit")).not.toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /Description.*Pothole/ })).toHaveFocus();
+    expect(screen.getByRole("button", { name: "Edit description" })).toHaveFocus();
 
-    fireEvent.click(screen.getByRole("button", { name: /Description.*Pothole/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Edit description" }));
     fireEvent.change(screen.getByLabelText("Description"), { target: { value: "Another draft" } });
     fireEvent.keyDown(screen.getByLabelText("Description"), { key: "Escape" });
 
-    expect(screen.queryByLabelText("Description")).not.toBeInTheDocument();
+    expect(screen.queryByRole("textbox", { name: "Description" })).not.toBeInTheDocument();
     expect(screen.getByText("Pothole")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /Description.*Pothole/ })).toHaveFocus();
+    expect(screen.getByRole("button", { name: "Edit description" })).toHaveFocus();
   });
 
   it("keeps the description as it was when left empty or unchanged", async () => {
     await reachResult();
 
-    fireEvent.click(screen.getByRole("button", { name: /Description.*Overflowing trash can/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Edit description" }));
     fireEvent.change(screen.getByLabelText("Description"), { target: { value: "   " } });
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
 
-    expect(screen.queryByLabelText("Description")).not.toBeInTheDocument();
+    expect(screen.queryByRole("textbox", { name: "Description" })).not.toBeInTheDocument();
     expect(screen.getByText("Overflowing trash can")).toBeInTheDocument();
     expect(screen.queryByText("Your edit")).not.toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole("button", { name: /Description.*Overflowing trash can/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Edit description" }));
     fireEvent.change(screen.getByLabelText("Description"), { target: { value: "  Overflowing trash can " } });
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
 
@@ -1266,7 +1278,7 @@ describe("Editing the description on Result", () => {
   }
 
   function editTo(text: string) {
-    fireEvent.click(screen.getByRole("button", { name: /^Description/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Edit description" }));
     fireEvent.change(screen.getByLabelText("Description"), { target: { value: text } });
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
   }
@@ -1294,14 +1306,14 @@ describe("Editing the description on Result", () => {
     });
     expect(screen.getByText("Checking again with your edit")).toBeInTheDocument();
     expect(screen.queryByText("Berkeley Public Works")).not.toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Looks right, draft the report" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Draft the report" })).toBeDisabled();
 
     await act(async () => held.answer(STREETLIGHT));
 
     expect(screen.getByText("Berkeley Public Works Electrical")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: /Source: berkeleyca\.gov/ })).toHaveAttribute("href", "https://berkeleyca.gov/streetlights");
     expect(screen.getByText("Responsible party").parentElement).not.toHaveTextContent("Sample");
-    expect(screen.getByRole("button", { name: "Looks right, draft the report" })).toBeEnabled();
+    expect(screen.getByRole("button", { name: "Draft the report" })).toBeEnabled();
   });
 
   it("keeps the earlier answer with a notice and Try again when the lookup again fails", async () => {
@@ -1313,7 +1325,7 @@ describe("Editing the description on Result", () => {
     expect(screen.getByRole("alert")).toHaveTextContent("FixFinder couldn't update who is responsible for your edit.");
     expect(screen.getByText("Berkeley Public Works")).toBeInTheDocument();
     expect(screen.getByText("Downed streetlight")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Looks right, draft the report" })).toBeEnabled();
+    expect(screen.getByRole("button", { name: "Draft the report" })).toBeEnabled();
 
     vi.mocked(lookup).mockResolvedValueOnce(STREETLIGHT);
     fireEvent.click(screen.getByRole("button", { name: "Try again" }));
@@ -1330,7 +1342,7 @@ describe("Editing the description on Result", () => {
 
     expect(screen.getByRole("alert")).toHaveTextContent("this location is outside Berkeley. This is still its earlier answer.");
     expect(screen.getByText("Berkeley Public Works")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Looks right, draft the report" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Draft the report" })).toBeInTheDocument();
   });
 
   it("looks up again from scratch at the location the user picked on Change location", async () => {
@@ -1360,7 +1372,7 @@ describe("Editing the description on Result", () => {
     );
     await vi.waitFor(() => expect(markOf("Responsible party")).toBe("current"));
     expect(screen.queryByText("Berkeley Public Works")).not.toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Looks right, draft the report" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Draft the report" })).not.toBeInTheDocument();
 
     await act(async () => held.answer(STREETLIGHT));
     expect(await screen.findByText("Berkeley Public Works Electrical")).toBeInTheDocument();
@@ -1372,7 +1384,7 @@ describe("Editing the description on Result", () => {
     const held = heldLookup();
     editTo("Downed streetlight");
 
-    fireEvent.click(screen.getByRole("button", { name: "Done" }));
+    fireEvent.click(screen.getByRole("button", { name: "Done for now" }));
     expect(await screen.findByRole("heading", { name: "See something broken?" })).toBeInTheDocument();
     await act(async () => held.answer(STREETLIGHT));
 
@@ -1392,7 +1404,7 @@ describe("Editing the description on Result", () => {
 
     expect(screen.getByText("Berkeley Public Works Electrical")).toBeInTheDocument();
     expect(screen.queryByText("Wrong party from the first edit")).not.toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Looks right, draft the report" })).toBeEnabled();
+    expect(screen.getByRole("button", { name: "Draft the report" })).toBeEnabled();
   });
 });
 
@@ -1411,14 +1423,14 @@ describe("Check the report", () => {
   it("opens from Result with destination, source, photo, description, location, drafted text, and no tab bar", async () => {
     const router = await reachResult();
 
-    fireEvent.click(screen.getByRole("button", { name: "Looks right, draft the report" }));
+    fireEvent.click(screen.getByRole("button", { name: "Draft the report" }));
 
     expect(await screen.findByRole("heading", { name: "Check the report" })).toBeInTheDocument();
     expect(router.state.location.pathname).toBe("/report");
     expect(screen.queryByRole("navigation", { name: "Main" })).not.toBeInTheDocument();
     expect(screen.getByText("Berkeley Public Works")).toBeInTheDocument();
-    expect(screen.getByText("Goes to").parentElement).toHaveTextContent("Sample");
-    expect(screen.getByText(/Reporting channel:/)).toBeInTheDocument();
+    expect(screen.getByText("Goes to").parentElement).not.toHaveTextContent("Sample");
+    expect(screen.getByText("Online portal")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: /Source: City of Berkeley, Street Repair page/ })).toHaveAttribute(
       "href",
       "https://berkeleyca.gov/street-repair",
@@ -1429,16 +1441,13 @@ describe("Check the report", () => {
     // FixFinder can't put the photo in the party's form, so nothing claims it is attached.
     expect(screen.queryByText("Photo attached")).not.toBeInTheDocument();
     expect(screen.getByLabelText("Report text")).toHaveValue("Overflowing trash can at 2160 Shattuck Avenue, Berkeley.");
-    expect(
-      screen.getByText("Copies your report text and opens the form. Nothing is sent until you submit it there."),
-    ).toBeInTheDocument();
   });
 
   it("shows the email steps, the agency's address, and the test-mode line when the reporting channel is email", async () => {
     vi.mocked(lookup).mockResolvedValue(EMAIL_SAMPLE);
     await reachResult();
 
-    fireEvent.click(screen.getByRole("button", { name: "Looks right, draft the report" }));
+    fireEvent.click(screen.getByRole("button", { name: "Draft the report" }));
     await screen.findByRole("heading", { name: "Check the report" });
 
     expect(screen.queryByText("Photo attached")).not.toBeInTheDocument();
@@ -1453,18 +1462,13 @@ describe("Check the report", () => {
     expect(screen.queryByText(/paperclip/i)).not.toBeInTheDocument();
     // The email draft doesn't claim an attachment FixFinder can't add.
     expect(screen.getByLabelText("Report text")).toHaveValue("Overflowing trash can at 2160 Shattuck Avenue, Berkeley.");
-    expect(screen.getByText("Reporting channel: Email, from your own mail app")).toBeInTheDocument();
+    expect(screen.getByText("Email, from your own mail app")).toBeInTheDocument();
     // The agency's real address shows as the channel's value, as text and not a link.
     expect(screen.getByText("pwworks@berkeleyca.gov")).toBeInTheDocument();
     expect(
       screen.getByText(`Test mode: the email goes to ${TEST_REPORT_EMAIL} instead.`),
     ).toBeInTheDocument();
-    expect(
-      screen.getByText(
-        "Opens in your mail app and goes out from your own email address. Nothing is sent until you send it there.",
-      ),
-    ).toBeInTheDocument();
-    expect(screen.getAllByText(/own email address/)).toHaveLength(1);
+    expect(screen.getByText("Email, from your own mail app")).toBeInTheDocument();
   });
 
   it("matches description and location corrected on Result", async () => {
@@ -1474,7 +1478,7 @@ describe("Check the report", () => {
     });
     await reachResult();
 
-    fireEvent.click(screen.getByRole("button", { name: /Description.*Overflowing trash can/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Edit description" }));
     fireEvent.change(screen.getByLabelText("Description"), { target: { value: "Broken curb" } });
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
 
@@ -1491,7 +1495,7 @@ describe("Check the report", () => {
     fireEvent.click(screen.getByRole("button", { name: "Use this location" }));
     await screen.findByText("2000 Oxford Street, Berkeley");
 
-    fireEvent.click(screen.getByRole("button", { name: "Looks right, draft the report" }));
+    fireEvent.click(screen.getByRole("button", { name: "Draft the report" }));
 
     expect(await screen.findByRole("heading", { name: "Check the report" })).toBeInTheDocument();
     expect(screen.getByText("Broken curb")).toBeInTheDocument();
@@ -1504,7 +1508,7 @@ describe("Check the report", () => {
   it("keeps user-edited report text across Back and return without overwriting it on later Result edits", async () => {
     const router = await reachResult();
 
-    fireEvent.click(screen.getByRole("button", { name: "Looks right, draft the report" }));
+    fireEvent.click(screen.getByRole("button", { name: "Draft the report" }));
     const field = await screen.findByLabelText("Report text");
     fireEvent.change(field, { target: { value: "Custom wording from user." } });
 
@@ -1512,12 +1516,12 @@ describe("Check the report", () => {
     expect(await findAnswer()).toBeInTheDocument();
     expect(router.state.location.pathname).toBe("/result");
 
-    fireEvent.click(screen.getByRole("button", { name: /Description.*Overflowing trash can/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Edit description" }));
     fireEvent.change(screen.getByLabelText("Description"), { target: { value: "Damaged trash bin" } });
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
 
     // The edit looks the responsible party up again, and drafting waits for that.
-    const draft = screen.getByRole("button", { name: "Looks right, draft the report" });
+    const draft = screen.getByRole("button", { name: "Draft the report" });
     await vi.waitFor(() => expect(draft).toBeEnabled());
     fireEvent.click(draft);
     expect(await screen.findByRole("heading", { name: "Check the report" })).toBeInTheDocument();
@@ -1529,7 +1533,7 @@ describe("Check the report", () => {
     vi.mocked(lookup).mockResolvedValue(EMAIL_SAMPLE);
     const router = await reachResult();
 
-    fireEvent.click(screen.getByRole("button", { name: "Looks right, draft the report" }));
+    fireEvent.click(screen.getByRole("button", { name: "Draft the report" }));
     const field = await screen.findByLabelText("Report text");
     fireEvent.change(field, { target: { value: "Edited email body before submit." } });
 
@@ -1587,7 +1591,7 @@ describe("Check the report", () => {
     // Sent replaced Check the report in history, so Back can't reopen a live Submit for a report already sent.
     await act(() => router.navigate(-1));
     expect(router.state.location.pathname).not.toBe("/report");
-    expect(await screen.findByRole("heading", { name: "Your report" })).toBeInTheDocument();
+    expect(await screen.findByRole("main", { name: "Result" })).toBeInTheDocument();
     await act(() => router.navigate(1));
     expect(await screen.findByRole("heading", { name: "Sent to Berkeley Public Works" })).toBeInTheDocument();
 
@@ -1599,10 +1603,10 @@ describe("Check the report", () => {
   it("says what's left to do on the form, with the test-mode line, when the reporting channel is an online portal", async () => {
     await reachResult();
 
-    fireEvent.click(screen.getByRole("button", { name: "Looks right, draft the report" }));
+    fireEvent.click(screen.getByRole("button", { name: "Draft the report" }));
     await screen.findByRole("heading", { name: "Check the report" });
 
-    expect(screen.getByText("Reporting channel: Online portal")).toBeInTheDocument();
+    expect(screen.getByText("Online portal")).toBeInTheDocument();
     // The form opens from the button at the bottom, which copies first, so no loose link opens it without the text.
     expect(screen.queryByRole("link", { name: "Open the online portal" })).not.toBeInTheDocument();
     expect(screen.getByText("FixFinder can't fill in the form for you.")).toBeInTheDocument();
@@ -1635,7 +1639,7 @@ describe("Check the report", () => {
     });
     await reachResult();
 
-    fireEvent.click(screen.getByRole("button", { name: "Looks right, draft the report" }));
+    fireEvent.click(screen.getByRole("button", { name: "Draft the report" }));
     await screen.findByRole("heading", { name: "Check the report" });
 
     const steps = within(screen.getByRole("list", { name: "Finishing on the form" })).getAllByRole("listitem");
@@ -1652,7 +1656,7 @@ describe("Check the report", () => {
   it("copies the report text and opens the form, lets Not yet keep edits, and Yes open Sent", async () => {
     const router = await reachResult();
 
-    fireEvent.click(screen.getByRole("button", { name: "Looks right, draft the report" }));
+    fireEvent.click(screen.getByRole("button", { name: "Draft the report" }));
     const field = await screen.findByLabelText("Report text");
     fireEvent.change(field, { target: { value: "Edited report text before the form." } });
 
@@ -1707,7 +1711,7 @@ describe("Check the report", () => {
 
   it("copies the drafted text as it is, since it already names the location", async () => {
     await reachResult();
-    fireEvent.click(screen.getByRole("button", { name: "Looks right, draft the report" }));
+    fireEvent.click(screen.getByRole("button", { name: "Draft the report" }));
     await screen.findByRole("heading", { name: "Check the report" });
 
     fireEvent.click(screen.getByRole("button", { name: "Copy" }));
@@ -1720,7 +1724,7 @@ describe("Check the report", () => {
   it("still opens the form when the phone refuses the copy, and says how to copy the text by hand", async () => {
     vi.mocked(copyText).mockResolvedValue(false);
     await reachResult();
-    fireEvent.click(screen.getByRole("button", { name: "Looks right, draft the report" }));
+    fireEvent.click(screen.getByRole("button", { name: "Draft the report" }));
     await screen.findByRole("heading", { name: "Check the report" });
 
     fireEvent.click(screen.getByRole("link", { name: "Copy and open the form" }));
@@ -1744,7 +1748,7 @@ describe("Check the report", () => {
     });
     await reachResult();
 
-    fireEvent.click(screen.getByRole("button", { name: "Looks right, draft the report" }));
+    fireEvent.click(screen.getByRole("button", { name: "Draft the report" }));
     await screen.findByRole("heading", { name: "Check the report" });
 
     // A phone channel keeps its draft, label, and note; the email and portal steps and test-mode lines stay off.
@@ -1752,8 +1756,7 @@ describe("Check the report", () => {
     expect(screen.getByLabelText("Report text")).toHaveValue(
       "Overflowing trash can at 2160 Shattuck Avenue, Berkeley. Photo attached.",
     );
-    expect(screen.getByText("Nothing is sent until you tap Submit.")).toBeInTheDocument();
-    expect(screen.getByText("Reporting channel: Phone")).toBeInTheDocument();
+    expect(screen.getByText("Phone")).toBeInTheDocument();
     expect(screen.queryByRole("list", { name: "Sending your photo" })).not.toBeInTheDocument();
     expect(screen.queryByRole("list", { name: "Finishing on the form" })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Copy" })).not.toBeInTheDocument();
@@ -1812,9 +1815,9 @@ describe("Real responsible party", () => {
     await reachResult();
     await findAnswer();
 
-    fireEvent.click(screen.getByRole("button", { name: "Looks right, draft the report" }));
+    fireEvent.click(screen.getByRole("button", { name: "Draft the report" }));
     await screen.findByRole("heading", { name: "Check the report" });
-    expect(screen.getByText("Reporting channel: Online portal")).toBeInTheDocument();
+    expect(screen.getByText("Online portal")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Copy and open the form" })).toHaveAttribute(
       "href",
       "https://csr.dot.ca.gov/index.php/Msrsubmit/",
@@ -1832,9 +1835,9 @@ describe("Real responsible party", () => {
     await reachResult();
     await findAnswer();
 
-    fireEvent.click(screen.getByRole("button", { name: "Looks right, draft the report" }));
+    fireEvent.click(screen.getByRole("button", { name: "Draft the report" }));
     await screen.findByRole("heading", { name: "Check the report" });
-    expect(screen.getByText("Reporting channel: Phone")).toBeInTheDocument();
+    expect(screen.getByText("Phone")).toBeInTheDocument();
     expect(screen.getByText("(510) 981-6600")).toBeInTheDocument();
   });
 
@@ -1846,7 +1849,7 @@ describe("Real responsible party", () => {
     expect(screen.getByText("City of Berkeley 311 (Report & Pay)")).toBeInTheDocument();
     expect(screen.getByText(/General route, not a specific match/)).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole("button", { name: "Looks right, draft the report" }));
+    fireEvent.click(screen.getByRole("button", { name: "Draft the report" }));
     await screen.findByRole("heading", { name: "Check the report" });
     expect(screen.getByText(/General route, not a specific match/)).toBeInTheDocument();
   });
@@ -1862,7 +1865,7 @@ describe("Real responsible party", () => {
     expect(markOf("Responsible party")).toBe("failed");
     expect(screen.getByText("Outside Berkeley")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Try again" })).not.toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Looks right, draft the report" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Draft the report" })).not.toBeInTheDocument();
   });
 
   it("says on Result that the lookup read an emergency, with the number to call", async () => {
@@ -1905,6 +1908,6 @@ describe("Real responsible party", () => {
     expect(screen.queryByText("Outside Berkeley")).not.toBeInTheDocument();
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
     expect(markOf("Responsible party")).toBe("done");
-    expect(screen.getByRole("button", { name: "Looks right, draft the report" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Draft the report" })).toBeInTheDocument();
   });
 });

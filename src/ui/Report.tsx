@@ -1,4 +1,5 @@
 import { Fragment, type ReactNode } from "react";
+import { Link } from "react-router";
 import { Icon, type IconName } from "./Icon.tsx";
 import { Thumb } from "./Lists.tsx";
 
@@ -59,6 +60,52 @@ export function StatusTimeline({ status, details, waitingFor }: { status: Report
   );
 }
 
+/**
+ * The report's photo, large, at the top of its own page. `scanning` runs a line down it while FixFinder reads it
+ * (Working on your report).
+ */
+export function ReportPhoto({
+  src,
+  alt = "Photo of the problem",
+  scanning,
+  onError,
+  photos,
+  icon = "camera",
+  word,
+}: {
+  /** Without one, an empty box stands in, with `icon` and `word` (a campaign's map pin, a sample with no photo). */
+  src?: string;
+  alt?: string;
+  scanning?: boolean;
+  onError?: () => void;
+  /** How many photos its reports hold, shown in the corner when more than one. */
+  photos?: number;
+  icon?: IconName;
+  word?: string;
+}) {
+  const badge = photos && photos > 1 ? (
+    <span className="ui-detail-badge" aria-label={`${photos} photos`}>
+      <Icon name="image" size={13} strokeWidth={2.2} />
+      {photos}
+    </span>
+  ) : null;
+  if (!src) {
+    return (
+      <div className="ui-detail-photo is-empty" role="img" aria-label={word ? `Photo: ${word}` : "No photo"}>
+        <Icon name={icon} size={28} />
+        {word && <span className="ui-detail-word">{word}</span>}
+        {badge}
+      </div>
+    );
+  }
+  return (
+    <div className={scanning ? "ui-detail-photo is-scanning" : "ui-detail-photo"}>
+      <img src={src} alt={alt} onError={onError} />
+      {badge}
+    </div>
+  );
+}
+
 /** One report on its own, as a card that opens it (Home's Your latest report). */
 export function ReportCard({ title, place, photo, status, line, onClick }: { title: ReactNode; place: ReactNode; photo?: string; status: ReportStatusName; line: ReactNode; onClick?: () => void }) {
   return (
@@ -70,9 +117,19 @@ export function ReportCard({ title, place, photo, status, line, onClick }: { tit
         </span>
         <span className="ui-chevron"><Icon name="chevron" /></span>
       </span>
-      {photo ? <img className="ui-card-photo" src={photo} alt="Photo of the problem" /> : <span className="ui-card-photo" />}
+      {photo ? <img className="ui-card-photo" src={photo} alt="Photo of the problem" /> : <span className="ui-card-gap" />}
       <ReportStatus status={status} line={line} />
     </button>
+  );
+}
+
+/** The last stop in a Carousel: a dashed tile that opens the full list (Home's "See all your reports"). */
+export function SeeAllCard({ to, children }: { to: string; children: ReactNode }) {
+  return (
+    <Link className="ui-seeall" to={to}>
+      <Icon name="arrow" size={24} />
+      {children}
+    </Link>
   );
 }
 

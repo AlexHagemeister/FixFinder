@@ -12,33 +12,34 @@ async function renderHome() {
 }
 
 describe("Home", () => {
-  it('renders at "/" with its title and the Take a photo button', async () => {
+  it('renders at "/" with its title and the camera button', async () => {
     await renderHome();
 
     expect(screen.getByRole("heading", { level: 1, name: "See something broken?" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Take a photo" })).toBeEnabled();
+    expect(screen.getByRole("button", { name: "Add a photo" })).toBeEnabled();
   });
 
-  it("offers Choose from your photos below Take a photo, as the quieter button", async () => {
+  it("opens both ways to start a report from the camera button, with Take a photo last, nearest the thumb", async () => {
     await renderHome();
 
+    expect(screen.queryByRole("button", { name: "Take a photo" })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Add a photo" }));
     const take = screen.getByRole("button", { name: "Take a photo" });
-    const choose = screen.getByRole("button", { name: "Choose from your photos" });
-    expect(take).toHaveClass("btn", "primary");
-    expect(choose).toHaveClass("btn", "text");
-    expect(choose).not.toHaveClass("primary");
-    expect(take.compareDocumentPosition(choose) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    const choose = screen.getByRole("button", { name: "Choose a photo" });
+    expect(choose.compareDocumentPosition(take) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
-  it("opens the camera from Take a photo and the photo picker from Choose from your photos", async () => {
+  it("opens the camera from Take a photo and the photo picker from Choose a photo", async () => {
     await renderHome();
     const clicked: HTMLInputElement[] = [];
     const click = vi.spyOn(HTMLInputElement.prototype, "click").mockImplementation(function (this: HTMLInputElement) {
       clicked.push(this);
     });
 
+    fireEvent.click(screen.getByRole("button", { name: "Add a photo" }));
     fireEvent.click(screen.getByRole("button", { name: "Take a photo" }));
-    fireEvent.click(screen.getByRole("button", { name: "Choose from your photos" }));
+    fireEvent.click(screen.getByRole("button", { name: "Add a photo" }));
+    fireEvent.click(screen.getByRole("button", { name: "Choose a photo" }));
     click.mockRestore();
 
     expect(clicked).toHaveLength(2);
@@ -49,14 +50,12 @@ describe("Home", () => {
     expect(library).not.toHaveAttribute("capture");
   });
 
-  it("marks its sample sections as placeholders", async () => {
+  it("shows its sample sections under their headings", async () => {
     await renderHome();
 
-    expect(screen.getByRole("note", { name: "Placeholder" })).toHaveTextContent("still to be decided");
     for (const name of ["Your latest report", "Problems near you", "Is this still there?"]) {
       const section = screen.getByRole("region", { name });
       expect(within(section).getByRole("heading", { level: 2, name })).toBeInTheDocument();
-      expect(within(section).getByText("Sample")).toBeInTheDocument();
     }
   });
 
@@ -77,7 +76,32 @@ describe("Home", () => {
     expect(screen.getByRole("button", { name: "Following Pothole" })).toHaveAttribute("aria-pressed", "true");
 
     fireEvent.click(screen.getByRole("button", { name: "Still there" }));
-    expect(screen.getByRole("status")).toHaveTextContent("Thanks for checking. You said: still there. (Sample: nothing was saved.)");
+    expect(screen.getByRole("status")).toHaveTextContent("Thanks for checking.");
     expect(screen.queryByRole("button", { name: "It is gone" })).not.toBeInTheDocument();
+  });
+
+  it("opens a latest report on its own page, and Back returns to Home", async () => {
+    const router = await renderHome();
+
+    fireEvent.click(screen.getByRole("button", { name: /Missing street sign/ }));
+    expect(await screen.findByRole("heading", { level: 1, name: "Missing street sign" })).toBeInTheDocument();
+    expect(router.state.location.pathname).toBe("/reports/hearst-street-sign");
+    expect(screen.getByText("311-479305")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Home" }));
+    expect(await screen.findByRole("heading", { level: 1, name: "See something broken?" })).toBeInTheDocument();
+  });
+
+  it("opens a problem near you and the Is this still there? problem on their own pages", async () => {
+    const router = await renderHome();
+
+    fireEvent.click(screen.getByRole("button", { name: /^Damaged sidewalk/ }));
+    expect(await screen.findByText("Sidewalk lifted by roots")).toBeInTheDocument();
+    expect(router.state.location.pathname).toBe("/rabble/vine-sidewalk");
+
+    fireEvent.click(screen.getByRole("button", { name: "Home" }));
+    fireEvent.click(await screen.findByRole("button", { name: /^Graffiti/ }));
+    expect(await screen.findByText("Graffiti by the bus stop")).toBeInTheDocument();
+    expect(router.state.location.pathname).toBe("/problem/milvia-graffiti");
   });
 });

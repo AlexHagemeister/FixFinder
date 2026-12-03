@@ -1,7 +1,8 @@
-import type { ButtonHTMLAttributes, ReactNode } from "react";
+import type { ComponentProps, ReactNode } from "react";
 import { Icon, type IconName } from "./Icon.tsx";
 
-type NativeButton = Omit<ButtonHTMLAttributes<HTMLButtonElement>, "className" | "style">;
+// ComponentProps keeps `ref`, which React 19 passes like any other prop, so a screen can put focus back on a button.
+type NativeButton = Omit<ComponentProps<"button">, "className" | "style">;
 
 type ButtonProps = NativeButton & {
   /**

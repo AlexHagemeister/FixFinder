@@ -3,6 +3,7 @@ import { latLng, map, type Map as LeafletMap } from "leaflet";
 import { PinIcon } from "../icons.tsx";
 import { findLocation, type FoundLocation } from "../location/location-detail.ts";
 import { locationTiles } from "../location/map-tiles.ts";
+import { Button, Title } from "../ui/index.ts";
 
 interface ChangeLocationProps {
   location: FoundLocation;
@@ -70,7 +71,7 @@ export function ChangeLocation({ location, onCancel, onConfirm }: ChangeLocation
       }}
     >
       <div className="stack location-picker-content">
-        <h2 className="h-l" id="change-location-title">Change location</h2>
+        <Title as="h2" id="change-location-title">Change location</Title>
         <p className="small" id="change-location-help">Move the map until the pin points to the problem. You can also use the arrow keys.</p>
         <div className="location-picker-map-wrap" inert={saving}>
           <div className="location-picker-map" ref={mapElement} role="region" aria-label="Location map" aria-describedby="change-location-help" />
@@ -85,10 +86,10 @@ export function ChangeLocation({ location, onCancel, onConfirm }: ChangeLocation
             : location.location ? `Current location: ${location.location}`
             : "FixFinder couldn't put the current location into words."}
         </p>
-        <button type="button" className="btn primary" disabled={saving || pinStatus !== "moved" || mapStatus !== "ready"} onClick={() => void confirm()}>
+        <Button disabled={saving || pinStatus !== "moved" || mapStatus !== "ready"} onClick={() => void confirm()}>
           Use this location
-        </button>
-        <button type="button" className="btn text" onClick={onCancel}>Cancel</button>
+        </Button>
+        <Button variant="text" onClick={onCancel}>Cancel</Button>
       </div>
     </dialog>
   );
