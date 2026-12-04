@@ -1,4 +1,5 @@
 import { useNavigate } from "react-router";
+import { useRabbleSession } from "../rabbles/RabbleSession.tsx";
 import { itemPath, SAMPLE_ITEMS } from "../rabbles/samples.ts";
 import { Chip, Display, Feed, FeedCard, FeedStatus, Screen } from "../ui/index.ts";
 
@@ -9,6 +10,7 @@ import { Chip, Display, Feed, FeedCard, FeedStatus, Screen } from "../ui/index.t
 
 export function MyReports() {
   const navigate = useNavigate();
+  const { startedRabbles } = useRabbleSession();
   return (
     <Screen label="My reports">
       <div className="ui-title-row">
@@ -16,7 +18,7 @@ export function MyReports() {
         <Chip tone="sample">Sample</Chip>
       </div>
       <Feed label="Sample reports">
-        {SAMPLE_ITEMS.map((item) => (
+        {[...startedRabbles, ...SAMPLE_ITEMS].map((item) => (
           <FeedCard
             key={item.id}
             kind={item.kind}

@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useNavigate } from "react-router";
 import { useReportFlow } from "../flow/flow-context.ts";
+import { useRabbleSession } from "../rabbles/RabbleSession.tsx";
 import {
   BrandRow, Button, ButtonPair, Carousel, Display, Highlight, Notice, ReportCard, Row, Rows, Screen, SectionHead,
   SeeAllCard, Small,
@@ -16,6 +17,8 @@ const FROM_HOME: OpenedFrom = { backLabel: "Home" };
 
 export function Home() {
   const { notice } = useReportFlow();
+  const { startedRabbles } = useRabbleSession();
+  const stillThereKind = startedRabbles.some((item) => item.id === SAMPLE_STILL_THERE.id) ? "rabble" : "problem";
   const navigate = useNavigate();
   const [joined, setJoined] = useState<Record<string, boolean>>({});
   const [stillAnswer, setStillAnswer] = useState<string | null>(null);
@@ -92,7 +95,7 @@ export function Home() {
             title={SAMPLE_STILL_THERE.category}
             photo={SAMPLE_STILL_THERE.photo}
             meta={`${SAMPLE_STILL_THERE.location} · reported ${SAMPLE_STILL_THERE.when}`}
-            onOpen={() => navigate(`/problem/${SAMPLE_STILL_THERE.id}`, { state: FROM_HOME })}
+            onOpen={() => navigate(`/${stillThereKind}/${SAMPLE_STILL_THERE.id}`, { state: FROM_HOME })}
           >
             {stillAnswer ? (
               <Small>
