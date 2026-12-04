@@ -6,11 +6,9 @@ import { findItem } from "../rabbles/samples.ts";
 import { Button, ButtonPair, Checkbox, Chip, HistoryTimeline, Screen, SectionHead, Sheet, Small, StatusTimeline, TextArea, Title, type HistoryEntry } from "../ui/index.ts";
 import { useBack } from "./use-back.ts";
 
-export function updateSummary(update: ProblemUpdate | undefined, submitted?: string) {
-  if (!update) return submitted ?? "No updates yet.";
+export function updatePreview(update: ProblemUpdate) {
   const text = updateText(update).replace(/\s+/g, " ");
-  const preview = text.length > 96 ? `${text.slice(0, 95).trimEnd()}…` : text;
-  return `${preview} · ${update.author} · ${formatDate(update.updatedAt)}`;
+  return text.length > 96 ? `${text.slice(0, 95).trimEnd()}…` : text;
 }
 
 function TimelineNote({ text, author, at, sample }: { text: string; author: string; at: string; sample?: boolean }) {

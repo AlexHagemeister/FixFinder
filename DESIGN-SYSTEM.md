@@ -41,11 +41,11 @@ The older screens still use the classes in `src/styles.css`, but those classes' 
 | Short facts in a list, like a summary's points | `Fact` (a large icon beside each) |
 | A list on the page, split by thin lines | `Rows` and `Row`; a row that opens its own page takes `onOpen` (title gets a chevron, its action stays beside it), and `photo` for a thumbnail at its left |
 | A list where each row opens | `Group` and `GroupRow` (without `onClick` it's a plain row with no chevron) |
-| A report on its own | `ReportCard` (in a `Carousel` on Home) |
+| A report on its own | `ReportCard` (in a `Carousel` on Home). The latest problem update sits below the photo, with the author and date on their own line. A fixed update gets a green check and green text. |
 | The way from a carousel to the full list | `SeeAllCard`, last in the `Carousel` |
 | A photo at the top of its own page (Report detail, rabble, campaign, problem) | `ReportPhoto` (`photos` for a count, no `src` for an empty box, `after` for Before and After side by side once fixed) |
 | A report in a list | `ReportRow` in a `Group` |
-| A problem, rabble, or campaign in a feed (Near you, My reports) | `FeedCard` in a `Feed`; `header` at the top of its own page; `FeedStatus` for your report's status |
+| A problem, rabble, or campaign in a feed (Near you, My reports) | `FeedCard` in a `Feed`; `header` at the top of its own page; `FeedStatus` for your report's status. Set `reportedFixed` to show the Fixed chip when the latest update marks a Near you problem or rabble fixed. |
 | One report summed up, not opening (Sent) | `SummaryRow` in `Rows` |
 | Where a report stands | `StatusTimeline` (submission, latest update, and reported fix), `ReportStatus` (compact card) |
 | All reports and updates, in date order | `HistoryTimeline` |

@@ -212,6 +212,18 @@ describe("Home", () => {
     expect(screen.queryByText("New tags appeared on the wall.")).not.toBeInTheDocument();
   });
 
+  it("shows a fixed update with a checkmark and its own byline in Your latest report", async () => {
+    await renderHome();
+    const reports = within(screen.getByRole("region", { name: "Your latest report" }));
+    const fixed = within(reports.getByRole("button", { name: /Missing street sign/ }));
+    const message = fixed.getByText("The street sign is back on its post.");
+    expect(fixed.getByRole("img", { name: "Reported fixed" })).toBeInTheDocument();
+    expect(message.parentElement).toHaveClass("is-ok");
+    expect(message.parentElement?.nextElementSibling).toHaveTextContent("Lena O. · Nov 6");
+    const pothole = within(reports.getByRole("button", { name: /Pothole/ }));
+    expect(pothole.queryByRole("img", { name: "Reported fixed" })).not.toBeInTheDocument();
+  });
+
   it("opens a latest report on its own page, and Back returns to Home", async () => {
     const router = await renderHome();
 
@@ -252,6 +264,32 @@ describe("Home", () => {
     const card = updatedFeed.getByRole("button", { name: /Graffiti by the bus stop/ }).closest<HTMLElement>('[role="listitem"]')!;
     expect(within(card).getByText("2 joined")).toBeInTheDocument();
     expect(updatedFeed.queryByRole("button", { name: "Start a rabble" })).not.toBeInTheDocument();
+  });
+
+  it("shows Fixed beside the kind in Near you only while the latest update is fixed", async () => {
+    await renderHome();
+    const graffitiCard = () => within(screen.getByRole("region", { name: "Near you" }))
+      .getByRole("button", { name: /Graffiti by the bus stop/ });
+    const saveUpdate = (choice: string) => {
+      fireEvent.click(screen.getByRole("button", { name: "Add update" }));
+      const editor = within(screen.getByRole("dialog", { name: "Add update" }));
+      fireEvent.click(editor.getByRole("button", { name: choice }));
+      fireEvent.click(editor.getByRole("button", { name: "Submit update" }));
+    };
+
+    expect(within(graffitiCard()).queryByText("Fixed")).not.toBeInTheDocument();
+    saveUpdate("It’s fixed");
+    expect(within(graffitiCard()).getByText("Problem").nextElementSibling).toHaveTextContent("Fixed");
+    fireEvent.click(screen.getByRole("button", { name: "Start a rabble" }));
+    const prompt = within(await screen.findByRole("dialog", { name: "File your own report?" }));
+    fireEvent.click(prompt.getByRole("button", { name: "Not now" }));
+    fireEvent.click(screen.getByRole("button", { name: "Home" }));
+    expect(within(graffitiCard()).getByText("Rabble").nextElementSibling).toHaveTextContent("Fixed");
+    fireEvent.click(graffitiCard());
+    await screen.findByRole("region", { name: "Report status" });
+    saveUpdate("Still broken");
+    fireEvent.click(screen.getByRole("button", { name: "Home" }));
+    expect(within(graffitiCard()).queryByText("Fixed")).not.toBeInTheDocument();
   });
 
   it("joins a rabble and a campaign from Near you and lists both in My reports", async () => {
