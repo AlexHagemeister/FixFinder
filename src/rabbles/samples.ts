@@ -5,6 +5,7 @@
 // people behind something a place is missing.
 
 import type { FeedKind, ReportStatusName } from "../ui/index.ts";
+import type { LocationDetail } from "../location/location-detail.ts";
 import busShelterPhoto from "../ui/parts/bus-shelter.webp";
 import graffitiPhoto from "../ui/parts/graffiti.webp";
 import potholePhoto from "../ui/parts/pothole.webp";
@@ -28,6 +29,8 @@ export interface SampleItem {
   kind: FeedKind;
   title: string;
   place: string;
+  locationDetail?: LocationDetail;
+  distanceMiles?: number;
   /** A photo's URL, a word for the photo placeholder, or "pin" for a campaign with no photo. */
   thumb: string;
   photos?: number;
@@ -37,11 +40,16 @@ export interface SampleItem {
   /** The user's own report's status, when one of the reports is theirs. */
   yourReportStatus?: ReportStatusName;
   /** Who it went to, and where that stands: one detail per step reached (Submitted, Received, Resolved). */
-  responsibleParty: string;
-  status: ReportStatusName;
+  responsibleParty?: string;
+  status?: ReportStatusName;
   /** Who reported it fixed, and when, once someone has (GLOSSARY.md, Report status). */
   fixed?: { by: string; when: string; photo?: string };
   posts: MemberPost[];
+}
+
+// Approximate intersection pins for the sample problems, kept with the report instead of taken from the viewer's phone.
+function berkeleyIntersection(road: string, latitude: number, longitude: number): LocationDetail {
+  return { latitude, longitude, accuracyMeters: null, address: { road, city: "Berkeley", state: "California" }, landmarks: [] };
 }
 
 export const SAMPLE_ITEMS: SampleItem[] = [
@@ -50,6 +58,7 @@ export const SAMPLE_ITEMS: SampleItem[] = [
     kind: "Rabble",
     title: "Bus shelter smashed",
     place: "University & Milvia",
+    locationDetail: berkeleyIntersection("University Avenue", 37.8718, -122.2709),
     thumb: busShelterPhoto,
     photos: 2,
     joined: 2,
@@ -66,6 +75,7 @@ export const SAMPLE_ITEMS: SampleItem[] = [
     kind: "Rabble",
     title: "Streetlight out",
     place: "Telegraph & Dwight",
+    locationDetail: berkeleyIntersection("Telegraph Avenue", 37.86499, -122.25836),
     thumb: streetlightPhoto,
     photos: 7,
     joined: 7,
@@ -125,14 +135,15 @@ export const SAMPLE_ITEMS: SampleItem[] = [
   },
 ];
 
-// Problems near the user that they haven't joined, opened from Home's Problems near you and Is this still there?.
-// They aren't the user's, so they stay off My reports.
+// Sample items in Near you. They appear in My reports once the user joins or starts the group.
 export const NEARBY_ITEMS: SampleItem[] = [
   {
     id: "shattuck-rose-pothole",
     kind: "Rabble",
     title: "Pothole in the bike lane",
     place: "Shattuck & Rose",
+    locationDetail: berkeleyIntersection("Shattuck Avenue", 37.88187, -122.270116),
+    distanceMiles: 0.1,
     thumb: potholePhoto,
     photos: 4,
     joined: 4,
@@ -149,6 +160,8 @@ export const NEARBY_ITEMS: SampleItem[] = [
     kind: "Rabble",
     title: "Sidewalk lifted by roots",
     place: "Vine & Walnut",
+    locationDetail: berkeleyIntersection("Vine Street", 37.88032, -122.26832),
+    distanceMiles: 0.2,
     thumb: sidewalkPhoto,
     photos: 2,
     joined: 2,
@@ -165,11 +178,24 @@ export const NEARBY_ITEMS: SampleItem[] = [
     kind: "Problem",
     title: "Graffiti by the bus stop",
     place: "Milvia & Allston",
+    locationDetail: berkeleyIntersection("Milvia Street", 37.8693, -122.2709),
+    distanceMiles: 0.3,
     thumb: graffitiPhoto,
     joinedByYou: false,
     responsibleParty: "Berkeley Public Works",
     status: "Submitted",
     posts: [{ name: "Nina V.", text: "Spray-painted tags cover the side wall next to the bus stop on Milvia at Allston.", when: "Nov 12" }],
+  },
+  {
+    id: "oakes-water-fountain",
+    kind: "Campaign",
+    title: "A drinking fountain at Oakes Field",
+    place: "Oakes Field",
+    distanceMiles: 0.4,
+    thumb: "pin",
+    joined: 8,
+    joinedByYou: false,
+    posts: [{ name: "Jordan W.", text: "A water refill station would help people using the field on hot days.", when: "Nov 24" }],
   },
 ];
 

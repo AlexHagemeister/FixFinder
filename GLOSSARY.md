@@ -70,8 +70,17 @@ _Avoid_: hearing back, follow-up, updates, received, resolved, in progress
 
 ## Screens and flows
 
+**Near you**:
+The feed on Home for nearby problems, rabbles, and campaigns. A problem can become a rabble. A rabble or campaign can be joined from its feed card or detail page.
+
+**Start a campaign**:
+The flow opened from the action at the bottom of Home, after Is this still there?, for naming what people want at a location and adding an optional photo. The person who starts it is its first member.
+
 **Start a rabble**:
-The flow on someone else's problem page that asks what the user saw. Adding a note brings the original reporter and the user into a rabble for that problem. The note stays in FixFinder, and the user can choose to file their own report separately.
+The action on someone else's problem that brings the original reporter and the user into a rabble. It offers the same optional report prompt as Join the rabble.
+
+**File your own report**:
+The way into the report flow from a rabble. It starts with the rabble's description and location. The user chooses the rabble's photo or takes a new one, then checks and can edit the details before submitting.
 
 **Home**:
 The first screen and the first tab. Its headline asks "See something broken?", and the camera button below it starts a report.

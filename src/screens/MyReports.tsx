@@ -10,7 +10,8 @@ import { Chip, Display, Feed, FeedCard, FeedStatus, Screen } from "../ui/index.t
 
 export function MyReports() {
   const navigate = useNavigate();
-  const { startedRabbles } = useRabbleSession();
+  const { activity } = useRabbleSession();
+  const items = [...activity, ...SAMPLE_ITEMS.filter((item) => !activity.some((entry) => entry.id === item.id))];
   return (
     <Screen label="My reports">
       <div className="ui-title-row">
@@ -18,7 +19,7 @@ export function MyReports() {
         <Chip tone="sample">Sample</Chip>
       </div>
       <Feed label="Sample reports">
-        {[...startedRabbles, ...SAMPLE_ITEMS].map((item) => (
+        {items.map((item) => (
           <FeedCard
             key={item.id}
             kind={item.kind}

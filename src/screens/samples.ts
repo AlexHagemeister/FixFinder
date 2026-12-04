@@ -1,6 +1,5 @@
 import sampleGraffiti from "../ui/parts/graffiti.webp";
 import samplePothole from "../ui/parts/pothole.webp";
-import sampleSidewalk from "../ui/parts/sidewalk.webp";
 import sampleStreetSign from "../ui/parts/street-sign.webp";
 import sampleStreetSignFixed from "../ui/parts/street-sign-fixed.webp";
 
@@ -71,12 +70,5 @@ export function statusLine(report: SampleReport): string {
   if (report.people > 1) return `${report.people} people reported it.`;
   return `Sent to ${report.responsibleParty}.`;
 }
-
-// Problems other people reported near the user. Each opens its own page (src/screens/Rabble.tsx); their posts and
-// summaries are in src/rabbles/samples.ts under the same id.
-export const SAMPLE_NEARBY = [
-  { id: "shattuck-rose-pothole", kind: "Rabble" as const, category: "Pothole", location: "Shattuck Ave & Rose St", people: 4, when: "2 days ago", photo: samplePothole },
-  { id: "vine-sidewalk", kind: "Rabble" as const, category: "Damaged sidewalk", location: "Vine St & Walnut St", people: 2, when: "last week", photo: sampleSidewalk },
-];
 
 export const SAMPLE_STILL_THERE = { id: "milvia-graffiti", kind: "Problem" as const, category: "Graffiti", location: "Milvia St & Allston Way", when: "3 weeks ago", photo: sampleGraffiti };

@@ -11,6 +11,7 @@ import { ReportDetail } from "./screens/ReportDetail.tsx";
 import { Result } from "./screens/Result.tsx";
 import { Sent } from "./screens/Sent.tsx";
 import { Settings } from "./screens/Settings.tsx";
+import { StartCampaign } from "./screens/StartCampaign.tsx";
 import { TabScreens } from "./screens/TabBar.tsx";
 
 // One entry per screen. ReportFlow wraps them all and holds the report in progress. The main screens sit inside
@@ -35,6 +36,7 @@ export const routes: RouteObject[] = [
       // One report the user sent, opened from Home's Your latest reports. Outside the tab bar, like the pages below.
       { path: "/reports/:id", element: <ReportDetail /> },
       { path: "/rabble/:id", element: <CommunityPage kind="Rabble" /> },
+      { path: "/campaign/new", element: <StartCampaign /> },
       { path: "/campaign/:id", element: <CommunityPage kind="Campaign" /> },
       { path: "/problem/:id", element: <CommunityPage kind="Problem" /> },
       { path: "/sent", element: <Sent /> },

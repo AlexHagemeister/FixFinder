@@ -1,6 +1,7 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { createMemoryRouter, RouterProvider } from "react-router";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import * as photoReader from "../lookup/describe-photo.ts";
 import { routes } from "../routes.tsx";
 
 async function renderAt(path: string) {
@@ -12,6 +13,28 @@ async function renderAt(path: string) {
 
 // The stand-in summarizer takes a moment, like a real model would.
 const WAIT = { timeout: 3000 };
+
+afterEach(() => vi.restoreAllMocks());
+
+function stubReportPhoto() {
+  const position = vi.fn();
+  vi.stubGlobal("navigator", Object.assign(Object.create(navigator), { geolocation: { getCurrentPosition: position } }));
+  const createObjectURL = vi.fn(() => "blob:report-photo");
+  vi.stubGlobal("URL", class extends URL {
+    static createObjectURL = createObjectURL;
+    static revokeObjectURL = vi.fn();
+  });
+  return { position, createObjectURL };
+}
+
+function takeReportPhoto() {
+  fireEvent.click(screen.getByRole("button", { name: "File your own report" }));
+  const choice = within(screen.getByRole("dialog", { name: "Photo for your report" }));
+  const photoInput = screen.getByRole("main").querySelector('input[type="file"]')!;
+  const file = new File(["new photo"], "my-photo.jpg", { type: "image/jpeg" });
+  fireEvent.click(choice.getByRole("button", { name: "Take a new photo" }));
+  fireEvent.change(photoInput, { target: { files: [file] } });
+}
 
 describe("Rabble, campaign, and problem pages", () => {
   it("a rabble shows its photo, title, and report status, then FixFinder's summary labeled as drafted and as a sample", async () => {
@@ -63,40 +86,66 @@ describe("Rabble, campaign, and problem pages", () => {
     fireEvent.click(checkNearby().getByRole("button", { name: /^Graffiti/ }));
     expect(router.state.location.pathname).toBe("/problem/milvia-graffiti");
 
-    const openSheet = () => {
-      fireEvent.click(screen.getByRole("button", { name: "Start a rabble" }));
-      return within(screen.getByRole("dialog", { name: "Start a rabble" }));
-    };
-    let sheet = openSheet();
-    fireEvent.change(sheet.getByRole("textbox", { name: "What do you see?" }), { target: { value: "   " } });
-    expect(sheet.getByRole("button", { name: "Start a rabble" })).toBeDisabled();
-    fireEvent.change(sheet.getByRole("textbox"), { target: { value: "Discard this note" } });
-    fireEvent.click(sheet.getByRole("button", { name: "Cancel" }));
-    expect(router.state.location.pathname).toBe("/problem/milvia-graffiti");
-    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
-
-    sheet = openSheet();
-    expect(sheet.getByRole("textbox")).toHaveValue("");
-    fireEvent.change(sheet.getByRole("textbox"), { target: { value: "The tags are still there today." } });
-    fireEvent.click(sheet.getByRole("button", { name: "Start a rabble" }));
+    fireEvent.click(screen.getByRole("button", { name: "Start a rabble" }));
     expect(router.state.location.pathname).toBe("/rabble/milvia-graffiti");
+    const prompt = within(screen.getByRole("dialog", { name: "File your own report?" }));
+    expect(prompt.queryByRole("textbox")).not.toBeInTheDocument();
+    fireEvent.click(prompt.getByRole("button", { name: "Not now" }));
     expect(screen.getByText("Joined")).toBeInTheDocument();
     expect(screen.getByText(/2 joined/)).toBeInTheDocument();
-    expect(screen.getByText("The tags are still there today.")).toBeInTheDocument();
     expect(screen.getByText("Nina V.")).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: "Home" }));
     fireEvent.click(checkNearby().getByRole("button", { name: /^Graffiti/ }));
     expect(router.state.location.pathname).toBe("/rabble/milvia-graffiti");
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Home" }));
     fireEvent.click(screen.getByRole("link", { name: "My reports" }));
     fireEvent.click(screen.getByText("Graffiti by the bus stop"));
-    expect(screen.getByText("The tags are still there today.")).toBeInTheDocument();
+    expect(screen.getByText(/2 joined/)).toBeInTheDocument();
   });
 
   it("opens the original problem again in a new session", async () => {
     await renderAt("/problem/milvia-graffiti");
     expect(screen.getByRole("button", { name: "Start a rabble" })).toBeInTheDocument();
     expect(screen.queryByText(/2 joined/)).not.toBeInTheDocument();
+  });
+
+  it("files from a newly joined rabble using its photo and location without asking the phone for location", async () => {
+    const { position, createObjectURL } = stubReportPhoto();
+    const describePhoto = vi.spyOn(photoReader, "describePhoto");
+    vi.mocked(fetch).mockResolvedValue(new Response("sample photo", { headers: { "Content-Type": "image/webp" } }));
+
+    const router = await renderAt("/rabble/shattuck-rose-pothole");
+    fireEvent.click(screen.getByRole("button", { name: "Join the rabble" }));
+    const prompt = within(screen.getByRole("dialog", { name: "File your own report?" }));
+    fireEvent.click(prompt.getByRole("button", { name: "File a report" }));
+    const choice = within(screen.getByRole("dialog", { name: "Photo for your report" }));
+    expect(choice.getByText(/Shattuck & Rose/)).toBeInTheDocument();
+    fireEvent.click(choice.getByRole("button", { name: "Use the rabble’s photo" }));
+
+    expect(await screen.findByText("Location from the rabble", undefined, WAIT)).toBeInTheDocument();
+    expect(router.state.location.pathname).toBe("/result");
+    expect(screen.getByText("Shattuck & Rose")).toBeInTheDocument();
+    expect(screen.getByRole("img", { name: "Photo from the rabble" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Change location" })).toBeInTheDocument();
+    expect(createObjectURL).toHaveBeenCalledWith(expect.objectContaining({ type: "image/webp" }));
+    expect(describePhoto).not.toHaveBeenCalled();
+    expect(position).not.toHaveBeenCalled();
+  });
+
+  it("keeps the rabble’s description and location when the user takes a new photo", async () => {
+    const { position } = stubReportPhoto();
+    const describePhoto = vi.spyOn(photoReader, "describePhoto");
+    await renderAt("/rabble/university-bus-shelter");
+    takeReportPhoto();
+
+    expect(await screen.findByText("Location from the rabble", undefined, WAIT)).toBeInTheDocument();
+    expect(screen.getByText("University & Milvia")).toBeInTheDocument();
+    expect(screen.getByText("Bus shelter smashed")).toBeInTheDocument();
+    expect(screen.getByRole("img", { name: "Your photo" })).toBeInTheDocument();
+    expect(fetch).not.toHaveBeenCalled();
+    expect(describePhoto).not.toHaveBeenCalled();
+    expect(position).not.toHaveBeenCalled();
   });
 });
