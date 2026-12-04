@@ -1,10 +1,10 @@
 # PROJECT: PR
 
-> Copied word for word from the bCourses assignment page on Tue Nov 24, 2026. Only the formatting was converted. If this copy and bCourses disagree, bCourses wins.
+> Copied word for word from the bCourses assignment page on Tue Nov 24, 2026, and refreshed on Thu Dec 3, 2026. Only the formatting was converted. If this copy and bCourses disagree, bCourses wins.
 >
 > - Source: https://bcourses.berkeley.edu/courses/1557527/assignments/9125436
-> - Due Sun Dec 6, 11:59 pm (Pacific time), 5 pts, URL submission (the Google Form), per the assignment's bCourses settings
-> - Last edited on bCourses: Thu Nov 12, 3:07 pm
+> - Due Sun Dec 6, 5:00 pm (Pacific time), 5 pts, URL submission (the Google Form), per the assignment's bCourses settings
+> - Last edited on bCourses: Tue Dec 1, 2:47 pm
 
 ---
 

@@ -1,12 +1,12 @@
 # Project instructions
 
-The staff's instructions for the six final CS 160 deliverables, copied word for word from bCourses on Tue Nov 24, 2026. Only the formatting was converted from the bCourses pages. Each file names its source page and when staff last edited it.
+The staff's instructions for the six final CS 160 deliverables, copied word for word from bCourses on Tue Nov 24, 2026. The PR and poster copies were refreshed on Thu Dec 3 after staff edited them. Only the formatting was converted from the bCourses pages. Each file names its source page and when staff last edited it.
 
-bCourses is the authority. Staff can edit an assignment at any time (the poster's was edited Nov 20), so if a copy here disagrees with bCourses, bCourses wins, and the copy should be refreshed.
+bCourses is the authority. Staff can edit an assignment at any time (the PR and poster were edited after the first copy), so if a copy here disagrees with bCourses, bCourses wins, and the copy should be refreshed.
 
 | Deliverable | Due (Pacific time) | Points |
 |---|---|---|
-| [PR](pr.md) | Sun Dec 6, 11:59 pm | 5 pts |
+| [PR](pr.md) | Sun Dec 6, 5:00 pm | 5 pts |
 | [Poster](poster.md) | Sun Dec 6, 11:59 pm | 100 pts |
 | [Presentation](presentation.md) | Tue Dec 8, 9:00 am (the slide PDF) | 100 pts |
 | [Video](video.md) | Wed Dec 9, 11:59 pm | 100 pts |
