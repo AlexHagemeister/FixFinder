@@ -21,6 +21,12 @@ const RabbleSessionContext = createContext<{
   startCampaign: (goal: string, location: string, photo: File | null) => void;
   addUpdate: (problemId: string, kind: ProblemUpdateKind, text?: string) => string;
   undoUpdate: (problemId: string, updateId: string) => void;
+  /** The update the user just saved on each problem's page, so Undo survives Show more and Done (Nielsen 3). */
+  lastSavedUpdate: Record<string, string>;
+  rememberSavedUpdate: (problemId: string, updateId: string | undefined) => void;
+  /** The problem whose Problem updates page is open, so its page knows it is coming back from there. */
+  historyOpenFor: string | undefined;
+  setHistoryOpenFor: (problemId: string | undefined) => void;
   addCampaignComment: (item: SampleItem, text: string) => void;
   recordRabbleReport: (report: Omit<FiledRabbleReport, "photo">, photo: File) => void;
 } | null>(null);
@@ -30,6 +36,8 @@ export function RabbleSession({ children }: { children: ReactNode }) {
   const [updates, setUpdates] = useState(SAMPLE_UPDATES);
   const [campaignComments, setCampaignComments] = useState<Record<string, MemberPost[]>>({});
   const [filedReports, setFiledReports] = useState<FiledRabbleReport[]>([]);
+  const [lastSavedUpdate, setLastSavedUpdate] = useState<Record<string, string>>({});
+  const [historyOpenFor, setHistoryOpenFor] = useState<string>();
   const recordedReportIds = useRef(new Set<string>());
   const photoUrls = useRef<string[]>([]);
   useEffect(() => {
@@ -77,6 +85,15 @@ export function RabbleSession({ children }: { children: ReactNode }) {
     }));
   }
 
+  function rememberSavedUpdate(problemId: string, updateId: string | undefined) {
+    setLastSavedUpdate((current) => {
+      const next = { ...current };
+      if (updateId) next[problemId] = updateId;
+      else delete next[problemId];
+      return next;
+    });
+  }
+
   function addCampaignComment(item: SampleItem, text: string) {
     const trimmed = text.trim();
     if (item.kind !== "Campaign" || !item.joinedByYou || !trimmed) return;
@@ -94,7 +111,7 @@ export function RabbleSession({ children }: { children: ReactNode }) {
 
   return <RabbleSessionContext.Provider value={{
     activity, updates, campaignComments, filedReports, startRabble, join, startCampaign,
-    addUpdate, undoUpdate, addCampaignComment, recordRabbleReport,
+    addUpdate, undoUpdate, lastSavedUpdate, rememberSavedUpdate, historyOpenFor, setHistoryOpenFor, addCampaignComment, recordRabbleReport,
   }}>{children}</RabbleSessionContext.Provider>;
 }
 

@@ -1,4 +1,4 @@
-import { useId, useLayoutEffect, useRef, useState, type FormEvent } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState, type FormEvent } from "react";
 import { Navigate, useParams } from "react-router";
 import { formatDate, updateStages, updateText, type ProblemUpdate } from "../rabbles/updates.ts";
 import { useRabbleSession } from "../rabbles/RabbleSession.tsx";
@@ -33,17 +33,32 @@ const UPDATE_CHOICES = [
   OTHER_UPDATE_CHOICE,
 ] as const;
 
-export function useUpdateConfirmation(problemId: string) {
-  const { updates, undoUpdate } = useRabbleSession();
-  const [savedId, setSavedId] = useState<string>();
+/**
+ * Undo replaces Add update right after a save. On a problem's page it also survives a trip to Show more and back
+ * (Nielsen 3); leaving for anywhere else ends it, so Add update is there again for the next visit.
+ */
+export function useUpdateConfirmation(problemId: string, surface: "home" | "page") {
+  const { updates, undoUpdate, lastSavedUpdate, rememberSavedUpdate, historyOpenFor, setHistoryOpenFor } = useRabbleSession();
+  const [savedId, setSavedId] = useState<string | undefined>(() =>
+    surface === "page" && historyOpenFor === problemId ? lastSavedUpdate[problemId] : undefined);
+  useEffect(() => {
+    if (surface === "page" && historyOpenFor === problemId) setHistoryOpenFor(undefined);
+    // Only on arrival: this page has consumed the trip back from Problem updates.
+  }, []);
   const saved = updates[problemId]?.some((update) => update.id === savedId) ?? false;
+
+  function save(updateId: string) {
+    setSavedId(updateId);
+    if (surface === "page") rememberSavedUpdate(problemId, updateId);
+  }
 
   function undo() {
     if (savedId) undoUpdate(problemId, savedId);
     setSavedId(undefined);
+    if (surface === "page") rememberSavedUpdate(problemId, undefined);
   }
 
-  return { saved, onSave: setSavedId, undo };
+  return { saved, onSave: save, undo };
 }
 
 export function UpdateAction({ saved, onAdd, onUndo }: { saved: boolean; onAdd: () => void; onUndo: () => void }) {
@@ -103,7 +118,7 @@ export function ProblemUpdateEditor({ problemId, onClose, onSave }: {
 export function ProblemUpdateStatus({ problemId, backLabel, submitted }: { problemId: string; backLabel: string; submitted?: string }) {
   const { updates } = useRabbleSession();
   const [adding, setAdding] = useState(false);
-  const confirmation = useUpdateConfirmation(problemId);
+  const confirmation = useUpdateConfirmation(problemId, "page");
   const { update, fixed } = updateStages(updates[problemId] ?? []);
 
   return (
@@ -126,8 +141,9 @@ export function ProblemUpdateStatus({ problemId, backLabel, submitted }: { probl
 
 export function ProblemUpdateHistory() {
   const { id } = useParams();
-  const { activity, updates, filedReports } = useRabbleSession();
+  const { activity, updates, filedReports, setHistoryOpenFor } = useRabbleSession();
   const item = activity.find((entry) => entry.id === id) ?? findItem("Rabble", id) ?? findItem("Problem", id);
+  useEffect(() => setHistoryOpenFor(id), [id, setHistoryOpenFor]);
   const back = useBack("My reports", "/reports");
   const bottom = useRef<HTMLSpanElement>(null);
   useLayoutEffect(() => {

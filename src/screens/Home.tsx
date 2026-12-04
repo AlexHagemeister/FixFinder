@@ -30,7 +30,7 @@ export function Home() {
   const { hash } = useLocation();
   const nearbySection = useRef<HTMLElement>(null);
   const [addingUpdate, setAddingUpdate] = useState(false);
-  const confirmation = useUpdateConfirmation(SAMPLE_STILL_THERE.id);
+  const confirmation = useUpdateConfirmation(SAMPLE_STILL_THERE.id, "home");
   useEffect(() => {
     if (hash === "#near-you") nearbySection.current?.scrollIntoView?.();
   }, [hash]);
@@ -87,7 +87,7 @@ export function Home() {
                 countIcon={item.joined === undefined ? "list" : "user"}
                 onOpen={() => navigate(itemPath(item), { state: FROM_HOME })}
                 end={item.joinedByYou ? <span role="status"><Chip tone="ok" icon="check">Joined</Chip></span> : (
-                  <Button variant="outline" onClick={() => {
+                  <Button variant="outline" aria-label={`${action}: ${item.title}`} onClick={() => {
                     if (item.kind === "Problem") {
                       startRabble(item);
                       navigate(`/rabble/${item.id}`, { state: { ...FROM_HOME, offerReport: true } });

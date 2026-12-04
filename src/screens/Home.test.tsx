@@ -11,6 +11,9 @@ async function renderHome() {
   return router;
 }
 
+/** A Near you card's own button, not its action button, which is named "<action>: <title>". */
+const feedCardNamed = (title: string) => new RegExp(`^(?!(Start a rabble|Join the rabble|Join campaign): ).*${title}`);
+
 describe("Home", () => {
   it('renders at "/" with its title and the camera button', async () => {
     await renderHome();
@@ -240,7 +243,7 @@ describe("Home", () => {
     const router = await renderHome();
 
     const feed = within(screen.getByRole("region", { name: "Near you" }));
-    fireEvent.click(feed.getByRole("button", { name: /Sidewalk lifted by roots/ }));
+    fireEvent.click(feed.getByRole("button", { name: feedCardNamed("Sidewalk lifted by roots") }));
     expect(await screen.findByText("Sidewalk lifted by roots")).toBeInTheDocument();
     expect(router.state.location.pathname).toBe("/rabble/vine-sidewalk");
 
@@ -254,22 +257,22 @@ describe("Home", () => {
   it("starts a rabble from its Near you card and offers the optional report", async () => {
     const router = await renderHome();
     const feed = within(screen.getByRole("region", { name: "Near you" }));
-    fireEvent.click(feed.getByRole("button", { name: "Start a rabble" }));
+    fireEvent.click(feed.getByRole("button", { name: /^Start a rabble:/ }));
     const prompt = within(await screen.findByRole("dialog", { name: "File your own report?" }));
     expect(router.state.location.pathname).toBe("/rabble/milvia-graffiti");
     expect(prompt.queryByRole("textbox")).not.toBeInTheDocument();
     fireEvent.click(prompt.getByRole("button", { name: "Not now" }));
     fireEvent.click(screen.getByRole("button", { name: "Home" }));
     const updatedFeed = within(await screen.findByRole("region", { name: "Near you" }));
-    const card = updatedFeed.getByRole("button", { name: /Graffiti by the bus stop/ }).closest<HTMLElement>('[role="listitem"]')!;
+    const card = updatedFeed.getByRole("button", { name: feedCardNamed("Graffiti by the bus stop") }).closest<HTMLElement>('[role="listitem"]')!;
     expect(within(card).getByText("2 joined")).toBeInTheDocument();
-    expect(updatedFeed.queryByRole("button", { name: "Start a rabble" })).not.toBeInTheDocument();
+    expect(updatedFeed.queryByRole("button", { name: /^Start a rabble:/ })).not.toBeInTheDocument();
   });
 
   it("shows Fixed beside the kind in Near you only while the latest update is fixed", async () => {
     await renderHome();
     const graffitiCard = () => within(screen.getByRole("region", { name: "Near you" }))
-      .getByRole("button", { name: /Graffiti by the bus stop/ });
+      .getByRole("button", { name: feedCardNamed("Graffiti by the bus stop") });
     const saveUpdate = (choice: string) => {
       fireEvent.click(screen.getByRole("button", { name: "Add update" }));
       const editor = within(screen.getByRole("dialog", { name: "Add update" }));
@@ -280,7 +283,7 @@ describe("Home", () => {
     expect(within(graffitiCard()).queryByText("Fixed")).not.toBeInTheDocument();
     saveUpdate("It’s fixed");
     expect(within(graffitiCard()).getByText("Problem").nextElementSibling).toHaveTextContent("Fixed");
-    fireEvent.click(screen.getByRole("button", { name: "Start a rabble" }));
+    fireEvent.click(screen.getByRole("button", { name: /^Start a rabble:/ }));
     const prompt = within(await screen.findByRole("dialog", { name: "File your own report?" }));
     fireEvent.click(prompt.getByRole("button", { name: "Not now" }));
     fireEvent.click(screen.getByRole("button", { name: "Home" }));
@@ -295,8 +298,8 @@ describe("Home", () => {
   it("joins a rabble and a campaign from Near you and lists both in My reports", async () => {
     const router = await renderHome();
     let feed = within(screen.getByRole("region", { name: "Near you" }));
-    const pothole = feed.getByRole("button", { name: /Pothole in the bike lane/ }).closest<HTMLElement>('[role="listitem"]')!;
-    fireEvent.click(within(pothole).getByRole("button", { name: "Join the rabble" }));
+    const pothole = feed.getByRole("button", { name: feedCardNamed("Pothole in the bike lane") }).closest<HTMLElement>('[role="listitem"]')!;
+    fireEvent.click(within(pothole).getByRole("button", { name: /^Join the rabble:/ }));
     const prompt = within(await screen.findByRole("dialog", { name: "File your own report?" }));
     expect(router.state.location.pathname).toBe("/rabble/shattuck-rose-pothole");
     fireEvent.click(prompt.getByRole("button", { name: "Not now" }));
@@ -304,7 +307,7 @@ describe("Home", () => {
     fireEvent.click(screen.getByRole("button", { name: "Home" }));
 
     feed = within(await screen.findByRole("region", { name: "Near you" }));
-    fireEvent.click(feed.getByRole("button", { name: "Join campaign" }));
+    fireEvent.click(feed.getByRole("button", { name: /^Join campaign:/ }));
     expect(router.state.location.pathname).toBe("/");
     expect(feed.getByText("9 joined")).toBeInTheDocument();
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
@@ -334,5 +337,35 @@ describe("Home", () => {
     fireEvent.click(screen.getByRole("link", { name: "My reports" }));
     fireEvent.click(await screen.findByText("A bench at the playground"));
     expect(await screen.findByRole("heading", { name: "A bench at the playground" })).toBeInTheDocument();
+  });
+
+  it("names each Near you action after its card, so a screen reader can tell them apart", async () => {
+    await renderHome();
+    const feed = within(screen.getByRole("region", { name: "Near you" }));
+    expect(feed.getByRole("button", { name: "Join the rabble: Pothole in the bike lane" })).toBeInTheDocument();
+    expect(feed.getByRole("button", { name: "Join the rabble: Sidewalk lifted by roots" })).toBeInTheDocument();
+  });
+
+  it("keeps Undo on a problem's page after Show more and Done, but not after leaving it", async () => {
+    await renderHome();
+    const openProblem = async () => {
+      fireEvent.click(within(screen.getByRole("region", { name: "Is this still there?" })).getByRole("button", { name: /^Graffiti/ }));
+      return within(await screen.findByRole("region", { name: "Report status" }));
+    };
+    let status = await openProblem();
+    fireEvent.click(status.getByRole("button", { name: "Add update" }));
+    const editor = within(screen.getByRole("dialog", { name: "Add update" }));
+    fireEvent.click(editor.getByRole("button", { name: "Still broken" }));
+    fireEvent.click(editor.getByRole("button", { name: "Submit update" }));
+    expect(status.getByRole("button", { name: "Undo" })).toBeInTheDocument();
+
+    fireEvent.click(status.getByRole("link", { name: "Show more" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Done" }));
+    status = within(await screen.findByRole("region", { name: "Report status" }));
+    expect(status.getByRole("button", { name: "Undo" })).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Home" }));
+    status = await openProblem();
+    expect(status.getByRole("button", { name: "Add update" })).toBeInTheDocument();
   });
 });
