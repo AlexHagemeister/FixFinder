@@ -1,6 +1,6 @@
 import { useNavigate } from "react-router";
 import { itemPath, SAMPLE_ITEMS } from "../rabbles/samples.ts";
-import { Chip, Display, Feed, FeedCard, FeedStatus, Screen, Small } from "../ui/index.ts";
+import { Chip, Display, Feed, FeedCard, FeedStatus, Screen } from "../ui/index.ts";
 
 // My reports: one list, newest first, of your reports and the rabbles and campaigns you've joined (issue #44's
 // mockup). Each card opens its page, with FixFinder's summary at the top. A report of yours that became a rabble shows
@@ -11,11 +11,9 @@ export function MyReports() {
   const navigate = useNavigate();
   return (
     <Screen label="My reports">
-      <div>
+      <div className="ui-title-row">
         <Display>My reports</Display>
-        <Small>
-          Yours, and what you've joined. Newest first. <Chip tone="sample">Sample</Chip>
-        </Small>
+        <Chip tone="sample">Sample</Chip>
       </div>
       <Feed label="Sample reports">
         {SAMPLE_ITEMS.map((item) => (

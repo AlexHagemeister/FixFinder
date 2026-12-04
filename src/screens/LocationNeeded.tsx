@@ -1,7 +1,7 @@
 import { Navigate, useNavigate } from "react-router";
 import { useReportFlow } from "../flow/flow-context.ts";
-import { PinOffIcon } from "../icons.tsx";
 import { detectPlatform, isHomeScreenApp, type SettingsPlatform } from "../location/platform.ts";
+import { BigMark, BodyText, Button, Notice, NumberedSteps, Screen, SectionTitle, Small, Title } from "../ui/index.ts";
 
 // Location needed: shown when the user denies location. FixFinder stops here and does not look anything up.
 // Layout and wording follow the prototype's "FixFinder needs your location" screen.
@@ -40,13 +40,8 @@ function SettingsSteps() {
   const steps = SETTINGS_STEPS[detectPlatform(navigator.userAgent, isHomeScreenApp())];
   return (
     <>
-      <span className="small">If your phone does not ask, turn location on in its settings:</span>
-      <ol className="settings-steps small" aria-label="Steps to turn location on">
-        {steps.map((step) => (
-          <li key={step}>{step}</li>
-        ))}
-        <li>Come back to FixFinder and tap Ask again.</li>
-      </ol>
+      <Small>If your phone does not ask, turn location on in its settings:</Small>
+      <NumberedSteps label="Steps to turn location on" steps={[...steps, "Come back to FixFinder and tap Ask again."]} />
     </>
   );
 }
@@ -60,45 +55,40 @@ export function LocationNeeded() {
   if (!photo || !locationNeeded) return <Navigate to="/" replace />;
 
   return (
-    <main className="screen">
-      <div className="scroll">
-        <div className="spacer short" />
-        <div className="big-mark warn">
-          <PinOffIcon />
-        </div>
-        <h1 className="h-l">FixFinder needs your location</h1>
-        <p className="lead">
+    <Screen
+      label="Location needed"
+      actions={
+        <>
+          <Button onClick={askAgain}>Ask again</Button>
+          {/* Not now lands on Home, which ends the report (user control and freedom, Nielsen 3). */}
+          <Button variant="text" onClick={() => navigate("/")}>
+            Not now
+          </Button>
+        </>
+      }
+    >
+      <div className="ui-title-head is-alone">
+        <BigMark icon="pinOff" />
+        <Title>FixFinder needs your location</Title>
+        <BodyText>
           Who fixes a problem depends on where it is. Without your location, FixFinder cannot find the responsible
           party, so it stops here.
-        </p>
-        {/* After Ask again, a second denial says so, so the tap visibly did something (Nielsen 1). An alert, not a
-            status: the line arrives with the screen, and a status region that mounts already filled is often silent. */}
-        {locationNeeded.stillOff && (
-          <p className="notice" role="alert">
-            Location is still off for FixFinder.
-          </p>
+        </BodyText>
+      </div>
+      {/* After Ask again, a second denial says so, so the tap visibly did something (Nielsen 1). An alert, not a
+          status: the line arrives with the screen, and a status region that mounts already filled is often silent. */}
+      {locationNeeded.stillOff && <Notice>Location is still off for FixFinder.</Notice>}
+      <div className="ui-title-head">
+        <SectionTitle>To turn it on</SectionTitle>
+        {locationNeeded.phoneWillNotAsk ? (
+          <SettingsSteps />
+        ) : (
+          <Small>
+            Tap Ask again, then choose Allow when your phone asks. If it does not ask, turn on location for this site in
+            your browser settings.
+          </Small>
         )}
-        <div className="card pad stack turn-on">
-          <strong className="turn-on-title">To turn it on</strong>
-          {locationNeeded.phoneWillNotAsk ? (
-            <SettingsSteps />
-          ) : (
-            <span className="small">
-              Tap Ask again, then choose Allow when your phone asks. If it does not ask, turn on location for this
-              site in your browser settings.
-            </span>
-          )}
-        </div>
       </div>
-      <div className="actions">
-        <button type="button" className="btn primary" onClick={askAgain}>
-          Ask again
-        </button>
-        {/* Not now lands on Home, which ends the report (user control and freedom, Nielsen 3). */}
-        <button type="button" className="btn text" onClick={() => navigate("/")}>
-          Not now
-        </button>
-      </div>
-    </main>
+    </Screen>
   );
 }

@@ -48,31 +48,34 @@ describe("Tab bar", () => {
 });
 
 describe("Placeholder screens", () => {
-  it("My reports shows one list of sample rabbles, campaigns, and problems, marked as sample", async () => {
+  it("My reports shows one list of your reports, rabbles, and campaigns, marked as sample", async () => {
     await renderAt("/reports");
 
     const items = within(screen.getByRole("list", { name: "Sample reports" })).getAllByRole("listitem");
-    expect(items).toHaveLength(4);
+    expect(screen.getByText("Sample")).toBeInTheDocument();
+    expect(items).toHaveLength(5);
+    // The user's own reports from Home are here too, each opening its report detail page.
+    const pothole = items.find((item) => item.textContent?.includes("2160 Shattuck Ave"));
+    expect(pothole).toHaveTextContent("Your report");
     // A report of yours that became a rabble shows as the rabble, tagged Your report, with its report status.
     const streetlight = items.find((item) => item.textContent?.includes("Streetlight out"));
     expect(streetlight).toHaveTextContent("Rabble");
     expect(streetlight).toHaveTextContent("Your report");
-    expect(streetlight).toHaveTextContent("Received");
+    expect(streetlight).toHaveTextContent("Submitted");
     expect(items.some((item) => item.textContent?.includes("Campaign"))).toBe(true);
-    expect(screen.getByText("Sample")).toBeInTheDocument();
+
+    fireEvent.click(within(pothole!).getAllByRole("button")[0]);
+    expect(await screen.findByRole("heading", { level: 1, name: "Pothole" })).toBeInTheDocument();
   });
 
-  it("Settings says it is a placeholder and shows sample rows that are not controls", async () => {
+  it("Settings shows sample rows that are not controls", async () => {
     await renderAt("/settings");
 
-    const note = screen.getByRole("note", { name: "Placeholder screen" });
-    expect(note).toHaveTextContent("they do nothing");
-
-    const settings = screen.getByLabelText("Sample settings");
+    const settings = screen.getByRole("list", { name: "Sample settings" });
     expect(settings).toHaveTextContent("Reports are sent from");
     expect(settings).toHaveTextContent("Location");
     expect(settings).toHaveTextContent("Appearance");
-    // The only controls are the tab bar's tabs: a sample row that looked tappable would be a false signifier.
+    // The dock sits outside the screen: a sample row that looked tappable would be a false signifier.
     expect(within(screen.getByRole("main")).queryAllByRole("button")).toHaveLength(0);
     expect(within(screen.getByRole("main")).queryAllByRole("link")).toHaveLength(0);
   });

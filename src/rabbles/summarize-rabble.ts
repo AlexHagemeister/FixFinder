@@ -49,6 +49,24 @@ const STAND_IN_SUMMARIES: Record<string, Written> = {
       { label: "Momentum", text: "34 joined since Nov 8." },
     ],
   },
+  "shattuck-rose-pothole": {
+    headline: "A deep pothole in the Shattuck bike lane past Rose is pushing cyclists into traffic, and it's getting wider.",
+    points: [
+      { label: "Why it matters", text: "One rider had to swerve into traffic to miss it." },
+      { label: "How long", text: "First reported Nov 29. Wider by Dec 1." },
+    ],
+  },
+  "vine-sidewalk": {
+    headline: "Tree roots have pushed up a sidewalk slab on Vine near Walnut by about three inches.",
+    points: [
+      { label: "Why it matters", text: "Someone tripped with a stroller. It's hard to see at night." },
+      { label: "How long", text: "First reported Nov 24." },
+    ],
+  },
+  "milvia-graffiti": {
+    headline: "Spray-painted tags cover the wall beside the bus stop on Milvia at Allston.",
+    points: [{ label: "How long", text: "Reported Nov 12. Nobody has said it's gone." }],
+  },
   "hearst-street-sign": {
     headline: "The Hearst Ave street sign is missing from its post on the northeast corner of Oxford.",
     points: [

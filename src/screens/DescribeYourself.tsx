@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from "react";
 import { Navigate, useNavigate } from "react-router";
 import { MAX_DESCRIPTION_CHARS, normalizeDescription, useReportFlow } from "../flow/flow-context.ts";
-import { BackIcon } from "../icons.tsx";
+import { BackButton, Button, Screen, TextInput, Thumb, Title, TopBar } from "../ui/index.ts";
 
 // Describe it yourself: when FixFinder couldn't read the photo, the user types the description, and the report carries
 // on to Result with the same photo. Back returns to Result, where the other next step still waits.
@@ -20,43 +20,35 @@ export function DescribeYourself() {
   }
 
   return (
-    <main className="screen">
-      <div className="scroll">
-        <div className="top">
-          <button type="button" className="back" onClick={() => navigate("/result", { replace: true })}>
-            <BackIcon />
-            Back
-          </button>
-        </div>
-        <div className="photo-row">
-          <img className="thumb" src={photo.url} alt="Your photo" />
-          <h1 className="h-l">Describe the problem</h1>
-        </div>
-        <form id="describe-form" className="stack describe-form" onSubmit={onSubmit}>
-          <label className="field-label" htmlFor="own-description">
-            What is wrong?
-          </label>
-          <input
-            id="own-description"
-            className="text-input"
-            type="text"
-            value={text}
-            onChange={(event) => setText(event.target.value)}
-            maxLength={MAX_DESCRIPTION_CHARS}
-            placeholder="Like: Overflowing trash can"
-            autoComplete="off"
-            enterKeyHint="go"
-            autoFocus
-          />
-          <span className="small">A few words is enough. FixFinder uses it to find who is responsible.</span>
-        </form>
-      </div>
-      <div className="actions">
-        {/* Continue stays off until there is something to send, so an empty description cannot reach Result. */}
-        <button type="submit" form="describe-form" className="btn primary" disabled={!description}>
+    <Screen
+      label="Describe it yourself"
+      actions={
+        // Continue stays off until there is something to send, so an empty description cannot reach Result.
+        <Button type="submit" form="describe-form" disabled={!description}>
           Continue
-        </button>
+        </Button>
+      }
+    >
+      <TopBar>
+        <BackButton onClick={() => navigate("/result", { replace: true })} />
+      </TopBar>
+      <div className="ui-photo-head">
+        <Thumb src={photo.url} alt="Your photo" />
+        <Title>Describe the problem</Title>
       </div>
-    </main>
+      <form id="describe-form" onSubmit={onSubmit}>
+        <TextInput
+          id="own-description"
+          label="What is wrong?"
+          hint="A few words is enough. FixFinder uses it to find who is responsible."
+          value={text}
+          onChange={(event) => setText(event.target.value)}
+          maxLength={MAX_DESCRIPTION_CHARS}
+          placeholder="Like: Overflowing trash can"
+          enterKeyHint="go"
+          autoFocus
+        />
+      </form>
+    </Screen>
   );
 }

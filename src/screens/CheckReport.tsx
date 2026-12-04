@@ -3,9 +3,11 @@ import { Navigate, useNavigate } from "react-router";
 import { buildReportMailto, MAIL_APP_PAUSE_MS, openMailto, savedPhotoName, testModeLine } from "../flow/email-report.ts";
 import { buildDefaultReportText, useReportFlow } from "../flow/flow-context.ts";
 import { copyText, portalClipboardText, portalTestModeLine } from "../flow/portal-handoff.ts";
-import { BackIcon, ExternalIcon } from "../icons.tsx";
 import type { LookupChannel } from "../lookup/lookup.ts";
-import { ActionButton, Button, Notice, NumberedSteps, Sheet, Small, Toast } from "../ui/index.ts";
+import {
+  ActionButton, BackButton, Button, Display, ExternalLink, Field, Icon, Notice, NumberedSteps, Rows, Screen, Sheet,
+  Small, SummaryRow, TextArea, Toast, TopBar, Value,
+} from "../ui/index.ts";
 
 // Channel kinds in the glossary's words for a reporting channel.
 const CHANNEL_KIND_WORDS: Record<LookupChannel["kind"], string> = {
@@ -113,155 +115,146 @@ export function CheckReport() {
   }
 
   return (
-    <main className="screen">
-      <div className="scroll">
-        <div className="top">
-          <button type="button" className="back" onClick={() => navigate("/result", { replace: true })}>
-            <BackIcon />
-            Back to the guess
-          </button>
-        </div>
-        <h1 className="h-l">Check the report</h1>
-        <div className="card pad stack">
-          <span className="field-head">
-            <span className="field-name">Goes to</span>
-            {result.placeholder && <span className="chip sample">Sample</span>}
-          </span>
-          <span className="value">{result.responsibleParty}</span>
-          {result.generalRoute && <span className="small">General route, not a specific match.</span>}
-          <span className="small">
-            Reporting channel: {isEmail ? "Email, from your own mail app" : CHANNEL_KIND_WORDS[result.channel.kind]}
-          </span>
-          {isForm ? null : /^https?:\/\//.test(result.channel.value) ? (
-            // An online portal's form opens from the button at the bottom, which copies the report text first.
-            // Named for what it opens, not its web address, so it reads apart from the Source link under it (Nielsen 2).
-            // The party's name is right above it.
-            <a className="source channel-value" href={result.channel.value} target="_blank" rel="noopener noreferrer">
-              Open the {CHANNEL_KIND_WORDS[result.channel.kind].toLowerCase()}
-              <ExternalIcon />
+    <Screen
+      label="Check the report"
+      actions={
+        <>
+          {/* Right above the button, so a tester sees it before opening the real form (Nielsen 5). */}
+          {isForm && testMode && (
+            <div className="test-mode-line">
+              <Small>{testMode}</Small>
+            </div>
+          )}
+          {isForm ? (
+            <a className="ui-btn" href={result.channel.value} target="_blank" rel="noopener noreferrer" onClick={handleOpenForm}>
+              Copy and open the form
+              <Icon name="external" />
             </a>
           ) : (
-            <span className="value channel-value">{result.channel.value}</span>
+            <Button onClick={handleSubmit}>{isEmail ? "Submit by email" : "Submit report"}</Button>
           )}
-          {isEmail && testMode && <span className="small">{testMode}</span>}
-          {result.emergency && (
-            <span className="small">FixFinder read this as an emergency, so this is an emergency line.</span>
-          )}
-          <a className="source" href={result.source.url} target="_blank" rel="noopener noreferrer">
-            Source: {result.source.name}
-            <ExternalIcon />
-          </a>
-        </div>
-        <div className="card pad stack report-draft-card">
-          <div className="photo-row">
-            <img className="thumb" src={photo.url} alt="Your photo" />
-            <div className="stack grow">
-              <strong className="report-title">{description.text}</strong>
-              <span className="small">{shownLocation?.location ?? "Location name unavailable"}</span>
-              {!isEmail && !isForm && <span className="field-name">Photo attached</span>}
-            </div>
-          </div>
-          <div className="stack report-text-field">
-            <span className="field-head report-text-head">
-              <label className="field-label" htmlFor="report-text">
-                Report text
-              </label>
-              {isForm && (
-                <ActionButton icon="copy" onClick={handleCopy}>
-                  Copy
-                </ActionButton>
-              )}
-            </span>
-            <span className="small">Drafted by FixFinder. Edit anything before you submit.</span>
-            <textarea
-              id="report-text"
-              className="text-input report-textarea"
-              value={shownText}
-              onChange={(event) => {
-                setReportText(event.target.value);
-                if (submitted) setSubmitted(false);
-              }}
-            />
-          </div>
-          {isForm && copyResult === "notCopied" && (
-            <Notice>
-              FixFinder couldn&apos;t copy your report text. Select the text above and copy it, then paste it into the
-              form.
-            </Notice>
-          )}
-          {isForm && (
-            <div className="stack">
-              <span className="small">FixFinder can&apos;t fill in the form for you.</span>
-              <NumberedSteps
-                label="Finishing on the form"
-                steps={[
-                  <>
-                    <a className="link-btn" href={photo.url} download={savedPhotoName(photo.file.type)}>
-                      Save photo
-                    </a>{" "}
-                    if it isn&apos;t on your phone yet.
-                  </>,
-                  "Tap Copy and open the form.",
-                  // What this party's page needs from the user, from the routing table, or the general step.
-                  result.channel.onThePage ?? "Find the form on the page. It may be further down.",
-                  "Paste the report text, and add your photo if the form takes one.",
-                  "Submit it there, then come back here.",
-                ]}
-              />
-            </div>
-          )}
-          {isEmail && (
-            <div className="stack">
-              <span className="small">FixFinder can&apos;t attach your photo to the email.</span>
-              <NumberedSteps
-                label="Sending your photo"
-                steps={[
-                  <>
-                    <a className="link-btn" href={photo.url} download={savedPhotoName(photo.file.type)}>
-                      Save photo
-                    </a>{" "}
-                    if it isn&apos;t on your phone yet.
-                  </>,
-                  "Tap Submit by email.",
-                  "In your mail app, add the photo as an attachment before you send.",
-                ]}
-              />
-            </div>
-          )}
-        </div>
-        {!isEmail && !isForm && submitted && (
-          <p className="notice" role="alert">
-            Your report was not sent. Sending isn&apos;t built yet, so nothing left your phone.
+        </>
+      }
+    >
+      <TopBar>
+        <BackButton onClick={() => navigate("/result", { replace: true })}>Back to the guess</BackButton>
+      </TopBar>
+      {/* The title alone, at the large size, since nothing sits under it: the reporting channel and the button's label
+          already say how the report goes out. */}
+      <Display>Check the report</Display>
+      <div>
+        <Field first label="Goes to" icon="building">
+          <Value>{result.responsibleParty}</Value>
+          {/* How the report goes out, and where FixFinder found that, on one line in one size (Nielsen 8). The source
+              stays a link, so the answer still shows where it came from (VISION invariant 4). */}
+          <p className="ui-small goes-to-meta">
+            <span>{isEmail ? "Email, from your own mail app" : CHANNEL_KIND_WORDS[result.channel.kind]}</span>
+            {" · "}
+            <a href={result.source.url} target="_blank" rel="noopener noreferrer">
+              Source: {result.source.name}
+              <Icon name="external" size={13} />
+            </a>
           </p>
+          {result.generalRoute && <Small>General route, not a specific match.</Small>}
+          {isForm ? null : /^https?:\/\//.test(result.channel.value) ? (
+            // An online portal's form opens from the button at the bottom, which copies the report text first.
+            // Named for what it opens, not its web address, so it reads apart from the Source link above it (Nielsen 2).
+            <ExternalLink href={result.channel.value}>Open the {CHANNEL_KIND_WORDS[result.channel.kind].toLowerCase()}</ExternalLink>
+          ) : (
+            <Value>
+              <span className="channel-value">{result.channel.value}</span>
+            </Value>
+          )}
+          {isEmail && testMode && <Small>{testMode}</Small>}
+          {result.emergency && <Small>FixFinder read this as an emergency, so this is an emergency line.</Small>}
+        </Field>
+        <Rows>
+          <SummaryRow
+            photo={photo.url}
+            alt="Your photo"
+            title={description.text}
+            meta={
+              <>
+                {shownLocation?.location ?? "Location name unavailable"}
+                {!isEmail && !isForm && <span className="ui-block">Photo attached</span>}
+              </>
+            }
+          />
+        </Rows>
+        <Field
+          label={<label htmlFor="report-text">Report text</label>}
+          action={
+            isForm ? (
+              <ActionButton icon="copy" onClick={handleCopy}>
+                Copy
+              </ActionButton>
+            ) : (
+              // FixFinder's AI wrote this draft, and the screen says so where the text is (labeling AI output).
+              <span className="ui-small">Drafted by FixFinder</span>
+            )
+          }
+        >
+          <TextArea
+            id="report-text"
+            value={shownText}
+            onChange={(event) => {
+              setReportText(event.target.value);
+              if (submitted) setSubmitted(false);
+            }}
+          />
+          {/* Under the box, so the text comes first; it still says FixFinder's AI wrote the draft (labeling AI output). */}
+          {isForm && (
+            <div className="drafted-note">
+              <Small>Drafted by FixFinder. Edit anything before you submit.</Small>
+            </div>
+          )}
+        </Field>
+        {isForm && copyResult === "notCopied" && (
+          <Notice>
+            FixFinder couldn&apos;t copy your report text. Select the text above and copy it, then paste it into the form.
+          </Notice>
+        )}
+        {isForm && (
+          <Field label="FixFinder can't fill in the form for you.">
+            <NumberedSteps
+              label="Finishing on the form"
+              steps={[
+                <>
+                  <a className="ui-link" href={photo.url} download={savedPhotoName(photo.file.type)}>
+                    Save photo
+                  </a>{" "}
+                  if it isn&apos;t on your phone yet.
+                </>,
+                "Tap Copy and open the form.",
+                // What this party's page needs from the user, from the routing table, or the general step.
+                result.channel.onThePage ?? "Find the form on the page. It may be further down.",
+                "Paste the report text, and add your photo if the form takes one.",
+                "Submit it there, then come back here.",
+              ]}
+            />
+          </Field>
+        )}
+        {isEmail && (
+          <Field label="FixFinder can't attach your photo to the email.">
+            <NumberedSteps
+              label="Sending your photo"
+              steps={[
+                <>
+                  <a className="ui-link" href={photo.url} download={savedPhotoName(photo.file.type)}>
+                    Save photo
+                  </a>{" "}
+                  if it isn&apos;t on your phone yet.
+                </>,
+                "Tap Submit by email.",
+                "In your mail app, add the photo as an attachment before you send.",
+              ]}
+            />
+          </Field>
         )}
       </div>
-      <div className="actions">
-        <p className="small center">
-          {isEmail
-            ? "Opens in your mail app and goes out from your own email address. Nothing is sent until you send it there."
-            : isForm
-              ? "Copies your report text and opens the form. Nothing is sent until you submit it there."
-              : "Nothing is sent until you tap Submit."}
-        </p>
-        {/* Right above the button, so a tester sees it before opening the real form (Nielsen 5). */}
-        {isForm && testMode && <p className="small center">{testMode}</p>}
-        {isForm ? (
-          <a
-            className="btn primary"
-            href={result.channel.value}
-            target="_blank"
-            rel="noopener noreferrer"
-            onClick={handleOpenForm}
-          >
-            Copy and open the form
-            <ExternalIcon />
-          </a>
-        ) : (
-          <button type="button" className="btn primary" onClick={handleSubmit}>
-            {isEmail ? "Submit by email" : "Submit report"}
-          </button>
-        )}
-      </div>
+      {!isEmail && !isForm && submitted && (
+        <Notice>Your report was not sent. Sending isn&apos;t built yet, so nothing left your phone.</Notice>
+      )}
       <Sheet
         open={askSentOpen}
         onClose={() => setAskSentOpen(false)}
@@ -297,6 +290,6 @@ export function CheckReport() {
         <Toast>{openingForm === "copied" ? "Report text copied. Opening the form…" : "Opening the form…"}</Toast>
       )}
       {!openingForm && copyResult === "copied" && <Toast>Report text copied</Toast>}
-    </main>
+    </Screen>
   );
 }

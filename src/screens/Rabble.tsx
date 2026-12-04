@@ -6,32 +6,48 @@ import {
   BackButton,
   Button,
   Chip,
-  FeedCard,
-  FeedStatus,
-  Field,
+  Fact,
   Notice,
-  Quote,
+  ReportPhoto,
   Row,
   Rows,
   Screen,
   SectionHead,
   Small,
+  StatusTimeline,
   StepList,
+  Title,
   TopBar,
-  Value,
   type FeedKind,
+  type IconName,
 } from "../ui/index.ts";
+import { useBack } from "./use-back.ts";
 
-// The page for one rabble, campaign, or problem, opened from My reports (later also from Home's Near you feed, #44).
-// It opens with the same card the feed shows, then FixFinder's summary of what members wrote, so nobody has to read
-// every post to see what it's about. The posts follow, so the summary can be checked against its source (VISION
-// invariant 4). Runs on sample content and a stand-in summarizer for now.
+// The page for one rabble, campaign, or problem, opened from My reports or from Home's Problems near you and Is this
+// still there?. Back goes to whichever opened it.
+// Laid out like Report detail: the photo large, the title, and where it stands with whoever is responsible. Then
+// FixFinder's one-sentence summary of what members wrote, so nobody has to read every post to see what it's about,
+// and the posts, so the summary can be checked against its source (VISION invariant 4). Runs on sample content and a
+// stand-in summarizer for now.
 
-const WORDS: Record<FeedKind, { heading: string; posts: string; post: string; join?: string }> = {
-  Rabble: { heading: "What people are reporting", posts: "Reports", post: "report", join: "Join the rabble" },
-  Campaign: { heading: "What people want", posts: "Why people joined", post: "note", join: "Join campaign" },
-  Problem: { heading: "What this report says", posts: "Report", post: "report" },
+const WORDS: Record<FeedKind, { heading: string; posts: string; post: string; status: string; join?: string }> = {
+  Rabble: { heading: "What people are reporting", posts: "Reports", post: "report", status: "Report status", join: "Join the rabble" },
+  Campaign: { heading: "What people want", posts: "Why people joined", post: "note", status: "Campaign status", join: "Join campaign" },
+  Problem: { heading: "What this report says", posts: "Report", post: "report", status: "Report status" },
 };
+
+// A large icon beside each of the summary's points, so they read at a glance instead of as a block of text.
+const POINT_ICON: Record<string, IconName> = {
+  "Why it matters": "alert",
+  "Also mentioned": "message",
+  "How long": "clock",
+  "Most asked for": "star",
+  "Who it helps": "user",
+  "Momentum": "trend",
+  "Where it stands": "check",
+};
+
+const PHOTO_URL = /^(\/|data:|blob:|https?:)/;
 
 function useSummary(item: SampleItem | undefined, fail: boolean) {
   const [summary, setSummary] = useState<Summary | "working" | undefined>(() => (item ? keptSummary(item) : undefined));
@@ -68,15 +84,20 @@ function SummarySection({ item, summary, retry }: { item: SampleItem; summary: S
           </Button>
         </div>
       )}
+      {/* The headline reads as body text, not a heading. Who drafted it sits under the points, apart from them. */}
       {done && (
         <div>
-          <Value>{done.headline}</Value>
-          <Small>Drafted by FixFinder from {posts}. Check {count === 1 ? "it" : "them"} below.</Small>
-          {done.points.map((point) => (
-            <Field key={point.label} label={point.label}>
-              {point.text}
-            </Field>
-          ))}
+          <p className="summary-headline">{done.headline}</p>
+          <div className="summary-points">
+            {done.points.map((point) => (
+              <Fact key={point.label} icon={POINT_ICON[point.label] ?? "list"} label={point.label}>
+                {point.text}
+              </Fact>
+            ))}
+          </div>
+          <div className="summary-drafted">
+            <Small>Drafted by FixFinder from {posts}.</Small>
+          </div>
         </div>
       )}
     </section>
@@ -87,6 +108,7 @@ export function CommunityPage({ kind }: { kind: FeedKind }) {
   const { id } = useParams();
   const [params] = useSearchParams();
   const navigate = useNavigate();
+  const back = useBack("My reports", "/reports");
   const found = findItem(kind, id);
   const [joined, setJoined] = useState(found?.joinedByYou ?? false);
   const { summary, retry } = useSummary(found, params.get("summary") === "fail");
@@ -100,32 +122,58 @@ export function CommunityPage({ kind }: { kind: FeedKind }) {
   let action = null;
   if (!joined && words.join) action = <Button icon="plus" onClick={() => setJoined(true)}>{words.join}</Button>;
   else if (item.kind === "Rabble" && !item.yourReportStatus) action = <Button icon="camera" onClick={() => navigate("/")}>File your own report</Button>;
-  else if (item.kind === "Problem" && item.yourReportStatus !== "Resolved") action = <Button icon="plus">Start a rabble</Button>;
+  else if (item.kind === "Problem" && item.yourReportStatus !== "Fixed") action = <Button icon="plus">Start a rabble</Button>;
 
   return (
     <Screen label={item.kind} actions={action ?? undefined}>
       <TopBar>
-        <BackButton onClick={() => navigate("/reports")}>My reports</BackButton>
+        <BackButton onClick={back.go}>{back.label}</BackButton>
       </TopBar>
-      <FeedCard
-        header
-        kind={item.kind}
-        yours={item.posts.some((post) => post.yours)}
-        title={item.title}
-        place={item.place}
-        thumb={item.thumb}
+      <ReportPhoto
+        src={PHOTO_URL.test(item.thumb) ? item.thumb : undefined}
         photos={item.photos}
-        count={item.joined === undefined ? `${item.posts.length} report` : `${people} joined`}
-        countIcon={item.joined === undefined ? "list" : "user"}
-        end={item.yourReportStatus ? <FeedStatus status={item.yourReportStatus} /> : joined ? <Chip tone="ok" icon="check">Joined</Chip> : undefined}
+        icon={item.thumb === "pin" ? "pin" : "camera"}
+        word={item.thumb === "pin" ? item.place : item.thumb}
+        after={item.fixed?.photo}
       />
+      {/* Every tag together above the title, then the title on its own line, so none is left alone on a row. */}
+      <div className="ui-title-head">
+        <div className="ui-title-row">
+          <Chip tone="kind">{item.kind}</Chip>
+          {item.posts.some((post) => post.yours) && <Chip tone="yours">Your report</Chip>}
+          {joined && (
+            <Chip tone="ok" icon="check">
+              Joined
+            </Chip>
+          )}
+        </div>
+        <Title>{item.title}</Title>
+        <Small>
+          {item.place} · {item.joined === undefined ? `${item.posts.length} report` : `${people} joined`}
+        </Small>
+      </div>
+      <section aria-label={words.status}>
+        <SectionHead title={words.status} />
+        <StatusTimeline
+          status={item.status}
+          people={item.joined === undefined ? 1 : people}
+          verb={item.kind === "Campaign" ? "joined" : "reported"}
+          sent={`Sent to ${item.responsibleParty} · ${item.posts[0].when}`}
+          lastReported={`Last ${item.kind === "Campaign" ? "joined" : "reported"} ${item.posts[item.posts.length - 1].when}`}
+          fixed={item.fixed && `${item.fixed.by} reported it fixed · ${item.fixed.when}`}
+        />
+      </section>
       <SummarySection item={item} summary={summary} retry={retry} />
-      <section aria-labelledby="posts-title">
+      <section className="posts" aria-labelledby="posts-title">
         <SectionHead title={<span id="posts-title">{words.posts}</span>} end={item.posts.length} />
         <Rows>
           {item.posts.map((post) => (
-            <Row key={post.when + post.text} title={post.yours ? (item.kind === "Campaign" ? "You" : "Your report") : "A member"} action={<Small>{post.when}</Small>}>
-              <Quote>{post.text}</Quote>
+            <Row
+              key={post.when + post.text}
+              title={post.yours ? (item.kind === "Campaign" ? "You" : "Your report") : (post.name ?? "A member")}
+              action={<Small>{post.when}</Small>}
+            >
+              <p className="post-text">{post.text}</p>
             </Row>
           ))}
         </Rows>

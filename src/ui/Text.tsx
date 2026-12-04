@@ -3,8 +3,9 @@ import { Icon, type IconName } from "./Icon.tsx";
 
 // The type scale. One Display per screen, at the top. Muted text is for details, never for what the user came to read.
 
-export function Display({ children }: { children: ReactNode }) {
-  return <h1 className="ui-display">{children}</h1>;
+/** `size="hero"` is Home's headline only: its Highlight gets a line of its own. */
+export function Display({ children, size }: { children: ReactNode; size?: "hero" }) {
+  return <h1 className={size === "hero" ? "ui-display is-hero" : "ui-display"}>{children}</h1>;
 }
 
 /** The screen title on screens that aren't Home or a tab (Result, Check the report). */
@@ -60,7 +61,7 @@ export function Label({ children, icon }: { children: ReactNode; icon?: IconName
   );
 }
 
-/** A section heading with an optional count or action on the right (My reports' "In progress 2"). */
+/** A section heading with an optional count or action on the right ("Fixed 1"). */
 export function SectionHead({ title, end }: { title: ReactNode; end?: ReactNode }) {
   return (
     <div className="ui-section-head">

@@ -7,7 +7,14 @@ export type StepStatusName = "waiting" | "current" | "done" | "failed";
  * What FixFinder is doing, one row per step (the report flow's steps). A blue spinner on the current step; once a step is done its
  * detail becomes what it found.
  */
-export function StepList({ steps, label = "Steps" }: { steps: { title: ReactNode; detail: ReactNode; status: StepStatusName }[]; label?: string }) {
+export function StepList({
+  steps,
+  label = "Steps",
+}: {
+  /** `action` sits on a step's right, like Edit on a finished step whose answer the user can correct. */
+  steps: { title: ReactNode; detail: ReactNode; status: StepStatusName; action?: ReactNode }[];
+  label?: string;
+}) {
   return (
     <ol className="ui-steps" aria-label={label}>
       {steps.map((step, i) => (
@@ -18,10 +25,12 @@ export function StepList({ steps, label = "Steps" }: { steps: { title: ReactNode
             {step.status === "current" && <span className="ui-spin" />}
             {step.status === "waiting" && <span className="ui-wait" />}
           </span>
-          <span>
+          {/* Divs, so a detail can hold a form, like the description being edited. */}
+          <div className="ui-step-body">
             <span className="ui-step-title">{step.title}</span>
-            <span className="ui-step-detail">{step.detail}</span>
-          </span>
+            <div className="ui-step-detail">{step.detail}</div>
+          </div>
+          {step.action && <span className="ui-step-action">{step.action}</span>}
         </li>
       ))}
     </ol>

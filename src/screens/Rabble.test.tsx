@@ -14,9 +14,16 @@ async function renderAt(path: string) {
 const WAIT = { timeout: 3000 };
 
 describe("Rabble, campaign, and problem pages", () => {
-  it("a rabble shows its card, then the summary step, then FixFinder's summary labeled as drafted and as a sample", async () => {
+  it("a rabble shows its photo, title, and report status, then FixFinder's summary labeled as drafted and as a sample", async () => {
     await renderAt("/rabble/telegraph-streetlight");
-    expect(screen.getByRole("heading", { level: 1, name: /Streetlight out for a week/ })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 1, name: /Streetlight out/ })).toBeInTheDocument();
+    expect(screen.getByRole("img", { name: "Photo of the problem" })).toBeInTheDocument();
+    const status = screen.getByRole("region", { name: "Report status" });
+    // Responsible parties don't reply, so the status counts the people who reported it instead of saying it was received.
+    expect(status).toHaveTextContent("Sent to Berkeley Public Works · Nov 12");
+    expect(status).toHaveTextContent("7 people reported");
+    expect(status).toHaveTextContent("Last reported Nov 20");
+    expect(status).not.toHaveTextContent(/received|waiting for/i);
     expect(screen.getByRole("list", { name: "Summarizing" })).toHaveTextContent("Reading 3 reports");
 
     expect(await screen.findByText(/out for over a week/, undefined, WAIT)).toBeInTheDocument();
@@ -46,7 +53,7 @@ describe("Rabble, campaign, and problem pages", () => {
 
   it("opens from My reports", async () => {
     const router = await renderAt("/reports");
-    fireEvent.click(screen.getByText("Public restrooms at Civic Center Park, open during the day"));
+    fireEvent.click(screen.getByText("Public restrooms open"));
     expect(router.state.location.pathname).toBe("/campaign/civic-center-restrooms");
   });
 });

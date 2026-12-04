@@ -1,13 +1,14 @@
-import type { ButtonHTMLAttributes, ReactNode } from "react";
+import type { ComponentProps, ReactNode } from "react";
 import { Icon, type IconName } from "./Icon.tsx";
 
-type NativeButton = Omit<ButtonHTMLAttributes<HTMLButtonElement>, "className" | "style">;
+// ComponentProps keeps `ref`, which React 19 passes like any other prop, so a screen can put focus back on a button.
+type NativeButton = Omit<ComponentProps<"button">, "className" | "style">;
 
 type ButtonProps = NativeButton & {
   /**
    * primary: the one step forward on a screen, at the bottom (Done, Continue). At most one per screen.
    * text: the quieter choice right under a primary button (Not now, Describe it yourself).
-   * outline: an action inside the page, next to what it acts on (Follow, Still there, Cancel in an edit).
+   * outline: an action inside the page, next to what it acts on (Join, Still there, Cancel in an edit).
    * outline-accent: the outline button that confirms, beside a plain outline one (Save next to Cancel).
    */
   variant?: "primary" | "text" | "outline" | "outline-accent";
@@ -16,7 +17,7 @@ type ButtonProps = NativeButton & {
   iconAfter?: IconName;
   /** Outline only: stretches to share a row with another button. */
   wide?: boolean;
-  /** Outline only: the button is switched on (Following). Sets aria-pressed. */
+  /** Outline only: the button is switched on (Joined). Sets aria-pressed. */
   on?: boolean;
   children: ReactNode;
 };

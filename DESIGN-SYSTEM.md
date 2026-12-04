@@ -7,7 +7,7 @@ How every FixFinder screen looks, so the app reads as one app however many peopl
 - **How screens look and flow:** [design/system/prototype.html](design/system/prototype.html), a clickable prototype of every screen. Open it in a browser. Match it; build it from `src/ui`.
 - **The values:** tokens in [src/ui/ui.css](src/ui/ui.css) (`--ui-accent`, `--ui-line`, and so on). Don't write a color, size, or font anywhere else.
 
-The older screens still use the classes in `src/styles.css`. They move over to `src/ui` in their own issue. New UI uses `src/ui` even when the screen next to it hasn't moved yet.
+The older screens still use the classes in `src/styles.css`, but those classes' tokens point at the design system's (`--ui-*`). Home, Settings, Location needed, Describe it yourself, and Check the report are built from `src/ui`; Result still mixes in the older classes. Don't add colors to `src/styles.css`; use a `--ui-*` token. New UI uses `src/ui` even when the screen next to it hasn't moved yet.
 
 ## Rules
 
@@ -37,14 +37,17 @@ The older screens still use the classes in `src/styles.css`. They move over to `
 | A button on a photo | `PhotoOverlayButton` |
 | The tab bar and photo button | `Dock` (it contains `PhotoButton`) |
 | One fact with its name | `Field` with `Value` |
-| A list that doesn't open | `Rows` and `Row` |
-| A list where each row opens | `Group` and `GroupRow` |
+| Short facts in a list, like a summary's points | `Fact` (a large icon beside each) |
+| A list on the page, split by thin lines | `Rows` and `Row`; a row that opens its own page takes `onOpen` (title gets a chevron, its action stays beside it), and `photo` for a thumbnail at its left |
+| A list where each row opens | `Group` and `GroupRow` (without `onClick` it's a plain row with no chevron) |
 | A report on its own | `ReportCard` (in a `Carousel` on Home) |
+| The way from a carousel to the full list | `SeeAllCard`, last in the `Carousel` |
+| A photo at the top of its own page (Report detail, rabble, campaign, problem) | `ReportPhoto` (`photos` for a count, no `src` for an empty box, `after` for Before and After side by side once fixed) |
 | A report in a list | `ReportRow` in a `Group` |
 | A problem, rabble, or campaign in a feed (Near you, My reports) | `FeedCard` in a `Feed`; `header` at the top of its own page; `FeedStatus` for your report's status |
 | One report summed up, not opening (Sent) | `SummaryRow` in `Rows` |
-| Where a report stands | `ReportStatus` (card), `StatusTimeline` (a report's own page) |
-| What FixFinder is doing | `StepList` |
+| Where a report stands: Submitted, how many people reported it, Fixed | `ReportStatus` (card), `StatusTimeline` (a report's own page), `statusWords` for a list or feed |
+| What FixFinder is doing | `StepList` (a step's `action`, like Edit, sits on its right) |
 | Steps the user takes elsewhere | `NumberedSteps` |
 | Text the user sent, shown back | `Quote` |
 | A label beside a field name | `Chip` (`sample`, `yours`, `ok`, `kind` for Rabble, Campaign, Problem) |

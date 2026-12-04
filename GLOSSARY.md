@@ -65,33 +65,41 @@ A responsible party's own record of a report once it has been received, often wi
 _Avoid_: ticket, request, issue
 
 **Report status**:
-Where a report stands, from submitted to resolved, as far as FixFinder can tell. When a case exists, its status feeds the report status.
-_Avoid_: hearing back, follow-up, updates
+Where a report stands, in three steps: Submitted, how many people reported it (a campaign counts the people who joined), and Fixed. Responsible parties don't reply, so every step after Submitted comes from people: more of them reporting the same problem, and someone reporting it fixed. FixFinder never says a report was received.
+_Avoid_: hearing back, follow-up, updates, received, resolved, in progress
 
 ## Screens and flows
 
 **Home**:
-The first screen, where the user starts a report by taking a photo or choosing one already on their phone. It is the first tab in the tab bar.
+The first screen and the first tab. Its headline asks "See something broken?", and the camera button below it starts a report.
 
-**Choose from your photos**:
-Home's quieter button, under Take a photo. It opens the phone's photo picker, and the chosen photo goes through the same report flow as a taken one. The location is still where the phone is now, not where the photo was taken.
+**Camera button**:
+The round button beside the tab bar, on Home, My reports, and Settings. One tap opens its two ways to start a report: Take a photo, nearest the thumb, and Choose a photo above it. It hides with the tab bar during the report flow.
+_Avoid_: FAB
+
+**Choose a photo**:
+The quieter way in from the camera button. It opens the phone's photo picker, and the chosen photo goes through the same report flow as a taken one. The location is still where the phone is now, not where the photo was taken.
+_Avoid_: Choose from your photos (its old name)
 
 **Tab bar**:
-The bar at the bottom of the main screens (Home, My reports, and Settings), with one tab for each. It marks the current tab, and it hides during the report flow, so a tap on a tab cannot drop a report in progress.
+The bar at the bottom of the main screens (Home, My reports, and Settings), with one tab for each and the camera button beside it. It marks the current tab, and it hides during the report flow, so a tap on a tab cannot drop a report in progress.
 _Avoid_: nav bar, menu, bottom bar
 
 **My reports**:
 The tab and screen that will list the reports the user has sent, each with its report status. For now it is a placeholder screen with sample reports.
 
+**Report detail**:
+The page for one report the user sent, opened from Home's Your latest reports: its photo, its report status, the responsible party, the case number, and what the user sent. Sample reports for now.
+
 **Settings**:
-FixFinder's own settings tab and screen. For now it is a placeholder screen with sample rows that do nothing. The phone's settings are always "the Settings app" or "your phone's settings", never just "Settings".
+FixFinder's own settings tab and screen. For now it is a placeholder screen with sample rows that do nothing, so they have no chevron. The phone's settings are always "the Settings app" or "your phone's settings", never just "Settings".
 _Avoid_: preferences, options
 
 **Placeholder screen**:
-A screen whose real content is not built yet. It shows sample content that gives a feel for what will go there, under a chip and note that say so. My reports and Settings are placeholder screens for now.
+A screen whose real content is not built yet. It shows sample content that gives a feel for what will go there. My reports and Settings are placeholder screens for now.
 
 **Placeholder section**:
-A section of a real screen that shows sample content, marked with a Sample chip under a Placeholder note. Home's placeholder sections (Your latest report, Problems near you, Is this still there?) come from the mockup, and the team will likely put something different there.
+A section of a real screen that shows sample content. Home's placeholder sections (Your latest reports, Problems near you, Is this still there?) come from the design-system prototype, and the team will likely put something different there. They carry no Sample chip, so they read cleanly in the demo.
 
 **Parts page**:
 The page at `/parts` that shows every part of the design system in `src/ui/`, each with its rule. It is for the team and its agents, not for users. See [DESIGN-SYSTEM.md](DESIGN-SYSTEM.md).
@@ -109,7 +117,7 @@ _Avoid_: manual entry, enter description
 The screen FixFinder shows when the user denies location. It says FixFinder needs the location to find who is responsible and stops there, and offers Ask again, which carries on with the same photo. When the phone will likely not ask again, it lists the steps for turning location back on in the phone's settings.
 
 **Result**:
-The screen FixFinder shows right after the photo is taken, and the one it works on: the user's photo in a short strip on top, then one row each for the description, the location, and the responsible party with its source. Each row fills in place with a mark for where its step stands (waiting, running, done, or failed). The Responsible party row waits greyed out until the description and location are in, and then the lookup starts on its own, with them as Result shows them; the row shows it running and then its answer, a notice and Try again if it fails, or a notice that FixFinder covers Berkeley only for now if the location is outside Berkeley. After the lookup, editing the description looks up the responsible party again; drafting waits for that, and if it fails, Result keeps the earlier answer with a notice and Try again. Picking a new location on Change location looks it up again from scratch, since the earlier answer was for another place. When reading the photo doesn't work, the Description row says so with a notice, and Result offers Retake photo or Try again, and Describe it yourself. Cancel, on the photo, goes back to Home until there is an answer; then the photo carries Retake photo, which opens the camera for a new report, and Done, which goes back to Home, and Looks right, draft the report at the bottom opens Check the report. Tapping the photo opens the photo viewer.
+The screen FixFinder shows right after the photo is taken, and the one it works on. While FixFinder works, it shows the photo, "Working on your report", and one step each for reading the photo, pinning down the location, and finding who is responsible, each with a mark for where it stands (waiting, running, done, or failed); the description shows under its step as soon as it is in, with Edit beside it. The lookup starts on its own once the description and location are in, with them as Result shows them. Once there is an answer, the photo fills the top and the Result details panel rises over its lower edge: the description as its headline, with Edit, then the location with its map preview and Change, then the responsible party with its source. If the lookup fails, the Responsible party field says so with a notice and Try again, or with a notice that FixFinder covers Berkeley only for now if the location is outside Berkeley. After the lookup, editing the description looks up the responsible party again; drafting waits for that, and if it fails, Result keeps the earlier answer with a notice and Try again. Picking a new location on Change location looks it up again from scratch, since the earlier answer was for another place. When reading the photo doesn't work, its step says so with a notice, and Result offers Retake photo or Try again, and Describe it yourself. Cancel goes back to Home until there is an answer; then the photo carries Retake photo, which opens the camera for a new report, and the bottom holds Draft the report, which opens Check the report, and Done for now, which goes back to Home. Tapping the photo opens the photo viewer.
 
 **Check the report**:
 The screen after Result where the user reviews who the report goes to (with its source and reporting channel), the photo, the description, the location, and the drafted report text, and edits the report text before submitting. Its button at the bottom sends the report the way the reporting channel takes it: Submit by email opens the user's mail app, and Copy and open the form starts the portal handoff.
@@ -122,11 +130,11 @@ _Avoid_: redirect, deep link, autofill
 The screen shown after the user confirms they sent the report by email or submitted it on the responsible party's online portal. It confirms who the report went to, says how it went, and shows a placeholder section previewing the photo, description, and location that will be saved to My reports once saving is built.
 
 **Sample chip**:
-The small grey "Sample" chip beside a field on Result whose content is sample output, not FixFinder's real answer: the responsible party and the description when they came from the stand-in (until the user edits the description, when the Your edit chip replaces its chip). Home's placeholder sections use the same chip.
+The small grey "Sample" chip beside a field whose content is sample output, not FixFinder's real answer: on Result, the responsible party when it came from the stand-in. The description carries none, since "Here is what FixFinder found" already says whose it is. Rabble, campaign, and problem summaries use the same chip.
 _Avoid_: placeholder result (the note it replaced)
 
 **Your edit chip**:
-The small chip beside the description on Result marked "Your edit" after the user edits FixFinder's suggestion, replacing any Sample chip so the user can tell their own wording apart from FixFinder's guess.
+The small chip beside the description on Result marked "Your edit" after the user edits FixFinder's suggestion, so the user can tell their own wording apart from FixFinder's guess.
 
 **Photo reader**:
 The AI step that reads the photo and suggests the description, or says it couldn't tell what the problem is. It runs in the Worker (`POST /api/describe-photo`). "Can't reach the photo reader" covers no connection, no answer in time, and the photo reader refusing a call to protect the budget.
@@ -146,7 +154,7 @@ The location picker opened from Result. The user moves the map beneath a centere
 The small map on Result that shows the pin alongside the location, with OpenStreetMap's credit in its corner. Tapping the map preview opens Change location.
 
 **Result details**:
-The panel on Result below the photo strip, which stays in view above it. It holds the rows and the map preview, and scrolls only when they don't fit, such as while the description is being edited.
+The panel on Result's answer that rises over the photo's lower edge, with a grab handle on top and "Here is what FixFinder found". It holds the description, the location with its map preview, and the responsible party, and scrolls with the page.
 
 **Photo viewer**:
 The full-screen view of the user's photo, shown whole, that opens when the user taps the photo on Result. Close, or the back gesture, returns to Result.
