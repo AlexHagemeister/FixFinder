@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { describe, expect, it, vi } from "vitest";
-import { Button, PhotoButton, ReportRow, ReportStatus, Sheet, StepList } from "./index.ts";
+import { Button, PhotoButton, ReportPhoto, ReportRow, ReportStatus, Sheet, StatusTimeline, StepList } from "./index.ts";
 import { PartsPage } from "./PartsPage.tsx";
 
 describe("design system parts", () => {
@@ -10,31 +10,59 @@ describe("design system parts", () => {
       <>
         <Button>Done</Button>
         <Button variant="text">Not now</Button>
-        <Button variant="outline" on>Following</Button>
+        <Button variant="outline" on>Joined</Button>
       </>,
     );
     expect(screen.getByRole("button", { name: "Done" })).toHaveClass("ui-btn");
     expect(screen.getByRole("button", { name: "Not now" })).toHaveClass("ui-btn-text");
-    const following = screen.getByRole("button", { name: "Following" });
-    expect(following).toHaveClass("ui-obtn", "is-on");
-    expect(following).toHaveAttribute("aria-pressed", "true");
+    const joined = screen.getByRole("button", { name: "Joined" });
+    expect(joined).toHaveClass("ui-obtn", "is-on");
+    expect(joined).toHaveAttribute("aria-pressed", "true");
   });
 
-  it("says the report status in words, and turns green only when resolved", () => {
+  it("says the report status in words, and turns green only once someone reported it fixed", () => {
     render(
       <>
-        <ReportStatus status="Received" line="Berkeley Public Works received it." />
-        <ReportStatus status="Resolved" line="Berkeley Public Works marked it fixed." />
+        <ReportStatus status="Submitted" people={4} line="4 people reported it." />
+        <ReportStatus status="Fixed" line="Dana M. reported it fixed." />
       </>,
     );
-    expect(screen.getByRole("img", { name: "Report status: Received" })).toBeInTheDocument();
-    expect(screen.getByText("Berkeley Public Works received it.")).not.toHaveClass("is-ok");
-    expect(screen.getByText("Berkeley Public Works marked it fixed.")).toHaveClass("is-ok");
+    expect(screen.getByRole("img", { name: "Report status: 4 people reported" })).toBeInTheDocument();
+    expect(screen.getByText("4 people reported it.")).not.toHaveClass("is-ok");
+    expect(screen.getByText("Dana M. reported it fixed.")).toHaveClass("is-ok");
+  });
+
+  it("counts people in the status timeline once more than one reported it, and leaves Fixed for someone to report", () => {
+    const { container } = render(<StatusTimeline status="Submitted" people={4} sent="Sent to Berkeley Public Works · Nov 12" lastReported="Last reported Nov 20" />);
+    const steps = [...container.querySelectorAll("li")];
+    expect(steps.map((step) => step.querySelector(".ui-timeline-title")?.textContent)).toEqual(["Submitted", "4 people reported", "Fixed"]);
+    expect(steps.map((step) => step.classList.contains("is-todo"))).toEqual([false, false, true]);
+    // Every step has one small line under its title, so the rows sit evenly.
+    expect(steps.map((step) => step.querySelector(".ui-small")?.textContent)).toEqual([
+      "Sent to Berkeley Public Works · Nov 12",
+      "Last reported Nov 20",
+      "Nobody has reported it fixed yet",
+    ]);
+    expect(container).not.toHaveTextContent(/received/i);
+  });
+
+  it("drops the people step from a report fixed before anyone else reported it", () => {
+    const { container } = render(<StatusTimeline status="Fixed" sent="Sent · Oct 28" fixed="Dana M. reported it fixed · Nov 6" />);
+    expect([...container.querySelectorAll(".ui-timeline-title")].map((title) => title.textContent)).toEqual(["Submitted", "Fixed"]);
+    expect(container).toHaveTextContent("Dana M. reported it fixed · Nov 6");
+  });
+
+  it("puts the photo from whoever reported it fixed beside the first one, labeled Before and After", () => {
+    render(<ReportPhoto src="/before.webp" after="/after.webp" />);
+    expect(screen.getByRole("img", { name: "Photo of the problem" })).toHaveAttribute("src", "/before.webp");
+    expect(screen.getByRole("img", { name: "Photo after it was fixed" })).toHaveAttribute("src", "/after.webp");
+    expect(screen.getByText("Before")).toBeInTheDocument();
+    expect(screen.getByText("After")).toBeInTheDocument();
   });
 
   it("shows a report row's status and date on one line", () => {
-    render(<ReportRow title="Missing street sign" place="Hearst Ave & Oxford St" status="Resolved" date="Nov 6" />);
-    expect(screen.getByText("Resolved · Nov 6")).toHaveClass("ui-rstatus", "is-ok");
+    render(<ReportRow title="Missing street sign" place="Hearst Ave & Oxford St" status="Fixed" date="Nov 6" />);
+    expect(screen.getByText("Fixed · Nov 6")).toHaveClass("ui-rstatus", "is-ok");
   });
 
   it("marks each step of the step list with its status", () => {

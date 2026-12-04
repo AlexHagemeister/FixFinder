@@ -65,8 +65,8 @@ A responsible party's own record of a report once it has been received, often wi
 _Avoid_: ticket, request, issue
 
 **Report status**:
-Where a report stands, from submitted to resolved, as far as FixFinder can tell. When a case exists, its status feeds the report status.
-_Avoid_: hearing back, follow-up, updates
+Where a report stands, in three steps: Submitted, how many people reported it (a campaign counts the people who joined), and Fixed. Responsible parties don't reply, so every step after Submitted comes from people: more of them reporting the same problem, and someone reporting it fixed. FixFinder never says a report was received.
+_Avoid_: hearing back, follow-up, updates, received, resolved, in progress
 
 ## Screens and flows
 
@@ -89,7 +89,7 @@ _Avoid_: nav bar, menu, bottom bar
 The tab and screen that will list the reports the user has sent, each with its report status. For now it is a placeholder screen with sample reports.
 
 **Report detail**:
-The page for one report the user sent, opened from Home's Your latest report: its photo, its report status, the responsible party, the case number, and what the user sent. Sample reports for now.
+The page for one report the user sent, opened from Home's Your latest reports: its photo, its report status, the responsible party, the case number, and what the user sent. Sample reports for now.
 
 **Settings**:
 FixFinder's own settings tab and screen. For now it is a placeholder screen with sample rows that do nothing, so they have no chevron. The phone's settings are always "the Settings app" or "your phone's settings", never just "Settings".
@@ -99,7 +99,7 @@ _Avoid_: preferences, options
 A screen whose real content is not built yet. It shows sample content that gives a feel for what will go there. My reports and Settings are placeholder screens for now.
 
 **Placeholder section**:
-A section of a real screen that shows sample content. Home's placeholder sections (Your latest report, Problems near you, Is this still there?) come from the design-system prototype, and the team will likely put something different there. They carry no Sample chip, so they read cleanly in the demo.
+A section of a real screen that shows sample content. Home's placeholder sections (Your latest reports, Problems near you, Is this still there?) come from the design-system prototype, and the team will likely put something different there. They carry no Sample chip, so they read cleanly in the demo.
 
 **Parts page**:
 The page at `/parts` that shows every part of the design system in `src/ui/`, each with its rule. It is for the team and its agents, not for users. See [DESIGN-SYSTEM.md](DESIGN-SYSTEM.md).

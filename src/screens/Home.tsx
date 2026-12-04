@@ -17,7 +17,7 @@ const FROM_HOME: OpenedFrom = { backLabel: "Home" };
 export function Home() {
   const { notice } = useReportFlow();
   const navigate = useNavigate();
-  const [followed, setFollowed] = useState<Record<string, boolean>>({});
+  const [joined, setJoined] = useState<Record<string, boolean>>({});
   const [stillAnswer, setStillAnswer] = useState<string | null>(null);
 
   return (
@@ -30,8 +30,8 @@ export function Home() {
         {notice && <Notice>{notice}</Notice>}
       </div>
 
-      <section className="ui-bleed" aria-label="Your latest report">
-        <SectionHead title="Your latest report" />
+      <section className="ui-bleed" aria-label="Your latest reports">
+        <SectionHead title="Your latest reports" />
         <Carousel>
           {SAMPLE_REPORTS.map((report) => (
             <ReportCard
@@ -40,6 +40,7 @@ export function Home() {
               place={report.location}
               photo={report.photo}
               status={report.status}
+              people={report.people}
               line={statusLine(report)}
               onClick={() => navigate(`/reports/${report.id}`, { state: FROM_HOME })}
             />
@@ -52,17 +53,19 @@ export function Home() {
         <SectionHead title="Problems near you" />
         <Rows>
           {SAMPLE_NEARBY.map((problem) => {
-            const on = followed[problem.category] ?? false;
+            const on = joined[problem.category] ?? false;
             return (
               <Row
                 key={problem.id}
                 title={problem.category}
+                photo={problem.photo}
                 onOpen={() => navigate(`/${problem.kind.toLowerCase()}/${problem.id}`, { state: FROM_HOME })}
                 meta={
                   <>
                     {problem.location}
                     <br />
-                    Reported by {problem.people} people · {problem.when}
+                    {/* These open rabble pages, so they count people the way a rabble does (GLOSSARY.md). */}
+                    {problem.people + (on ? 1 : 0)} joined · {problem.when}
                   </>
                 }
                 action={
@@ -70,10 +73,10 @@ export function Home() {
                     variant="outline"
                     icon={on ? "check" : "plus"}
                     on={on}
-                    aria-label={`${on ? "Following" : "Follow"} ${problem.category}`}
-                    onClick={() => setFollowed((current) => ({ ...current, [problem.category]: !on }))}
+                    aria-label={`${on ? "Joined" : "Join"} ${problem.category}`}
+                    onClick={() => setJoined((current) => ({ ...current, [problem.category]: !on }))}
                   >
-                    {on ? "Following" : "Follow"}
+                    {on ? "Joined" : "Join"}
                   </Button>
                 }
               />
@@ -87,6 +90,7 @@ export function Home() {
         <Rows>
           <Row
             title={SAMPLE_STILL_THERE.category}
+            photo={SAMPLE_STILL_THERE.photo}
             meta={`${SAMPLE_STILL_THERE.location} · reported ${SAMPLE_STILL_THERE.when}`}
             onOpen={() => navigate(`/problem/${SAMPLE_STILL_THERE.id}`, { state: FROM_HOME })}
           >

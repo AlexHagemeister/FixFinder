@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { Chip } from "./Feedback.tsx";
 import { Icon, type IconName } from "./Icon.tsx";
-import type { ReportStatusName } from "./Report.tsx";
+import { statusIcon, statusWords, type ReportStatusName } from "./Report.tsx";
 
 export type FeedKind = "Rabble" | "Campaign" | "Problem";
 
@@ -94,14 +94,12 @@ function FeedThumb({ thumb, photos }: { thumb?: string; photos?: number }) {
   );
 }
 
-const STATUS_ICON: Record<ReportStatusName, IconName> = { Submitted: "send", Received: "inbox", Resolved: "check" };
-
-/** The user's own report's status in a feed card's bottom row. Green only once the problem is fixed. */
-export function FeedStatus({ status }: { status: ReportStatusName }) {
+/** The user's own report's status in a feed card's bottom row. Green only once someone reported it fixed. */
+export function FeedStatus({ status, people }: { status: ReportStatusName; people?: number }) {
   return (
-    <span className={status === "Resolved" ? "ui-feed-status is-ok" : "ui-feed-status"}>
-      <Icon name={STATUS_ICON[status]} size={13} strokeWidth={2} />
-      {status}
+    <span className={status === "Fixed" ? "ui-feed-status is-ok" : "ui-feed-status"}>
+      <Icon name={statusIcon(status, people)} size={13} strokeWidth={2} />
+      {statusWords(status, people)}
     </span>
   );
 }

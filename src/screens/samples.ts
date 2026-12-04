@@ -1,11 +1,13 @@
+import sampleGraffiti from "../ui/parts/graffiti.webp";
 import samplePothole from "../ui/parts/pothole.webp";
+import sampleSidewalk from "../ui/parts/sidewalk.webp";
 import sampleStreetSign from "../ui/parts/street-sign.webp";
+import sampleStreetSignFixed from "../ui/parts/street-sign-fixed.webp";
 
 // Sample content for Home's sections, from the design-system prototype (design/system/prototype.html). None of it is
 // real: it gives a feel for what could go there until reports are saved.
 
-export const REPORT_STATUSES = ["Submitted", "Received", "Resolved"] as const;
-export type ReportStatus = (typeof REPORT_STATUSES)[number];
+import type { ReportStatusName } from "../ui/index.ts";
 
 export interface SampleReport {
   /** The report detail page's path is /reports/<id>. */
@@ -16,9 +18,11 @@ export interface SampleReport {
   responsibleParty: string;
   /** Where FixFinder found the responsible party. */
   source: { name: string; url: string };
-  status: ReportStatus;
-  /** One line per status reached, in order, for the report's status timeline. */
-  statusDetails: string[];
+  status: ReportStatusName;
+  /** How many people reported this problem, the user included. More than one makes it a rabble. */
+  people: number;
+  /** Who reported it fixed, and when, once someone has (GLOSSARY.md, Report status). */
+  fixed?: { by: string; when: string; photo?: string };
   caseNumber?: string;
   /** The report text the user sent. */
   sent: string;
@@ -35,8 +39,8 @@ export const SAMPLE_REPORTS: SampleReport[] = [
     location: "2160 Shattuck Ave",
     responsibleParty: "Berkeley Public Works",
     source: PUBLIC_WORKS_SOURCE,
-    status: "Received",
-    statusDetails: ["Sent to Berkeley Public Works · Nov 12", "Berkeley Public Works received it · Nov 14"],
+    status: "Submitted",
+    people: 1,
     caseNumber: "311-482917",
     sent: "There is a deep pothole in the right lane in front of 2160 Shattuck Ave, about two feet across. Cars swerve around it, and it fills with water when it rains.",
     when: "Nov 12",
@@ -48,8 +52,9 @@ export const SAMPLE_REPORTS: SampleReport[] = [
     location: "Hearst Ave & Oxford St",
     responsibleParty: "Berkeley Public Works",
     source: PUBLIC_WORKS_SOURCE,
-    status: "Resolved",
-    statusDetails: ["Sent to Berkeley Public Works · Oct 28", "Berkeley Public Works received it · Oct 30", "Berkeley Public Works marked it fixed · Nov 6"],
+    status: "Fixed",
+    people: 1,
+    fixed: { by: "Dana M.", when: "Nov 6", photo: sampleStreetSignFixed },
     caseNumber: "311-479305",
     sent: "The Hearst Ave street sign has fallen off its post on the northeast corner of Oxford St and is lying on the ground. The street is hard to find at night without it.",
     when: "Oct 28",
@@ -62,21 +67,16 @@ export function findSampleReport(id: string | undefined): SampleReport | undefin
 
 /** One line on where a report stands, in words a person would use. */
 export function statusLine(report: SampleReport): string {
-  switch (report.status) {
-    case "Submitted":
-      return `Sent to ${report.responsibleParty}. Waiting for them to receive it.`;
-    case "Received":
-      return `${report.responsibleParty} received it.`;
-    case "Resolved":
-      return `${report.responsibleParty} marked it fixed.`;
-  }
+  if (report.status === "Fixed") return `${report.fixed?.by ?? "Someone"} reported it fixed.`;
+  if (report.people > 1) return `${report.people} people reported it.`;
+  return `Sent to ${report.responsibleParty}.`;
 }
 
 // Problems other people reported near the user. Each opens its own page (src/screens/Rabble.tsx); their posts and
 // summaries are in src/rabbles/samples.ts under the same id.
 export const SAMPLE_NEARBY = [
-  { id: "shattuck-rose-pothole", kind: "Rabble" as const, category: "Pothole", location: "Shattuck Ave & Rose St", people: 4, when: "2 days ago" },
-  { id: "vine-sidewalk", kind: "Rabble" as const, category: "Damaged sidewalk", location: "Vine St & Walnut St", people: 2, when: "last week" },
+  { id: "shattuck-rose-pothole", kind: "Rabble" as const, category: "Pothole", location: "Shattuck Ave & Rose St", people: 4, when: "2 days ago", photo: samplePothole },
+  { id: "vine-sidewalk", kind: "Rabble" as const, category: "Damaged sidewalk", location: "Vine St & Walnut St", people: 2, when: "last week", photo: sampleSidewalk },
 ];
 
-export const SAMPLE_STILL_THERE = { id: "milvia-graffiti", kind: "Problem" as const, category: "Graffiti", location: "Milvia St & Allston Way", when: "3 weeks ago" };
+export const SAMPLE_STILL_THERE = { id: "milvia-graffiti", kind: "Problem" as const, category: "Graffiti", location: "Milvia St & Allston Way", when: "3 weeks ago", photo: sampleGraffiti };

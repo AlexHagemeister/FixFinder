@@ -31,7 +31,7 @@ export const routes: RouteObject[] = [
       { path: "/result", element: <Result /> },
       { path: "/report", element: <CheckReport /> },
       // A rabble's, campaign's, or problem's own page, with FixFinder's summary at the top (#44). Outside the tab bar.
-      // One report the user sent, opened from Home's Your latest report. Outside the tab bar, like the pages below.
+      // One report the user sent, opened from Home's Your latest reports. Outside the tab bar, like the pages below.
       { path: "/reports/:id", element: <ReportDetail /> },
       { path: "/rabble/:id", element: <CommunityPage kind="Rabble" /> },
       { path: "/campaign/:id", element: <CommunityPage kind="Campaign" /> },

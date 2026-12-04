@@ -61,7 +61,7 @@ export function Label({ children, icon }: { children: ReactNode; icon?: IconName
   );
 }
 
-/** A section heading with an optional count or action on the right (My reports' "In progress 2"). */
+/** A section heading with an optional count or action on the right ("Fixed 1"). */
 export function SectionHead({ title, end }: { title: ReactNode; end?: ReactNode }) {
   return (
     <div className="ui-section-head">

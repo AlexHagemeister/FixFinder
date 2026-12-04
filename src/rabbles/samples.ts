@@ -10,6 +10,7 @@ import graffitiPhoto from "../ui/parts/graffiti.webp";
 import potholePhoto from "../ui/parts/pothole.webp";
 import sidewalkPhoto from "../ui/parts/sidewalk.webp";
 import streetSignPhoto from "../ui/parts/street-sign.webp";
+import streetSignFixedPhoto from "../ui/parts/street-sign-fixed.webp";
 import streetlightPhoto from "../ui/parts/streetlight.webp";
 
 /** One thing a member wrote: a report for a rabble or problem, a note on why they joined for a campaign. */
@@ -38,7 +39,8 @@ export interface SampleItem {
   /** Who it went to, and where that stands: one detail per step reached (Submitted, Received, Resolved). */
   responsibleParty: string;
   status: ReportStatusName;
-  statusDetails: string[];
+  /** Who reported it fixed, and when, once someone has (GLOSSARY.md, Report status). */
+  fixed?: { by: string; when: string; photo?: string };
   posts: MemberPost[];
 }
 
@@ -54,7 +56,6 @@ export const SAMPLE_ITEMS: SampleItem[] = [
     joinedByYou: true,
     responsibleParty: "AC Transit",
     status: "Submitted",
-    statusDetails: ["Sent to AC Transit · Nov 30"],
     posts: [
       { name: "Maya R.", text: "Glass panel of the bus shelter is smashed. Shards all over the bench and sidewalk.", when: "Nov 30" },
       { name: "Daniel K.", text: "Still broken this morning. Kids were sitting on the bench next to the glass.", when: "Dec 1" },
@@ -69,10 +70,9 @@ export const SAMPLE_ITEMS: SampleItem[] = [
     photos: 7,
     joined: 7,
     joinedByYou: true,
-    yourReportStatus: "Received",
+    yourReportStatus: "Submitted",
     responsibleParty: "Berkeley Public Works",
-    status: "Received",
-    statusDetails: ["Sent to Berkeley Public Works · Nov 12", "Berkeley Public Works received it · Nov 14"],
+    status: "Submitted",
     posts: [
       { text: "Streetlight on the corner of Telegraph and Dwight is out. Whole block is dark at night.", when: "Nov 12", yours: true },
       { name: "Priya S.", text: "Light pole outside the cafe hasn't worked all week. Feels unsafe walking home.", when: "Nov 15" },
@@ -89,7 +89,6 @@ export const SAMPLE_ITEMS: SampleItem[] = [
     joinedByYou: true,
     responsibleParty: "Berkeley Parks, Recreation & Waterfront",
     status: "Submitted",
-    statusDetails: ["Sent to Berkeley Parks, Recreation & Waterfront · Nov 8"],
     posts: [
       { name: "Sofia L.", text: "There's nowhere to go during the farmers market. Daytime hours would be enough.", when: "Nov 8" },
       { name: "Jordan W.", text: "I bring my kids to the playground every week. A changing table would help a lot.", when: "Nov 16" },
@@ -97,7 +96,7 @@ export const SAMPLE_ITEMS: SampleItem[] = [
       { name: "Chris N.", text: "Open 8 to 8 and keep them clean, that's all we're asking.", when: "Nov 28" },
     ],
   },
-  // The user's own reports: the same two as Home's Your latest report (src/screens/samples.ts, same ids). Each opens
+  // The user's own reports: the same two as Home's Your latest reports (src/screens/samples.ts, same ids). Each opens
   // its report detail page, not a problem page.
   {
     id: "shattuck-pothole",
@@ -106,10 +105,9 @@ export const SAMPLE_ITEMS: SampleItem[] = [
     place: "2160 Shattuck Ave",
     thumb: potholePhoto,
     joinedByYou: false,
-    yourReportStatus: "Received",
+    yourReportStatus: "Submitted",
     responsibleParty: "Berkeley Public Works",
-    status: "Received",
-    statusDetails: ["Sent to Berkeley Public Works · Nov 12", "Berkeley Public Works received it · Nov 14"],
+    status: "Submitted",
     posts: [{ text: "There is a deep pothole in the right lane in front of 2160 Shattuck Ave, about two feet across.", when: "Nov 12", yours: true }],
   },
   {
@@ -119,10 +117,10 @@ export const SAMPLE_ITEMS: SampleItem[] = [
     place: "Hearst Ave & Oxford St",
     thumb: streetSignPhoto,
     joinedByYou: false,
-    yourReportStatus: "Resolved",
+    yourReportStatus: "Fixed",
     responsibleParty: "Berkeley Public Works",
-    status: "Resolved",
-    statusDetails: ["Sent to Berkeley Public Works · Oct 28", "Berkeley Public Works received it · Oct 30", "Berkeley Public Works marked it fixed · Nov 6"],
+    status: "Fixed",
+    fixed: { by: "Dana M.", when: "Nov 6", photo: streetSignFixedPhoto },
     posts: [{ text: "The Hearst Ave street sign is gone from the post on the northeast corner. Hard to find the street at night.", when: "Oct 28", yours: true }],
   },
 ];
@@ -140,8 +138,7 @@ export const NEARBY_ITEMS: SampleItem[] = [
     joined: 4,
     joinedByYou: false,
     responsibleParty: "Berkeley Public Works",
-    status: "Received",
-    statusDetails: ["Sent to Berkeley Public Works · Nov 29", "Berkeley Public Works received it · Dec 1"],
+    status: "Submitted",
     posts: [
       { name: "Aisha B.", text: "Deep pothole in the northbound bike lane on Shattuck just past Rose. Had to swerve into traffic.", when: "Nov 29" },
       { name: "Tom H.", text: "Same pothole, it's wider now. Someone put a cone in it.", when: "Dec 1" },
@@ -158,7 +155,6 @@ export const NEARBY_ITEMS: SampleItem[] = [
     joinedByYou: false,
     responsibleParty: "Berkeley Public Works",
     status: "Submitted",
-    statusDetails: ["Sent to Berkeley Public Works · Nov 24"],
     posts: [
       { name: "Lena O.", text: "A sidewalk slab on Vine near Walnut is pushed up about three inches by a tree root.", when: "Nov 24" },
       { name: "Sam P.", text: "Tripped here with a stroller. Hard to see at night.", when: "Nov 26" },
@@ -173,7 +169,6 @@ export const NEARBY_ITEMS: SampleItem[] = [
     joinedByYou: false,
     responsibleParty: "Berkeley Public Works",
     status: "Submitted",
-    statusDetails: ["Sent to Berkeley Public Works · Nov 12"],
     posts: [{ name: "Nina V.", text: "Spray-painted tags cover the side wall next to the bus stop on Milvia at Allston.", when: "Nov 12" }],
   },
 ];

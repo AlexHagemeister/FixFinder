@@ -15,7 +15,7 @@ export { TextArea, TextInput } from "./Inputs.tsx";
 export { Feed, FeedCard, FeedStatus, type FeedKind } from "./FeedCard.tsx";
 export { Fact, Field, Group, GroupRow, Row, Rows, SummaryRow, Thumb } from "./Lists.tsx";
 export { Dock, PhotoButton } from "./Navigation.tsx";
-export { Carousel, REPORT_STATUSES, ReportCard, ReportPhoto, ReportRow, ReportStatus, SeeAllCard, StatusTimeline, type ReportStatusName } from "./Report.tsx";
+export { Carousel, REPORT_STATUSES, ReportCard, ReportPhoto, ReportRow, ReportStatus, SeeAllCard, StatusTimeline, statusIcon, statusWords, type PeopleVerb, type ReportStatusName } from "./Report.tsx";
 export { BrandRow, Screen, TopBar } from "./Screen.tsx";
 export { Sheet } from "./Sheet.tsx";
 export { NumberedSteps, Quote, StepList, type StepStatusName } from "./Steps.tsx";

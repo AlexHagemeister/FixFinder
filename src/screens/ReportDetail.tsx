@@ -5,7 +5,7 @@ import {
 import { findSampleReport } from "./samples.ts";
 import { useBack } from "./use-back.ts";
 
-// Report detail: one report the user sent, opened from Home's Your latest report. Its photo, where it stands, who has
+// Report detail: one report the user sent, opened from Home's Your latest reports. Its photo, where it stands, who has
 // it, and the words the user sent, so they can check on it without remembering what they wrote (Nielsen 6). Sample
 // reports for now, until sent reports are saved. Layout from the design-system prototype (design/system/prototype.html).
 export function ReportDetail() {
@@ -19,7 +19,7 @@ export function ReportDetail() {
       <TopBar>
         <BackButton onClick={back.go}>{back.label}</BackButton>
       </TopBar>
-      {report.photo && <ReportPhoto src={report.photo} />}
+      {report.photo && <ReportPhoto src={report.photo} after={report.fixed?.photo} />}
       <div className="ui-title-head">
         <Title>{report.category}</Title>
         <Small>
@@ -30,8 +30,9 @@ export function ReportDetail() {
         <SectionHead title="Report status" />
         <StatusTimeline
           status={report.status}
-          details={report.statusDetails}
-          waitingFor={`Waiting for ${report.responsibleParty}`}
+          people={report.people}
+          sent={`Sent to ${report.responsibleParty} · ${report.when}`}
+          fixed={report.fixed && `${report.fixed.by} reported it fixed · ${report.fixed.when}`}
         />
       </section>
       <div>

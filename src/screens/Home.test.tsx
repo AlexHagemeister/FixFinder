@@ -53,7 +53,7 @@ describe("Home", () => {
   it("shows its sample sections under their headings", async () => {
     await renderHome();
 
-    for (const name of ["Your latest report", "Problems near you", "Is this still there?"]) {
+    for (const name of ["Your latest reports", "Problems near you", "Is this still there?"]) {
       const section = screen.getByRole("region", { name });
       expect(within(section).getByRole("heading", { level: 2, name })).toBeInTheDocument();
     }
@@ -67,13 +67,15 @@ describe("Home", () => {
     expect(router.state.location.pathname).toBe("/reports");
   });
 
-  it("answers a tap on the sample Follow and Still there buttons", async () => {
+  it("answers a tap on the sample Join and Still there buttons", async () => {
     await renderHome();
 
-    const follow = screen.getByRole("button", { name: "Follow Pothole" });
-    expect(follow).toHaveAttribute("aria-pressed", "false");
-    fireEvent.click(follow);
-    expect(screen.getByRole("button", { name: "Following Pothole" })).toHaveAttribute("aria-pressed", "true");
+    const join = screen.getByRole("button", { name: "Join Pothole" });
+    expect(join).toHaveAttribute("aria-pressed", "false");
+    expect(screen.getByText(/4 joined/)).toBeInTheDocument();
+    fireEvent.click(join);
+    expect(screen.getByRole("button", { name: "Joined Pothole" })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByText(/5 joined/)).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: "Still there" }));
     expect(screen.getByRole("status")).toHaveTextContent("Thanks for checking.");

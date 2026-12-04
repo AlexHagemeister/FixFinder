@@ -6,6 +6,8 @@ import {
   Sheet, Small, StatusTimeline, StepList, SummaryRow, TextArea, TextInput, Title, TitleHead, Toast, TopBar, Value,
 } from "./index.ts";
 import pothole from "./parts/pothole.webp";
+import streetSign from "./parts/street-sign.webp";
+import streetSignFixed from "./parts/street-sign-fixed.webp";
 
 // The parts page (/parts): every part of the design system, drawn by the real components, each with its rule.
 // It is for the team and its agents, not for users. A new part gets a Part here in the same PR that adds it.
@@ -34,7 +36,7 @@ const SWATCHES = [
 const DRAFT = "Hello, I'd like to report a pothole at 2160 Shattuck Avenue, Berkeley. I noticed it today and attached a photo. Could you please take a look? Thank you.";
 
 export function PartsPage() {
-  const [following, setFollowing] = useState(false);
+  const [joined, setJoined] = useState(false);
   const [stillThere, setStillThere] = useState<boolean | null>(null);
   const [text, setText] = useState(DRAFT);
   const [sheetOpen, setSheetOpen] = useState(false);
@@ -111,8 +113,8 @@ export function PartsPage() {
 
       <Part name="Outline button" rule="An action inside the page, next to what it acts on. Grey edge at 4:1; blue when it's on.">
         <div className="ui-part-row">
-          <Button variant="outline" icon={following ? "check" : "plus"} on={following} onClick={() => setFollowing(!following)}>
-            {following ? "Following" : "Follow"}
+          <Button variant="outline" icon={joined ? "check" : "plus"} on={joined} onClick={() => setJoined(!joined)}>
+            {joined ? "Joined" : "Join"}
           </Button>
         </div>
         <ButtonPair>
@@ -194,9 +196,9 @@ export function PartsPage() {
         </div>
       </Part>
 
-      <Part name="Rows" rule="Lists sit on the page, split by thin lines, with their action on the right. A row that opens its own page takes onOpen: its title gets a chevron.">
+      <Part name="Rows" rule="Lists sit on the page, split by thin lines, with their action on the right. A row that opens its own page takes onOpen: its title gets a chevron, and it can take a photo at its left.">
         <Rows>
-          <Row title="Pothole" meta="Shattuck Ave & Rose St · Reported by 4 people · 2 days ago" onOpen={() => setToast("Opens the pothole's page")} action={<Button variant="outline" icon="plus">Follow</Button>} />
+          <Row title="Pothole" photo={pothole} meta="Shattuck Ave & Rose St · 4 joined · 2 days ago" onOpen={() => setToast("Opens the pothole's page")} action={<Button variant="outline" icon="plus">Join</Button>} />
           <Row title="Graffiti" meta="Milvia St & Allston Way · reported 3 weeks ago">
             <div className="ui-hint">
               <ButtonPair>
@@ -227,29 +229,30 @@ export function PartsPage() {
       </Part>
 
       <Part name="Report card" rule="One report on its own (Home). A card is something that opens: it gets an edge and a chevron.">
-        <Carousel label="Your latest report">
-          <ReportCard title="Pothole" place="2160 Shattuck Ave" photo={pothole} status="Received" line="Berkeley Public Works received it." />
+        <Carousel label="Your latest reports">
+          <ReportCard title="Pothole" place="2160 Shattuck Ave" photo={pothole} status="Submitted" people={4} line="4 people reported it." />
           <ReportCard title="Broken streetlight" place="Telegraph Ave & Dwight Way" status="Submitted" line="Sent to Berkeley Public Works." />
           <SeeAllCard to="/reports">See all your reports</SeeAllCard>
         </Carousel>
       </Part>
 
-      <Part name="Report photo" rule="The photo, large, at the top of its own page (Report detail, a rabble, campaign, or problem). Shows how many photos a rabble holds; with no photo, an empty box with an icon stands in.">
+      <Part name="Report photo" rule="The photo, large, at the top of its own page (Report detail, a rabble, campaign, or problem). Shows how many photos a rabble holds; with no photo, an empty box with an icon stands in. Once someone reported it fixed with a photo, the two sit side by side, square, labeled Before and After on the photos.">
         <ReportPhoto src={pothole} photos={7} />
         <ReportPhoto icon="pin" word="Civic Center Park" />
+        <ReportPhoto src={streetSign} after={streetSignFixed} />
       </Part>
 
       <Part name="Report row" rule="A report in a list (My reports). Three lines only: what, where, one status line. Rows sit in a Group under a status heading.">
         <div>
-          <SectionHead title="In progress" end={1} />
-          <Group label="In progress">
-            <ReportRow title="Pothole" place="2160 Shattuck Avenue, Berkeley" photo={pothole} status="Received" date="Nov 14" />
+          <SectionHead title="Not fixed yet" end={1} />
+          <Group label="Not fixed yet">
+            <ReportRow title="Pothole" place="2160 Shattuck Avenue, Berkeley" photo={pothole} status="Submitted" people={4} date="Nov 14" />
           </Group>
         </div>
         <div>
-          <SectionHead title="Resolved" end={1} />
-          <Group label="Resolved">
-            <ReportRow title="Missing street sign" place="Hearst Ave & Oxford St" status="Resolved" date="Nov 6" />
+          <SectionHead title="Fixed" end={1} />
+          <Group label="Fixed">
+            <ReportRow title="Missing street sign" place="Hearst Ave & Oxford St" status="Fixed" date="Nov 6" />
           </Group>
         </div>
       </Part>
@@ -257,20 +260,21 @@ export function PartsPage() {
       <Part name="Feed card" rule="A problem, rabble, or campaign in a feed (Near you, My reports). The top opens its page; the bottom row holds how many are in it and one action or status. Its kind is a grey chip. At the top of its own page it loses its edge and chevron.">
         <Feed label="Feed card examples">
           <FeedCard kind="Rabble" title="Deep pothole in the bike lane" place="Shattuck & Center · 0.1 mi" thumb={pothole} photos={5} count="12 joined" end={<Button variant="outline">Join the rabble</Button>} />
-          <FeedCard kind="Rabble" yours title="Streetlight out" place="Telegraph & Dwight" thumb="Streetlight" photos={7} count="7 joined" end={<FeedStatus status="Received" />} />
+          <FeedCard kind="Rabble" yours title="Streetlight out" place="Telegraph & Dwight" thumb="Streetlight" photos={7} count="7 joined" end={<FeedStatus status="Submitted" />} />
           <FeedCard kind="Campaign" title="Public restrooms open" place="Civic Center Park" thumb="pin" count="34 joined" end={<Chip tone="ok" icon="check">Joined</Chip>} />
           <FeedCard kind="Problem" title="Bus shelter glass smashed" place="University & Milvia · 0.3 mi" thumb="Bus shelter" count="1 report" countIcon="list" end={<Button variant="outline">Start a rabble</Button>} />
         </Feed>
       </Part>
 
-      <Part name="Report status" rule="Three icons joined by a line. Done steps are white, the current one has a halo, the rest are dashed. Green only when fixed. A line in words always sits under it.">
+      <Part name="Report status" rule="Three steps joined by a line: Submitted, how many people reported it, and Fixed. Responsible parties don't reply, so every step after Submitted comes from people. Done steps are white, the furthest one has a halo, the rest are dashed. Green only once someone reported it fixed. A line in words always sits under it.">
         <ReportStatus status="Submitted" line="Sent to Caltrans." />
-        <ReportStatus status="Received" line="Berkeley Public Works received it." />
-        <ReportStatus status="Resolved" line="Berkeley Public Works marked it fixed." />
+        <ReportStatus status="Submitted" people={4} line="4 people reported it." />
+        <ReportStatus status="Fixed" people={4} line="Dana M. reported it fixed." />
       </Part>
 
-      <Part name="Status timeline" rule="The report status top to bottom, with dates, on a report's own page.">
-        <StatusTimeline status="Received" details={["Sent to Berkeley Public Works · Nov 12", "Berkeley Public Works received it · Nov 14"]} waitingFor="Waiting for Berkeley Public Works" />
+      <Part name="Status timeline" rule="The report status top to bottom on a report's own page. Every step has a title and one small line, so the rows sit evenly: when it was sent, when it was last reported, and who reported it fixed. A campaign counts the people who joined instead.">
+        <StatusTimeline status="Submitted" people={4} sent="Sent to Berkeley Public Works · Nov 12" lastReported="Last reported Nov 20" />
+        <StatusTimeline status="Fixed" sent="Sent to Berkeley Public Works · Oct 28" fixed="Dana M. reported it fixed · Nov 6" />
       </Part>
 
       <Part name="Step list" rule="What FixFinder is doing, one row per step (the report flow's steps). Blue spinner on the current step; a done step shows what it found, and an action like Edit on its right when the user can correct it.">

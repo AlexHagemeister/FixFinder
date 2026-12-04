@@ -18,7 +18,12 @@ describe("Rabble, campaign, and problem pages", () => {
     await renderAt("/rabble/telegraph-streetlight");
     expect(screen.getByRole("heading", { level: 1, name: /Streetlight out/ })).toBeInTheDocument();
     expect(screen.getByRole("img", { name: "Photo of the problem" })).toBeInTheDocument();
-    expect(screen.getByRole("region", { name: "Report status" })).toHaveTextContent("Waiting for Berkeley Public Works");
+    const status = screen.getByRole("region", { name: "Report status" });
+    // Responsible parties don't reply, so the status counts the people who reported it instead of saying it was received.
+    expect(status).toHaveTextContent("Sent to Berkeley Public Works · Nov 12");
+    expect(status).toHaveTextContent("7 people reported");
+    expect(status).toHaveTextContent("Last reported Nov 20");
+    expect(status).not.toHaveTextContent(/received|waiting for/i);
     expect(screen.getByRole("list", { name: "Summarizing" })).toHaveTextContent("Reading 3 reports");
 
     expect(await screen.findByText(/out for over a week/, undefined, WAIT)).toBeInTheDocument();

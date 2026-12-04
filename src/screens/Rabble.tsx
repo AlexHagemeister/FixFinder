@@ -122,7 +122,7 @@ export function CommunityPage({ kind }: { kind: FeedKind }) {
   let action = null;
   if (!joined && words.join) action = <Button icon="plus" onClick={() => setJoined(true)}>{words.join}</Button>;
   else if (item.kind === "Rabble" && !item.yourReportStatus) action = <Button icon="camera" onClick={() => navigate("/")}>File your own report</Button>;
-  else if (item.kind === "Problem" && item.yourReportStatus !== "Resolved") action = <Button icon="plus">Start a rabble</Button>;
+  else if (item.kind === "Problem" && item.yourReportStatus !== "Fixed") action = <Button icon="plus">Start a rabble</Button>;
 
   return (
     <Screen label={item.kind} actions={action ?? undefined}>
@@ -134,6 +134,7 @@ export function CommunityPage({ kind }: { kind: FeedKind }) {
         photos={item.photos}
         icon={item.thumb === "pin" ? "pin" : "camera"}
         word={item.thumb === "pin" ? item.place : item.thumb}
+        after={item.fixed?.photo}
       />
       {/* Every tag together above the title, then the title on its own line, so none is left alone on a row. */}
       <div className="ui-title-head">
@@ -153,7 +154,14 @@ export function CommunityPage({ kind }: { kind: FeedKind }) {
       </div>
       <section aria-label={words.status}>
         <SectionHead title={words.status} />
-        <StatusTimeline status={item.status} details={item.statusDetails} waitingFor={`Waiting for ${item.responsibleParty}`} />
+        <StatusTimeline
+          status={item.status}
+          people={item.joined === undefined ? 1 : people}
+          verb={item.kind === "Campaign" ? "joined" : "reported"}
+          sent={`Sent to ${item.responsibleParty} · ${item.posts[0].when}`}
+          lastReported={`Last ${item.kind === "Campaign" ? "joined" : "reported"} ${item.posts[item.posts.length - 1].when}`}
+          fixed={item.fixed && `${item.fixed.by} reported it fixed · ${item.fixed.when}`}
+        />
       </section>
       <SummarySection item={item} summary={summary} retry={retry} />
       <section className="posts" aria-labelledby="posts-title">

@@ -46,17 +46,31 @@ export function Rows({ children }: { children: ReactNode }) {
  * `onOpen`, the title and details become one button with a chevron that opens the row's own page; the action stays
  * its own button beside it.
  */
-export function Row({ title, meta, action, onOpen, children }: { title: ReactNode; meta?: ReactNode; action?: ReactNode; onOpen?: () => void; children?: ReactNode }) {
+// A row that opens its own page can show a photo at its left. It sits inside the open button, so tapping the photo
+// opens the page too, and its alt is empty since the title already says what it shows.
+export function Row({ title, meta, action, onOpen, photo, children }: { title: ReactNode; meta?: ReactNode; action?: ReactNode; onOpen?: () => void; photo?: string; children?: ReactNode }) {
   if (onOpen) {
+    const text = (
+      <>
+        <span className="ui-row-title">
+          {title}
+          <Icon name="chevron" size={16} />
+        </span>
+        {meta && <span className="ui-row-meta">{meta}</span>}
+      </>
+    );
     return (
       <div className="ui-row">
         <div className="ui-row-top">
-          <button type="button" className="ui-row-open" onClick={onOpen}>
-            <span className="ui-row-title">
-              {title}
-              <Icon name="chevron" size={16} />
-            </span>
-            {meta && <span className="ui-row-meta">{meta}</span>}
+          <button type="button" className={photo ? "ui-row-open has-photo" : "ui-row-open"} onClick={onOpen}>
+            {photo ? (
+              <>
+                <Thumb src={photo} alt="" />
+                <span className="ui-row-text">{text}</span>
+              </>
+            ) : (
+              text
+            )}
           </button>
           {action}
         </div>

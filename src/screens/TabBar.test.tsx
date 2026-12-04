@@ -61,7 +61,7 @@ describe("Placeholder screens", () => {
     const streetlight = items.find((item) => item.textContent?.includes("Streetlight out"));
     expect(streetlight).toHaveTextContent("Rabble");
     expect(streetlight).toHaveTextContent("Your report");
-    expect(streetlight).toHaveTextContent("Received");
+    expect(streetlight).toHaveTextContent("Submitted");
     expect(items.some((item) => item.textContent?.includes("Campaign"))).toBe(true);
 
     fireEvent.click(within(pothole!).getAllByRole("button")[0]);
