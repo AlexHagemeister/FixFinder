@@ -65,8 +65,8 @@ A responsible party's own record of a report once it has been received, often wi
 _Avoid_: ticket, request, issue
 
 **Report status**:
-Where a report stands, shown as Submitted, Latest update, and Reported fixed. The last step is active when the newest problem update is marked fixed. Show more opens Problem updates.
-_Avoid_: hearing back, follow-up
+Where a report stands, in three steps: Submitted, Latest update, and Reported fixed. Responsible parties don't reply, so every step after Submitted comes from people's problem updates. Reported fixed is active only while the newest problem update is marked fixed. How many people reported or joined shows as a count beside it, not as a step. FixFinder never says a report was received. Show more opens Problem updates.
+_Avoid_: hearing back, follow-up, received, resolved, in progress
 
 **Problem update**:
 A dated account of what someone saw about a problem. It can say the problem is still there, say it is gone, or describe what changed.

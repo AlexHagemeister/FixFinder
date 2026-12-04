@@ -11,7 +11,6 @@ import graffitiPhoto from "../ui/parts/graffiti.webp";
 import potholePhoto from "../ui/parts/pothole.webp";
 import sidewalkPhoto from "../ui/parts/sidewalk.webp";
 import streetSignPhoto from "../ui/parts/street-sign.webp";
-import streetSignFixedPhoto from "../ui/parts/street-sign-fixed.webp";
 import streetlightPhoto from "../ui/parts/streetlight.webp";
 
 /** One thing a member wrote: a report for a rabble or problem, a note on why they joined for a campaign. */

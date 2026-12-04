@@ -1,7 +1,6 @@
 import sampleGraffiti from "../ui/parts/graffiti.webp";
 import samplePothole from "../ui/parts/pothole.webp";
 import sampleStreetSign from "../ui/parts/street-sign.webp";
-import sampleStreetSignFixed from "../ui/parts/street-sign-fixed.webp";
 
 // Sample content for Home's sections, from the design-system prototype (design/system/prototype.html). None of it is
 // real: it gives a feel for what could go there until reports are saved.

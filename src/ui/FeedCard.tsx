@@ -104,11 +104,11 @@ function FeedThumb({ thumb, photos }: { thumb?: string; photos?: number }) {
 }
 
 /** The user's own report's status in a feed card's bottom row. Green only once someone reported it fixed. */
-export function FeedStatus({ status, people }: { status: ReportStatusName; people?: number }) {
+export function FeedStatus({ status }: { status: ReportStatusName }) {
   return (
     <span className={status === "Fixed" ? "ui-feed-status is-ok" : "ui-feed-status"}>
-      <Icon name={statusIcon(status, people)} size={13} strokeWidth={2} />
-      {statusWords(status, people)}
+      <Icon name={statusIcon(status)} size={13} strokeWidth={2} />
+      {statusWords(status)}
     </span>
   );
 }

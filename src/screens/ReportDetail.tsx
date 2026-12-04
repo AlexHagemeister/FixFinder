@@ -1,5 +1,6 @@
 import { Navigate, useParams } from "react-router";
 import { useRabbleSession } from "../rabbles/RabbleSession.tsx";
+import { afterPhoto } from "../rabbles/updates.ts";
 import {
   BackButton, ExternalLink, Field, Quote, ReportPhoto, Screen, Small, Title, TopBar, Value,
 } from "../ui/index.ts";
@@ -13,7 +14,7 @@ import { useBack } from "./use-back.ts";
 export function ReportDetail() {
   const { id } = useParams();
   const back = useBack("My reports", "/reports");
-  const { filedReports } = useRabbleSession();
+  const { filedReports, updates } = useRabbleSession();
   const report = filedReports.find((entry) => entry.id === id) ?? findSampleReport(id);
   if (!report) return <Navigate to="/reports" replace />;
 
@@ -22,7 +23,7 @@ export function ReportDetail() {
       <TopBar>
         <BackButton onClick={back.go}>{back.label}</BackButton>
       </TopBar>
-      {report.photo && <ReportPhoto src={report.photo} after={report.fixed?.photo} />}
+      {report.photo && <ReportPhoto src={report.photo} after={afterPhoto(updates[report.problemId ?? report.id] ?? [])} />}
       <div className="ui-title-head">
         <Title>{report.category}</Title>
         <Small>

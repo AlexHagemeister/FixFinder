@@ -53,7 +53,7 @@ describe("Home", () => {
   it("shows its sample sections under their headings", async () => {
     await renderHome();
 
-    for (const name of ["Your latest report", "Near you", "Is this still there?"]) {
+    for (const name of ["Your latest reports", "Near you", "Is this still there?"]) {
       const section = screen.getByRole("region", { name });
       expect(within(section).getByRole("heading", { level: 2, name })).toBeInTheDocument();
     }
@@ -212,9 +212,9 @@ describe("Home", () => {
     expect(screen.queryByText("New tags appeared on the wall.")).not.toBeInTheDocument();
   });
 
-  it("shows a fixed update with a checkmark and its own byline in Your latest report", async () => {
+  it("shows a fixed update with a checkmark and its own byline in Your latest reports", async () => {
     await renderHome();
-    const reports = within(screen.getByRole("region", { name: "Your latest report" }));
+    const reports = within(screen.getByRole("region", { name: "Your latest reports" }));
     const fixed = within(reports.getByRole("button", { name: /Missing street sign/ }));
     const message = fixed.getByText("The street sign is back on its post.");
     expect(fixed.getByRole("img", { name: "Reported fixed" })).toBeInTheDocument();

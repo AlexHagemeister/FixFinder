@@ -36,7 +36,7 @@ export function Fact({ icon, label, children }: { icon: IconName; label: ReactNo
   );
 }
 
-/** A list of things that don't open (Problems near you). Rows sit on the page, split by thin lines. */
+/** A list of things that don't open (Is this still there?). Rows sit on the page, split by thin lines. */
 export function Rows({ children }: { children: ReactNode }) {
   return <div className="ui-rows">{children}</div>;
 }

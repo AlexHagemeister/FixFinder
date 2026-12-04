@@ -28,7 +28,7 @@ import { PhotoInput } from "./PhotoInput.tsx";
 import { ProblemUpdateStatus } from "./ProblemUpdates.tsx";
 import { CampaignCommentEditor, CampaignComments } from "./CampaignComments.tsx";
 import { submittedLine } from "./samples.ts";
-import { formatDate } from "../rabbles/updates.ts";
+import { afterPhoto, formatDate } from "../rabbles/updates.ts";
 import { useBack, type OpenedFrom } from "./use-back.ts";
 
 type CommunityEntry = Partial<OpenedFrom> & { offerReport?: boolean };
@@ -131,7 +131,7 @@ function CommunityDetail({ item }: { item: SampleItem }) {
   const state = location.state as CommunityEntry | null;
   const navigate = useNavigate();
   const back = useBack("My reports", "/reports");
-  const { startRabble, join, filedReports } = useRabbleSession();
+  const { startRabble, join, filedReports, updates } = useRabbleSession();
   const ownReports = filedReports.filter((report) => report.problemId === item.id);
   const { startReport } = useReportFlow();
   const photoInput = useRef<HTMLInputElement>(null);
@@ -220,7 +220,7 @@ function CommunityDetail({ item }: { item: SampleItem }) {
         photos={communityPhotoCount(item, ownReports)}
         icon={item.thumb === "pin" ? "pin" : "camera"}
         word={item.thumb === "pin" ? item.place : item.thumb}
-        after={item.fixed?.photo}
+        after={item.kind === "Campaign" ? undefined : afterPhoto(updates[item.id] ?? [])}
       />
       {/* Every tag together above the title, then the title on its own line, so none is left alone on a row. */}
       <div className="ui-title-head">

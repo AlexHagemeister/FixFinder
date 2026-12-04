@@ -85,6 +85,19 @@ describe("Rabble, campaign, and problem pages", () => {
     expect(screen.getByText("Keep one restroom open during community events.")).toBeInTheDocument();
   });
 
+  it("shows Before and After on a fixed report while its newest update is the fix", async () => {
+    await renderAt("/reports/hearst-street-sign");
+    expect(screen.getByText("Before")).toBeInTheDocument();
+    expect(screen.getByRole("img", { name: "Photo after it was fixed" })).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Add update" }));
+    const form = within(screen.getByRole("dialog", { name: "Add update" }));
+    fireEvent.click(form.getByRole("button", { name: "Still broken" }));
+    fireEvent.click(form.getByRole("button", { name: "Submit update" }));
+    expect(screen.queryByRole("img", { name: "Photo after it was fixed" })).not.toBeInTheDocument();
+    expect(screen.getByRole("img", { name: "Photo of the problem" })).toBeInTheDocument();
+  });
+
   it("a problem sums up its report", async () => {
     await renderAt("/problem/hearst-street-sign");
     expect(await screen.findByText(/Drafted by FixFinder from 1 report\./, undefined, WAIT)).toBeInTheDocument();

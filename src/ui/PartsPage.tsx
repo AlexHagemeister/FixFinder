@@ -87,7 +87,7 @@ export function PartsPage() {
       <Part name="Type" rule="One Display per screen, at the top. Muted text is for details, never for what the user came to read.">
         <Display>See something <Highlight>broken?</Highlight></Display>
         <Title as="h2">Working on your report</Title>
-        <SectionTitle>Problems near you</SectionTitle>
+        <SectionTitle>Near you</SectionTitle>
         <Value>2160 Shattuck Avenue, Berkeley</Value>
         <BodyText>Who fixes a problem depends on where it is.</BodyText>
         <Small>A few words is enough. FixFinder uses it to find who is responsible.</Small>
@@ -238,7 +238,7 @@ export function PartsPage() {
 
       <Part name="Report card" rule="One report on its own (Home). A card is something that opens: it gets an edge and a chevron.">
         <Carousel label="Your latest reports">
-          <ReportCard title="Pothole" place="2160 Shattuck Ave" photo={pothole} status="Submitted" people={4} line="4 people reported it." />
+          <ReportCard title="Pothole" place="2160 Shattuck Ave" photo={pothole} status="Submitted" updated line="Still fills with water after rain." />
           <ReportCard title="Broken streetlight" place="Telegraph Ave & Dwight Way" status="Submitted" line="Sent to Berkeley Public Works." />
           <ReportCard title="Pothole" place="Shattuck Ave & Rose St" photo={pothole} line="The pothole has been filled." update={{ byline: "Sam P. · Nov 26", fixed: true }} />
           <SeeAllCard to="/reports">See all your reports</SeeAllCard>
@@ -255,7 +255,7 @@ export function PartsPage() {
         <div>
           <SectionHead title="Not fixed yet" end={1} />
           <Group label="Not fixed yet">
-            <ReportRow title="Pothole" place="2160 Shattuck Avenue, Berkeley" photo={pothole} status="Submitted" people={4} date="Nov 14" />
+            <ReportRow title="Pothole" place="2160 Shattuck Avenue, Berkeley" photo={pothole} status="Submitted" date="Nov 14" />
           </Group>
         </div>
         <div>
@@ -275,13 +275,13 @@ export function PartsPage() {
         </Feed>
       </Part>
 
-      <Part name="Report status" rule="Three steps joined by a line: Submitted, how many people reported it, and Fixed. Responsible parties don't reply, so every step after Submitted comes from people. Done steps are white, the furthest one has a halo, the rest are dashed. Green only once someone reported it fixed. A line in words always sits under it.">
+      <Part name="Report status" rule="Three steps joined by a line: Submitted, Latest update, and Reported fixed. Responsible parties don't reply, so every step after Submitted comes from people's problem updates. Done steps are white, the furthest one has a halo, the rest are dashed. Green only while the newest update reports it fixed. A line in words always sits under it.">
         <ReportStatus status="Submitted" line="Sent to Caltrans." />
-        <ReportStatus status="Submitted" people={4} line="4 people reported it." />
-        <ReportStatus status="Fixed" people={4} line="Dana M. reported it fixed." />
+        <ReportStatus status="Submitted" updated line="Still fills with water after rain." />
+        <ReportStatus status="Fixed" updated line="The street sign is back on its post." />
       </Part>
 
-      <Part name="Status timeline" rule="Show when the report was sent, the latest update, and a reported fix. Show more opens the full timeline.">
+      <Part name="Status timeline" rule="The report status top to bottom on its own page: when the report was sent, the latest problem update, and Reported fixed while the newest update says so. Show more opens the full timeline.">
         <StatusTimeline
           submitted="Sent to Berkeley Public Works · Nov 12"
           update={<><span className="ui-body-text ui-status-message">The streetlight is still out.</span><span className="ui-small">Maya R. · Nov 14</span></>}
