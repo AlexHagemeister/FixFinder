@@ -158,8 +158,9 @@ export function Result() {
 
   function retakePhoto(file: File) {
     startReport(file, rabbleReport && {
-      location: rabbleReport.location,
+      ...rabbleReport,
       description: description?.text ?? rabbleReport.description,
+      usesRabblePhoto: false,
     });
   }
 

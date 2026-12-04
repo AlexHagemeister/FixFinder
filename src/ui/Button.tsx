@@ -10,8 +10,9 @@ type ButtonProps = NativeButton & {
    * text: the quieter choice right under a primary button (Not now, Describe it yourself).
    * outline: an action inside the page, next to what it acts on (Join, Still there, Cancel in an edit).
    * outline-accent: the outline button that confirms, beside a plain outline one (Save next to Cancel).
+   * inverse: a light button for Undo immediately after a change.
    */
-  variant?: "primary" | "text" | "outline" | "outline-accent";
+  variant?: "primary" | "text" | "outline" | "outline-accent" | "inverse";
   icon?: IconName;
   /** An icon after the label, like the arrow on "Continue to the form". */
   iconAfter?: IconName;
@@ -22,12 +23,12 @@ type ButtonProps = NativeButton & {
   children: ReactNode;
 };
 
-const VARIANT_CLASS = { primary: "ui-btn", text: "ui-btn-text", outline: "ui-obtn", "outline-accent": "ui-obtn is-accent" };
+const VARIANT_CLASS = { primary: "ui-btn", text: "ui-btn-text", outline: "ui-obtn", "outline-accent": "ui-obtn is-accent", inverse: "ui-obtn is-inverse" };
 
 export function Button({ variant = "primary", icon, iconAfter, wide, on, children, type = "button", ...rest }: ButtonProps) {
   const outline = variant === "outline" || variant === "outline-accent";
   const className = [VARIANT_CLASS[variant], outline && wide && "is-wide", outline && on && "is-on"].filter(Boolean).join(" ");
-  const iconSize = outline ? 15 : 20;
+  const iconSize = outline || variant === "inverse" ? 15 : 20;
   return (
     <button type={type} className={className} aria-pressed={outline && on !== undefined ? on : undefined} {...rest}>
       {icon && <Icon name={icon} size={iconSize} />}

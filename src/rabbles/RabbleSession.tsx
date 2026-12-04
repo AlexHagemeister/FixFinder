@@ -1,17 +1,36 @@
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
-import type { SampleItem } from "./samples.ts";
+import type { ReportEntry } from "../screens/samples.ts";
+import { SAMPLE_UPDATES, type ProblemUpdate, type ProblemUpdateKind } from "./updates.ts";
+import type { MemberPost, SampleItem } from "./samples.ts";
 
 type SessionItem = SampleItem & { startedCampaign?: boolean };
+export type FiledRabbleReport = ReportEntry & { problemId: string; filedAt: string; usesRabblePhoto: boolean };
+
+export function communityPhotoCount(item: SampleItem, filedReports: FiledRabbleReport[]): number {
+  const originalCount = item.photos ?? (/^(\/|data:|blob:|https?:)/.test(item.thumb) ? 1 : 0);
+  return originalCount + filedReports.filter((report) => report.problemId === item.id && !report.usesRabblePhoto).length;
+}
 
 const RabbleSessionContext = createContext<{
   activity: SessionItem[];
+  updates: Record<string, ProblemUpdate[]>;
+  campaignComments: Record<string, MemberPost[]>;
+  filedReports: FiledRabbleReport[];
   startRabble: (problem: SampleItem) => void;
   join: (item: SampleItem) => void;
   startCampaign: (goal: string, location: string, photo: File | null) => void;
+  addUpdate: (problemId: string, kind: ProblemUpdateKind, text?: string) => string;
+  undoUpdate: (problemId: string, updateId: string) => void;
+  addCampaignComment: (item: SampleItem, text: string) => void;
+  recordRabbleReport: (report: Omit<FiledRabbleReport, "photo">, photo: File) => void;
 } | null>(null);
 
 export function RabbleSession({ children }: { children: ReactNode }) {
   const [activity, setActivity] = useState<SessionItem[]>([]);
+  const [updates, setUpdates] = useState(SAMPLE_UPDATES);
+  const [campaignComments, setCampaignComments] = useState<Record<string, MemberPost[]>>({});
+  const [filedReports, setFiledReports] = useState<FiledRabbleReport[]>([]);
+  const recordedReportIds = useRef(new Set<string>());
   const photoUrls = useRef<string[]>([]);
   useEffect(() => {
     const urls = photoUrls.current;
@@ -41,11 +60,42 @@ export function RabbleSession({ children }: { children: ReactNode }) {
     if (photo) photoUrls.current.push(thumb);
     add({
       id: crypto.randomUUID(), kind: "Campaign", title: goal, place: location, thumb,
-      joined: 1, joinedByYou: true, statusDetails: [], posts: [], startedCampaign: true,
+      joined: 1, joinedByYou: true, posts: [], startedCampaign: true,
     });
   }
 
-  return <RabbleSessionContext.Provider value={{ activity, startRabble, join, startCampaign }}>{children}</RabbleSessionContext.Provider>;
+  function addUpdate(problemId: string, kind: ProblemUpdateKind, text?: string) {
+    const update = { id: crypto.randomUUID(), kind, text, updatedAt: new Date().toISOString(), author: "You" };
+    setUpdates((current) => ({ ...current, [problemId]: [update, ...(current[problemId] ?? [])] }));
+    return update.id;
+  }
+
+  function undoUpdate(problemId: string, updateId: string) {
+    setUpdates((current) => ({
+      ...current,
+      [problemId]: current[problemId]?.filter((update) => update.id !== updateId || update.sample) ?? [],
+    }));
+  }
+
+  function addCampaignComment(item: SampleItem, text: string) {
+    const trimmed = text.trim();
+    if (item.kind !== "Campaign" || !item.joinedByYou || !trimmed) return;
+    const comment = { id: crypto.randomUUID(), text: trimmed, when: new Date().toISOString(), yours: true };
+    setCampaignComments((current) => ({ ...current, [item.id]: [comment, ...(current[item.id] ?? [])] }));
+  }
+
+  function recordRabbleReport(report: Omit<FiledRabbleReport, "photo">, file: File) {
+    if (recordedReportIds.current.has(report.id)) return;
+    const photo = URL.createObjectURL(file);
+    recordedReportIds.current.add(report.id);
+    photoUrls.current.push(photo);
+    setFiledReports((current) => [{ ...report, photo }, ...current]);
+  }
+
+  return <RabbleSessionContext.Provider value={{
+    activity, updates, campaignComments, filedReports, startRabble, join, startCampaign,
+    addUpdate, undoUpdate, addCampaignComment, recordRabbleReport,
+  }}>{children}</RabbleSessionContext.Provider>;
 }
 
 export function useRabbleSession() {
