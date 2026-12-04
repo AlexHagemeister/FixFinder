@@ -1,10 +1,10 @@
 # PROJECT: Poster
 
-> Copied word for word from the bCourses assignment page on Tue Nov 24, 2026. Only the formatting was converted. If this copy and bCourses disagree, bCourses wins.
+> Copied word for word from the bCourses assignment page on Tue Nov 24, 2026, and refreshed on Thu Dec 3, 2026. Only the formatting was converted. If this copy and bCourses disagree, bCourses wins.
 >
 > - Source: https://bcourses.berkeley.edu/courses/1557527/assignments/9125439
 > - Due Sun Dec 6, 11:59 pm (Pacific time), 100 pts, file upload, per the assignment's bCourses settings
-> - Last edited on bCourses: Fri Nov 20, 6:38 pm
+> - Last edited on bCourses: Mon Nov 30, 5:41 pm
 
 ---
 
@@ -42,16 +42,20 @@ Submit your PDF on bCourses, named **Team##\_Poster.pdf** (for example, Team07_P
 Note as UC Berkeley students you all have full assess to the Adobe Suite of software which we recommend for your layout using any of the tools below. Here are completely blank templates you can use to ensure that your poster is the correct size. 
 
 - Illustrator
-  - [poster-template.ai](https://bcourses.berkeley.edu/courses/1557527/files/96136597?wrap=1) 
+  - [Poster_40x30in_150dpi_CMYK.ai](https://bcourses.berkeley.edu/courses/1557527/files/96192576?wrap=1)
+  - [Poster_30x40in_150dpi_CMYK.ai](https://bcourses.berkeley.edu/courses/1557527/files/96192575?wrap=1)
   - When exporting to a PDF, make sure to uncheck the box "Preserve Illustrator Editing Capabilities"
 - Photoshop
-  - [poster-portrait.psd](https://bcourses.berkeley.edu/courses/1557527/files/96136596?wrap=1)
-  - [poster-landscape.psd](https://bcourses.berkeley.edu/courses/1557527/files/96136594?wrap=1) 
+  - [Poster_40x30in_150dpi_CMYK.psd](https://bcourses.berkeley.edu/courses/1557527/files/96192572?wrap=1)
+  - [Poster_30x40in_150dpi_CMYK.psd](https://bcourses.berkeley.edu/courses/1557527/files/96192574?wrap=1)
   - When exporting to a PDF, make sure to merge all layers into one single layer and make sure to uncheck the box "Preserve Photoshop Editing Capabilities"
+- InDesign
+  - [Poster_40x30in_150dpi_CMYK.idml](https://bcourses.berkeley.edu/courses/1557527/files/96192571?wrap=1)
+  - [Poster_30x40in_150dpi_CMYK.idml](https://bcourses.berkeley.edu/courses/1557527/files/96192573?wrap=1)
 
 **Before submitting, check that your file meets all of these:**
 
-- **White background.** Well, we want you to be flexible in your designs and we will allow some use of background color. **Please do not choose black**. That will cause us to run out of ink quickly.
+- **White background.** Well, we want you to be flexible in your designs and we will allow some use of background color. **Please do not choose black**. That will cause us to run out of ink quickly. **But please use colors in your poster!!!**
 - **CMYK color mode.**
   - Illustrator: File → Document Color Mode → CMYK
   - Photoshop: Edit → Convert to Profile → Working CMYK
