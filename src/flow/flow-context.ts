@@ -48,6 +48,8 @@ export interface PhotoDescription {
 }
 
 export interface RabbleReport {
+  rabbleId: string;
+  reportId: string;
   location: FoundLocation;
   description: string;
   usesRabblePhoto?: boolean;

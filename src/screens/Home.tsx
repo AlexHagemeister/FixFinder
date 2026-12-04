@@ -1,13 +1,14 @@
 import { useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router";
 import { useReportFlow } from "../flow/flow-context.ts";
-import { useRabbleSession } from "../rabbles/RabbleSession.tsx";
+import { communityPhotoCount, useRabbleSession } from "../rabbles/RabbleSession.tsx";
 import { itemPath, NEARBY_ITEMS } from "../rabbles/samples.ts";
 import {
-  BrandRow, Button, ButtonPair, Carousel, Chip, Display, Feed, FeedCard, Highlight, Notice, ReportCard, Row, Rows, Screen, SectionHead,
-  SeeAllCard, Small,
+  BrandRow, Button, Carousel, Chip, Display, Feed, FeedCard, Highlight, Notice, ReportCard, Row, Rows, Screen, SectionHead,
+  SeeAllCard,
 } from "../ui/index.ts";
-import { SAMPLE_REPORTS, SAMPLE_STILL_THERE, statusLine } from "./samples.ts";
+import { ProblemUpdateEditor, UpdateAction, UpdateConfirmation, updateSummary, useUpdateConfirmation } from "./ProblemUpdates.tsx";
+import { SAMPLE_REPORTS, SAMPLE_STILL_THERE, submittedLine } from "./samples.ts";
 import type { OpenedFrom } from "./use-back.ts";
 
 // Home: the first screen. The headline says what FixFinder is for; the camera button in the dock below starts a
@@ -18,7 +19,7 @@ const FROM_HOME: OpenedFrom = { backLabel: "Home" };
 
 export function Home() {
   const { notice } = useReportFlow();
-  const { activity, join, startRabble } = useRabbleSession();
+  const { activity, join, startRabble, filedReports, updates } = useRabbleSession();
   const nearby = [
     ...activity.filter((item) => item.startedCampaign),
     ...NEARBY_ITEMS.map((item) => activity.find((entry) => entry.id === item.id) ?? item),
@@ -27,7 +28,8 @@ export function Home() {
   const navigate = useNavigate();
   const { hash } = useLocation();
   const nearbySection = useRef<HTMLElement>(null);
-  const [stillAnswer, setStillAnswer] = useState<string | null>(null);
+  const [addingUpdate, setAddingUpdate] = useState(false);
+  const confirmation = useUpdateConfirmation(SAMPLE_STILL_THERE.id);
   useEffect(() => {
     if (hash === "#near-you") nearbySection.current?.scrollIntoView?.();
   }, [hash]);
@@ -45,14 +47,13 @@ export function Home() {
       <section className="ui-bleed" aria-label="Your latest report">
         <SectionHead title="Your latest report" />
         <Carousel>
-          {SAMPLE_REPORTS.map((report) => (
+          {[...filedReports, ...SAMPLE_REPORTS].map((report) => (
             <ReportCard
               key={report.id}
               title={report.category}
               place={report.location}
               photo={report.photo}
-              status={report.status}
-              line={statusLine(report)}
+              line={updateSummary(updates[report.problemId ?? report.id]?.[0], submittedLine(report))}
               onClick={() => navigate(`/reports/${report.id}`, { state: FROM_HOME })}
             />
           ))}
@@ -72,7 +73,7 @@ export function Home() {
                 title={item.title}
                 place={item.distanceMiles === undefined ? item.place : `${item.place} · ${item.distanceMiles} mi`}
                 thumb={item.thumb}
-                photos={item.photos}
+                photos={communityPhotoCount(item, filedReports)}
                 count={item.joined === undefined ? "1 report" : `${item.joined} joined`}
                 countIcon={item.joined === undefined ? "list" : "user"}
                 onOpen={() => navigate(itemPath(item), { state: FROM_HOME })}
@@ -100,24 +101,13 @@ export function Home() {
             title={SAMPLE_STILL_THERE.category}
             meta={`${SAMPLE_STILL_THERE.location} · reported ${SAMPLE_STILL_THERE.when}`}
             onOpen={() => navigate(`/${stillThereKind}/${SAMPLE_STILL_THERE.id}`, { state: FROM_HOME })}
+            action={<UpdateAction saved={confirmation.saved} onAdd={() => setAddingUpdate(true)} onUndo={confirmation.undo} />}
           >
-            {stillAnswer ? (
-              <Small>
-                <span role="status">Thanks for checking.</span>
-              </Small>
-            ) : (
-              <ButtonPair>
-                <Button variant="outline" icon="check" wide onClick={() => setStillAnswer("still there")}>
-                  Still there
-                </Button>
-                <Button variant="outline" icon="x" wide onClick={() => setStillAnswer("it is gone")}>
-                  It is gone
-                </Button>
-              </ButtonPair>
-            )}
+            {confirmation.saved && <UpdateConfirmation />}
           </Row>
         </Rows>
       </section>
+      {addingUpdate && <ProblemUpdateEditor problemId={SAMPLE_STILL_THERE.id} onSave={confirmation.onSave} onClose={() => setAddingUpdate(false)} />}
       <section aria-label="Start a campaign">
         <Button variant="text" onClick={() => navigate("/campaign/new", { state: FROM_HOME })}>Start a campaign</Button>
       </section>

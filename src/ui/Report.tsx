@@ -34,28 +34,60 @@ export function ReportStatus({ status, line }: { status: ReportStatusName; line:
   );
 }
 
-/**
- * The report status top to bottom, with dates, on a report's own page. `details` gives the line under each status
- * reached so far ("Sent to Berkeley Public Works · Nov 12"); the next one says what it is waiting for.
- */
-export function StatusTimeline({ status, details, waitingFor }: { status: ReportStatusName; details: ReactNode[]; waitingFor?: ReactNode }) {
-  const at = REPORT_STATUSES.indexOf(status);
+function TimelineEntry({ title, icon, detail, action, current, scheduled, fixed, dashed }: {
+  title: string; icon: IconName; detail?: ReactNode; action?: ReactNode; current?: boolean; scheduled?: boolean; fixed?: boolean; dashed?: boolean;
+}) {
+  const dot = scheduled ? "is-todo" : fixed ? "is-ok" : current ? "is-now" : "";
+  return (
+    <li aria-current={current ? "step" : undefined} className={[scheduled && "is-todo", dashed && "is-to-todo"].filter(Boolean).join(" ")}>
+      <span className={`ui-dot ${dot}`}><Icon name={icon} size={13} strokeWidth={2} /></span>
+      <span className="ui-timeline-content">
+        <span className="ui-timeline-title">{title}</span>
+        {detail && <span className="ui-small">{detail}</span>}
+        {action}
+      </span>
+    </li>
+  );
+}
+
+/** The report's submission, latest update, and a member's account of the fix. */
+export function StatusTimeline({ submitted, update, fixed, more }: {
+  submitted: ReactNode; update?: ReactNode; fixed?: ReactNode; more?: { to: string; state?: unknown };
+}) {
+  const stages = [
+    { title: "Submitted", icon: "send", detail: submitted },
+    { title: "Latest update", icon: "inbox", detail: update },
+    { title: "Reported fixed", icon: "check", detail: fixed },
+  ] as const;
+  const at = fixed ? 2 : update ? 1 : 0;
   return (
     <ol className="ui-timeline">
-      {REPORT_STATUSES.map((name, i) => {
-        const reached = i <= at;
-        const dot = !reached ? "is-todo" : i === 2 ? "is-ok" : i === at ? "is-now" : "";
-        const detail = reached ? details[i] : i === at + 1 ? waitingFor : null;
-        return (
-          <li key={name} className={[!reached && "is-todo", i >= at && "is-to-todo"].filter(Boolean).join(" ")}>
-            <span className={`ui-dot ${dot}`}><Icon name={STATUS_ICON[name]} size={13} strokeWidth={2} /></span>
-            <span>
-              <span className="ui-timeline-title">{name}</span>
-              {detail && <span className="ui-small">{detail}</span>}
-            </span>
-          </li>
-        );
-      })}
+      {stages.map(({ title, icon, detail }, i) => (
+        <TimelineEntry key={title} title={title} icon={icon} detail={detail} current={i === at} scheduled={i > at} fixed={i === 2 && i === at} dashed={i >= at}
+          action={i === 0 && more && (
+            <Link className="ui-timeline-more" to={more.to} state={more.state}>
+              <span aria-hidden="true">…</span>
+              Show more
+            </Link>
+          )}
+        />
+      ))}
+    </ol>
+  );
+}
+
+export interface HistoryEntry {
+  id: string;
+  title: string;
+  icon: IconName;
+  detail: ReactNode;
+}
+
+/** The same timeline expanded to show every dated entry in order. */
+export function HistoryTimeline({ entries }: { entries: HistoryEntry[] }) {
+  return (
+    <ol className="ui-timeline">
+      {entries.map(({ id, ...entry }) => <TimelineEntry key={id} {...entry} fixed={entry.icon === "check"} />)}
     </ol>
   );
 }
@@ -107,7 +139,7 @@ export function ReportPhoto({
 }
 
 /** One report on its own, as a card that opens it (Home's Your latest report). */
-export function ReportCard({ title, place, photo, status, line, onClick }: { title: ReactNode; place: ReactNode; photo?: string; status: ReportStatusName; line: ReactNode; onClick?: () => void }) {
+export function ReportCard({ title, place, photo, status, line, onClick }: { title: ReactNode; place: ReactNode; photo?: string; status?: ReportStatusName; line: ReactNode; onClick?: () => void }) {
   return (
     <button type="button" className="ui-card" onClick={onClick}>
       <span className="ui-card-top">
@@ -118,7 +150,7 @@ export function ReportCard({ title, place, photo, status, line, onClick }: { tit
         <span className="ui-chevron"><Icon name="chevron" /></span>
       </span>
       {photo ? <img className="ui-card-photo" src={photo} alt="Photo of the problem" /> : <span className="ui-card-gap" />}
-      <ReportStatus status={status} line={line} />
+      {status ? <ReportStatus status={status} line={line} /> : <span className="ui-status-line">{line}</span>}
     </button>
   );
 }

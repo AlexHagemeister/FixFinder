@@ -31,7 +31,7 @@ Someone notices something broken in a public space, like a pothole or a smashed 
 
 Nothing in this section is a commitment. A thread moves into a GitHub issue when it is time to build it.
 
-**Hearing back.** Ideally the user hears back on a report: that it arrived, and where it stands. Agencies that publish case status could feed this. A teammate's in-class look at SF311's API found resolution details and after-photos.
+**Keeping reports current.** People can record what they saw about a problem, and the reporter can see dated updates alongside the report they confirmed sending. A rabble shares the history of its problem. The timeline names the person who saw the change.
 
 **Shared problems.** People could see that others hit the same problem, add their photo to an existing report, and follow it. A report could show a gallery of matching photos and a count of followers. Support could escalate in tiers, with a few hundred backers alerting the responsible office and a thousand reaching the mayor. People could form coalitions around a cause, with guardrails that keep it from becoming Reddit.
 
@@ -43,9 +43,7 @@ Nothing in this section is a commitment. A thread moves into a GitHub issue when
 
 **Tone.** The app could carry a constructive, positive framing, not only complaints about government.
 
-**Following a fix.** A report could carry a history of the fix, with agency updates and after-photos.
-
-**Keeping reports current.** Nearby users could be asked whether an old issue is still there.
+**Following a fix.** The history of a problem could also carry after-photos or information from a responsible party that publishes case status.
 
 **Engagement.** Achievements, grouping by zip code, and wins shared within a neighborhood could keep people coming back.
 
@@ -60,6 +58,6 @@ Nothing in this section is a commitment. A thread moves into a GitHub issue when
 - **A helpful follow-up versus one more chatbot.** Asking the user questions helps them correct the app. Too much of it turns FixFinder into one more chatbot.
 - **Whose email sends the report.** The user's own address keeps replies and status with them. A shared app inbox keeps their address private.
 - **Keeping reports current versus location privacy.** Checking whether an old issue is still there needs people nearby. Users may not want their location shared all the time, and the prompts could be an imposition.
-- **Whether hearing back is feasible.** It depends on agencies exposing the status of a report.
+- **What problem updates establish.** People can say what they saw. Confirming a case’s progress would depend on the responsible party exposing its status.
 - **Where FixFinder's edge lies.** In four Berkeley test cases, a general AI assistant with web browsing found 311 every time. If that holds, the edge may lie in the exact location, in carrying the photo through to the report, and in hearing back, more than in finding the agency.
 - **Whether agencies act on citizen reports.** Earlier 311 apps went unmaintained, and how receptive agencies are to citizen feedback is not known.

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Navigate, useLocation, useNavigate, useParams, useSearchParams } from "react-router";
 import { useReportFlow } from "../flow/flow-context.ts";
-import { useRabbleSession } from "../rabbles/RabbleSession.tsx";
+import { communityPhotoCount, useRabbleSession } from "../rabbles/RabbleSession.tsx";
 import { findItem, isOwnReport, type SampleItem } from "../rabbles/samples.ts";
 import { keptSummary, summarize, type Summary } from "../rabbles/summarize-rabble.ts";
 import {
@@ -17,7 +17,6 @@ import {
   SectionHead,
   Sheet,
   Small,
-  StatusTimeline,
   StepList,
   Thumb,
   Title,
@@ -26,6 +25,10 @@ import {
   type IconName,
 } from "../ui/index.ts";
 import { PhotoInput } from "./PhotoInput.tsx";
+import { ProblemUpdateStatus } from "./ProblemUpdates.tsx";
+import { CampaignCommentEditor, CampaignComments } from "./CampaignComments.tsx";
+import { submittedLine } from "./samples.ts";
+import { formatDate } from "../rabbles/updates.ts";
 import { useBack, type OpenedFrom } from "./use-back.ts";
 
 type CommunityEntry = Partial<OpenedFrom> & { offerReport?: boolean };
@@ -37,10 +40,10 @@ type CommunityEntry = Partial<OpenedFrom> & { offerReport?: boolean };
 // and the posts, so the summary can be checked against its source (VISION invariant 4). Runs on sample content and a
 // stand-in summarizer for now.
 
-const WORDS: Record<FeedKind, { heading: string; posts: string; post: string; status: string; join?: string }> = {
-  Rabble: { heading: "What people are reporting", posts: "Reports", post: "report", status: "Report status", join: "Join the rabble" },
-  Campaign: { heading: "What people want", posts: "Why people joined", post: "note", status: "Campaign status", join: "Join campaign" },
-  Problem: { heading: "What this report says", posts: "Report", post: "report", status: "Report status" },
+const WORDS: Record<FeedKind, { heading: string; posts: string; post: string; join?: string }> = {
+  Rabble: { heading: "What people are reporting", posts: "Reports", post: "report", join: "Join the rabble" },
+  Campaign: { heading: "What people want", posts: "Comments", post: "comment", join: "Join campaign" },
+  Problem: { heading: "What this report says", posts: "Report", post: "report" },
 };
 
 // A large icon beside each of the summary's points, so they read at a glance instead of as a block of text.
@@ -128,12 +131,14 @@ function CommunityDetail({ item }: { item: SampleItem }) {
   const state = location.state as CommunityEntry | null;
   const navigate = useNavigate();
   const back = useBack("My reports", "/reports");
-  const { startRabble, join } = useRabbleSession();
+  const { startRabble, join, filedReports } = useRabbleSession();
+  const ownReports = filedReports.filter((report) => report.problemId === item.id);
   const { startReport } = useReportFlow();
   const photoInput = useRef<HTMLInputElement>(null);
   const photoLoad = useRef<AbortController | null>(null);
   const [offerReport, setOfferReport] = useState(Boolean(state?.offerReport));
   const [choosingPhoto, setChoosingPhoto] = useState(false);
+  const [addingComment, setAddingComment] = useState(false);
   const [rabblePhotoStatus, setRabblePhotoStatus] = useState<"loading" | "failed" | null>(null);
   const reportLocation = item.locationDetail && { location: item.place, detail: item.locationDetail };
   const rabblePhoto = PHOTO_URL.test(item.thumb) ? item.thumb : undefined;
@@ -153,7 +158,9 @@ function CommunityDetail({ item }: { item: SampleItem }) {
   }
 
   function startRabbleReport(file: File, usesRabblePhoto = false) {
-    if (reportLocation) startReport(file, { location: reportLocation, description: item.title, usesRabblePhoto });
+    if (reportLocation) startReport(file, {
+      rabbleId: item.id, reportId: crypto.randomUUID(), location: reportLocation, description: item.title, usesRabblePhoto,
+    });
   }
 
   async function useRabblePhoto() {
@@ -178,7 +185,7 @@ function CommunityDetail({ item }: { item: SampleItem }) {
 
   const words = WORDS[item.kind];
 
-  // One step forward at the bottom: join it, or once in a rabble, file your own report. A problem can become a rabble.
+  // The bottom action follows the page and membership state.
   let action = null;
   if (!item.joinedByYou && words.join) action = (
     <Button icon="plus" onClick={() => {
@@ -186,14 +193,17 @@ function CommunityDetail({ item }: { item: SampleItem }) {
       if (item.kind === "Rabble") setOfferReport(true);
     }}>{words.join}</Button>
   );
-  else if (item.kind === "Rabble" && !item.yourReportStatus && reportLocation) {
+  else if (item.kind === "Campaign" && item.joinedByYou) {
+    action = <Button icon="plus" onClick={() => setAddingComment(true)}>Add comment</Button>;
+  }
+  else if (item.kind === "Rabble" && !item.posts.some((post) => post.yours) && ownReports.length === 0 && reportLocation) {
     action = (
       <Button icon="camera" onClick={() => setChoosingPhoto(true)}>
         File your own report
       </Button>
     );
   }
-  else if (item.kind === "Problem" && !isOwnReport(item) && item.status !== "Resolved") {
+  else if (item.kind === "Problem" && !isOwnReport(item)) {
     action = <Button icon="plus" onClick={() => {
       startRabble(item);
       navigate(`/rabble/${item.id}`, { state: { backLabel: state?.backLabel, offerReport: true }, replace: true });
@@ -207,7 +217,7 @@ function CommunityDetail({ item }: { item: SampleItem }) {
       </TopBar>
       <ReportPhoto
         src={PHOTO_URL.test(item.thumb) ? item.thumb : undefined}
-        photos={item.photos}
+        photos={communityPhotoCount(item, ownReports)}
         icon={item.thumb === "pin" ? "pin" : "camera"}
         word={item.thumb === "pin" ? item.place : item.thumb}
       />
@@ -215,7 +225,7 @@ function CommunityDetail({ item }: { item: SampleItem }) {
       <div className="ui-title-head">
         <div className="ui-title-row">
           <Chip tone="kind">{item.kind}</Chip>
-          {item.posts.some((post) => post.yours) && <Chip tone="yours">Your report</Chip>}
+          {(ownReports.length > 0 || item.posts.some((post) => post.yours)) && <Chip tone="yours">Your report</Chip>}
           {item.joinedByYou && (
             <Chip tone="ok" icon="check">
               Joined
@@ -227,25 +237,31 @@ function CommunityDetail({ item }: { item: SampleItem }) {
           {item.place} · {item.joined === undefined ? `${item.posts.length} report` : `${item.joined} joined`}
         </Small>
       </div>
-      {item.status && item.responsibleParty && <section aria-label={words.status}>
-        <SectionHead title={words.status} />
-        <StatusTimeline status={item.status} details={item.statusDetails} waitingFor={`Waiting for ${item.responsibleParty}`} />
-      </section>}
+      {item.kind !== "Campaign" && (
+        <ProblemUpdateStatus problemId={item.id} backLabel={item.kind} submitted={ownReports[0] ? submittedLine(ownReports[0]) : item.submitted} />
+      )}
       {item.posts.length > 0 && <SummarySection item={item} fail={params.get("summary") === "fail"} />}
-      {item.posts.length > 0 && <section className="posts" aria-labelledby="posts-title">
-        <SectionHead title={<span id="posts-title">{words.posts}</span>} end={item.posts.length} />
+      {item.kind === "Campaign" ? <CampaignComments item={item} /> : <section className="posts" aria-labelledby="posts-title">
+        <SectionHead title={<span id="posts-title">{words.posts}</span>} end={item.posts.length + ownReports.length} />
         <Rows>
+          {ownReports.map((report) => (
+            <Row key={report.id} title="Your report" meta={report.when}
+              onOpen={() => navigate(`/reports/${report.id}`, { state: { backLabel: item.kind } })}>
+              <p className="post-text">{report.sent}</p>
+            </Row>
+          ))}
           {item.posts.map((post) => (
             <Row
               key={post.when + post.text}
-              title={post.yours ? (item.kind === "Campaign" ? "You" : "Your report") : (post.name ?? "A member")}
-              action={<Small>{post.when}</Small>}
+              title={post.yours ? "Your report" : (post.name ?? "A member")}
+              action={<Small>{formatDate(post.when)}</Small>}
             >
               <p className="post-text">{post.text}</p>
             </Row>
           ))}
         </Rows>
       </section>}
+      {addingComment && <CampaignCommentEditor item={item} onClose={() => setAddingComment(false)} />}
       {item.kind === "Rabble" && <PhotoInput ref={photoInput} onPick={(file) => startRabbleReport(file)} />}
       <Sheet open={offerReport && Boolean(reportLocation)} onClose={closeReportPrompt} title="File your own report?" actions={(
         <>

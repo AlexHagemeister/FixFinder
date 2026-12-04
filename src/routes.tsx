@@ -6,6 +6,7 @@ import { CheckReport } from "./screens/CheckReport.tsx";
 import { Home } from "./screens/Home.tsx";
 import { LocationNeeded } from "./screens/LocationNeeded.tsx";
 import { MyReports } from "./screens/MyReports.tsx";
+import { ProblemUpdateHistory } from "./screens/ProblemUpdates.tsx";
 import { CommunityPage } from "./screens/Rabble.tsx";
 import { ReportDetail } from "./screens/ReportDetail.tsx";
 import { Result } from "./screens/Result.tsx";
@@ -35,6 +36,7 @@ export const routes: RouteObject[] = [
       // A rabble's, campaign's, or problem's own page, with FixFinder's summary at the top (#44). Outside the tab bar.
       // One report the user sent, opened from Home's Your latest report. Outside the tab bar, like the pages below.
       { path: "/reports/:id", element: <ReportDetail /> },
+      { path: "/updates/:id", element: <ProblemUpdateHistory /> },
       { path: "/rabble/:id", element: <CommunityPage kind="Rabble" /> },
       { path: "/campaign/new", element: <StartCampaign /> },
       { path: "/campaign/:id", element: <CommunityPage kind="Campaign" /> },

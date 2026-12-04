@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import {
-  ActionButton, BackButton, BigMark, BodyText, BrandRow, Button, ButtonPair, Carousel, Chip, Display, Dock,
-  ExternalLink, Fact, Feed, FeedCard, FeedStatus, Field, Group, GroupRow, Highlight, Icon, ICON_NAMES, Label, Notice, NumberedSteps,
+  ActionButton, BackButton, BigMark, BodyText, BrandRow, Button, ButtonPair, Carousel, Checkbox, Chip, Display, Dock,
+  ExternalLink, Fact, Feed, FeedCard, FeedStatus, Field, Group, GroupRow, Highlight, HistoryTimeline, Icon, ICON_NAMES, Label, Notice, NumberedSteps,
   PhotoOverlayButton, Quote, ReportCard, ReportPhoto, ReportRow, ReportStatus, Row, Rows, Screen, SeeAllCard, SectionHead, SectionTitle,
   Sheet, Small, StatusTimeline, StepList, SummaryRow, TextArea, TextInput, Title, TitleHead, Toast, TopBar, Value,
 } from "./index.ts";
@@ -138,6 +138,10 @@ export function PartsPage() {
         <ExternalLink href="https://www.openstreetmap.org/copyright">Location names © OpenStreetMap contributors</ExternalLink>
       </Part>
 
+      <Part name="Undo button" rule="Use the light button to reverse the change the user just made.">
+        <Button variant="inverse">Undo</Button>
+      </Part>
+
       <Part name="Button on a photo" rule="Only on top of a photo. Frosted glass with a white edge, so it shows on any photo.">
         <div className="ui-photo-demo">
           <img src={pothole} alt="A pothole" />
@@ -158,6 +162,10 @@ export function PartsPage() {
         <Field first label="Report text" chip={text === DRAFT ? null : <Chip tone="yours" icon="pencil">Your edit</Chip>} action={text === DRAFT ? <Small>Drafted by FixFinder</Small> : null}>
           <TextArea value={text} onChange={(event) => setText(event.target.value)} aria-label="Report text" />
         </Field>
+      </Part>
+
+      <Part name="Checkbox" rule="The whole label is tappable. Use it for an optional on/off choice in a form.">
+        <Checkbox label="Mark as fixed" />
       </Part>
 
       <Part name="Chips" rule="Small labels beside a field name. Sample: not FixFinder's real answer. Your edit and Your pick: the user changed it, told apart by an outline, not a color.">
@@ -269,8 +277,20 @@ export function PartsPage() {
         <ReportStatus status="Resolved" line="Berkeley Public Works marked it fixed." />
       </Part>
 
-      <Part name="Status timeline" rule="The report status top to bottom, with dates, on a report's own page.">
-        <StatusTimeline status="Received" details={["Sent to Berkeley Public Works · Nov 12", "Berkeley Public Works received it · Nov 14"]} waitingFor="Waiting for Berkeley Public Works" />
+      <Part name="Status timeline" rule="Show when the report was sent, the latest update, and a reported fix. Show more opens the full timeline.">
+        <StatusTimeline
+          submitted="Sent to Berkeley Public Works · Nov 12"
+          update={<><span className="ui-body-text ui-status-message">The streetlight is still out.</span><span className="ui-small">Maya R. · Nov 14</span></>}
+          fixed={<><span className="ui-body-text ui-status-message">The light was on last night.</span><span className="ui-small">Daniel K. · Nov 20</span></>}
+          more={{ to: "/updates/telegraph-streetlight" }}
+        />
+      </Part>
+
+      <Part name="History timeline" rule="Show all reports and updates in date order, with the original submission at the top.">
+        <HistoryTimeline entries={[
+          { id: "sent", title: "Submitted", icon: "send", detail: "Sent to Berkeley Public Works · Nov 12" },
+          { id: "update", title: "Update", icon: "inbox", detail: <>The streetlight is still out.<span className="ui-small">Maya R. · Nov 14</span></> },
+        ]} />
       </Part>
 
       <Part name="Step list" rule="What FixFinder is doing, one row per step (the report flow's steps). Blue spinner on the current step; a done step shows what it found, and an action like Edit on its right when the user can correct it.">

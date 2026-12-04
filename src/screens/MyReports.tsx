@@ -1,5 +1,5 @@
 import { useNavigate } from "react-router";
-import { useRabbleSession } from "../rabbles/RabbleSession.tsx";
+import { communityPhotoCount, useRabbleSession } from "../rabbles/RabbleSession.tsx";
 import { itemPath, SAMPLE_ITEMS } from "../rabbles/samples.ts";
 import { Chip, Display, Feed, FeedCard, FeedStatus, Screen } from "../ui/index.ts";
 
@@ -10,7 +10,7 @@ import { Chip, Display, Feed, FeedCard, FeedStatus, Screen } from "../ui/index.t
 
 export function MyReports() {
   const navigate = useNavigate();
-  const { activity } = useRabbleSession();
+  const { activity, filedReports } = useRabbleSession();
   const items = [...activity, ...SAMPLE_ITEMS.filter((item) => !activity.some((entry) => entry.id === item.id))];
   return (
     <Screen label="My reports">
@@ -19,21 +19,24 @@ export function MyReports() {
         <Chip tone="sample">Sample</Chip>
       </div>
       <Feed label="Sample reports">
-        {items.map((item) => (
+        {items.map((item) => {
+          const hasReport = item.posts.some((post) => post.yours) || filedReports.some((report) => report.problemId === item.id);
+          return (
           <FeedCard
             key={item.id}
             kind={item.kind}
-            yours={item.posts.some((post) => post.yours)}
+            yours={hasReport}
             title={item.title}
             place={item.place}
             thumb={item.thumb}
-            photos={item.photos}
+            photos={communityPhotoCount(item, filedReports)}
             count={item.joined === undefined ? `${item.posts.length} report` : `${item.joined} joined`}
             countIcon={item.joined === undefined ? "list" : "user"}
-            end={item.yourReportStatus ? <FeedStatus status={item.yourReportStatus} /> : item.joinedByYou ? <Chip tone="ok" icon="check">Joined</Chip> : undefined}
+            end={hasReport ? <FeedStatus status="Submitted" /> : item.joinedByYou ? <Chip tone="ok" icon="check">Joined</Chip> : undefined}
             onOpen={() => navigate(itemPath(item))}
           />
-        ))}
+          );
+        })}
       </Feed>
     </Screen>
   );

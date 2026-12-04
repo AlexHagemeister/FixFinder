@@ -32,6 +32,7 @@ The older screens still use the classes in `src/styles.css`, but those classes' 
 | The step forward | `Button` (primary) |
 | The quieter choice under it | `Button variant="text"` |
 | An action next to what it acts on | `Button variant="outline"`, two side by side in `ButtonPair` |
+| Undo immediately after a change | `Button variant="inverse"` |
 | Edit, Change, Copy beside a field | `ActionButton` |
 | A link to another site | `ExternalLink` |
 | A button on a photo | `PhotoOverlayButton` |
@@ -46,7 +47,8 @@ The older screens still use the classes in `src/styles.css`, but those classes' 
 | A report in a list | `ReportRow` in a `Group` |
 | A problem, rabble, or campaign in a feed (Near you, My reports) | `FeedCard` in a `Feed`; `header` at the top of its own page; `FeedStatus` for your report's status |
 | One report summed up, not opening (Sent) | `SummaryRow` in `Rows` |
-| Where a report stands | `ReportStatus` (card), `StatusTimeline` (a report's own page) |
+| Where a report stands | `StatusTimeline` (submission, latest update, and reported fix), `ReportStatus` (compact card) |
+| All reports and updates, in date order | `HistoryTimeline` |
 | What FixFinder is doing | `StepList` (a step's `action`, like Edit, sits on its right) |
 | Steps the user takes elsewhere | `NumberedSteps` |
 | Text the user sent, shown back | `Quote` |
@@ -55,6 +57,7 @@ The older screens still use the classes in `src/styles.css`, but those classes' 
 | A question FixFinder can't answer | `Sheet` |
 | A quick confirmation | `Toast` |
 | Text entry | `TextInput` (one line), `TextArea` (grows with its text) |
+| An optional on/off choice in a form | `Checkbox` with a tappable label |
 | A photo or its placeholder | `Thumb` |
 | An icon | `Icon name="..."` |
 

@@ -2,6 +2,7 @@ import { fireEvent, render, screen, within } from "@testing-library/react";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import * as photoReader from "../lookup/describe-photo.ts";
+import * as portalHandoff from "../flow/portal-handoff.ts";
 import { routes } from "../routes.tsx";
 
 async function renderAt(path: string) {
@@ -41,18 +42,47 @@ describe("Rabble, campaign, and problem pages", () => {
     await renderAt("/rabble/telegraph-streetlight");
     expect(screen.getByRole("heading", { level: 1, name: /Streetlight out/ })).toBeInTheDocument();
     expect(screen.getByRole("img", { name: "Photo of the problem" })).toBeInTheDocument();
-    expect(screen.getByRole("region", { name: "Report status" })).toHaveTextContent("Waiting for Berkeley Public Works");
+    const status = within(screen.getByRole("region", { name: "Report status" }));
+    expect(status.getByText("The streetlight was out again last night.")).toBeInTheDocument();
+    expect(status.getByText(/Marcus T. · Nov 20/)).toBeInTheDocument();
     expect(screen.getByRole("list", { name: "Summarizing" })).toHaveTextContent("Reading 3 reports");
 
     expect(await screen.findByText(/out for over a week/, undefined, WAIT)).toBeInTheDocument();
     expect(screen.getByText(/Drafted by FixFinder from 3 reports/)).toBeInTheDocument();
-    expect(screen.getByText("Sample")).toBeInTheDocument();
+    expect(within(screen.getByRole("region", { name: "What people are reporting" })).getByText("Sample")).toBeInTheDocument();
   });
 
   it("a campaign sums up why people joined", async () => {
     await renderAt("/campaign/civic-center-restrooms");
     expect(screen.getByRole("heading", { name: "What people want" })).toBeInTheDocument();
-    expect(await screen.findByText(/Drafted by FixFinder from 4 notes/, undefined, WAIT)).toBeInTheDocument();
+    expect(await screen.findByText(/Drafted by FixFinder from 4 comments/, undefined, WAIT)).toBeInTheDocument();
+  });
+
+  it("adds a campaign comment and leaves the membership count alone", async () => {
+    const router = await renderAt("/campaign/civic-center-restrooms");
+    const comments = within(screen.getByRole("region", { name: "Comments" }));
+    expect(comments.getByText("4")).toBeInTheDocument();
+    expect(comments.queryByRole("textbox")).not.toBeInTheDocument();
+    const latestSample = comments.getByText("Open 8 to 8 and keep them clean, that's all we're asking.");
+    const firstSample = comments.getByText("There's nowhere to go during the farmers market. Daytime hours would be enough.");
+    expect(latestSample.compareDocumentPosition(firstSample) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Add comment" }));
+    const editor = within(screen.getByRole("dialog", { name: "Add comment" }));
+    const input = editor.getByRole("textbox", { name: "Your comment" });
+    const post = editor.getByRole("button", { name: "Post comment" });
+    fireEvent.change(input, { target: { value: "   " } });
+    expect(post).toBeDisabled();
+    fireEvent.change(input, { target: { value: "Keep one restroom open during community events." } });
+    fireEvent.click(post);
+    expect(screen.queryByRole("dialog", { name: "Add comment" })).not.toBeInTheDocument();
+    const newComment = comments.getByText("Keep one restroom open during community events.");
+    expect(newComment.compareDocumentPosition(latestSample) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(comments.getByText("5")).toBeInTheDocument();
+    expect(screen.getByText("Civic Center Park · 34 joined")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "My reports" }));
+    fireEvent.click(await screen.findByText("Public restrooms open"));
+    expect(router.state.location.pathname).toBe("/campaign/civic-center-restrooms");
+    expect(screen.getByText("Keep one restroom open during community events.")).toBeInTheDocument();
   });
 
   it("a problem sums up its report", async () => {
@@ -106,10 +136,11 @@ describe("Rabble, campaign, and problem pages", () => {
     expect(screen.queryByText(/2 joined/)).not.toBeInTheDocument();
   });
 
-  it("files from a newly joined rabble using its photo and location without asking the phone for location", async () => {
+  it("adds a report to a newly joined rabble after the user confirms filing", async () => {
     const { position, createObjectURL } = stubReportPhoto();
     const describePhoto = vi.spyOn(photoReader, "describePhoto");
     vi.mocked(fetch).mockResolvedValue(new Response("sample photo", { headers: { "Content-Type": "image/webp" } }));
+    vi.spyOn(portalHandoff, "copyText").mockResolvedValue(true);
 
     const router = await renderAt("/rabble/shattuck-rose-pothole");
     fireEvent.click(screen.getByRole("button", { name: "Join the rabble" }));
@@ -127,20 +158,63 @@ describe("Rabble, campaign, and problem pages", () => {
     expect(createObjectURL).toHaveBeenCalledWith(expect.objectContaining({ type: "image/webp" }));
     expect(describePhoto).not.toHaveBeenCalled();
     expect(position).not.toHaveBeenCalled();
-  });
 
-  it("keeps the rabble’s description and location when the user takes a new photo", async () => {
+    fireEvent.click(screen.getByRole("button", { name: "Draft the report" }));
+    const text = await screen.findByLabelText("Report text");
+    fireEvent.change(text, { target: { value: "The bike lane is blocked by a deep pothole." } });
+    fireEvent.click(screen.getByRole("link", { name: "Copy and open the form" }));
+    let submissionPrompt = within(await screen.findByRole("dialog", { name: "Did you submit the form?" }, WAIT));
+    fireEvent.click(submissionPrompt.getByRole("button", { name: "Not yet" }));
+    expect(router.state.location.pathname).toBe("/report");
+
+    fireEvent.click(screen.getByRole("link", { name: "Copy and open the form" }));
+    submissionPrompt = within(await screen.findByRole("dialog", { name: "Did you submit the form?" }, WAIT));
+    fireEvent.click(submissionPrompt.getByRole("button", { name: "Yes, I submitted it" }));
+    expect(await screen.findByRole("heading", { name: "Added to the rabble and My reports" })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Done" }));
+    fireEvent.click(await screen.findByRole("link", { name: "My reports" }));
+    fireEvent.click(screen.getByText("Pothole in the bike lane"));
+    const reports = within(await screen.findByRole("region", { name: "Reports" }));
+    expect(reports.getByText("The bike lane is blocked by a deep pothole.")).toBeInTheDocument();
+    expect(reports.getByText("3")).toBeInTheDocument();
+    expect(screen.getByText(/5 joined/)).toBeInTheDocument();
+    fireEvent.click(reports.getByRole("button", { name: /Your report/ }));
+    expect(await screen.findByRole("heading", { name: "Pothole in the bike lane" })).toBeInTheDocument();
+    expect(screen.getByText("The bike lane is blocked by a deep pothole.")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("link", { name: "Show more" }));
+    expect(await screen.findByRole("heading", { name: "Problem updates" })).toBeInTheDocument();
+    const history = screen.getAllByRole("listitem");
+    expect(history[0]).toHaveTextContent("Submitted");
+    expect(history.slice(1, -1).some((entry) => entry.textContent?.includes("Report filed"))).toBe(true);
+    expect(history.at(-1)).toHaveTextContent("The bike lane is blocked by a deep pothole.");
+  }, 10_000);
+
+  it("keeps the rabble’s details and counts a new photo on Home and detail after submission", async () => {
     const { position } = stubReportPhoto();
     const describePhoto = vi.spyOn(photoReader, "describePhoto");
-    await renderAt("/rabble/university-bus-shelter");
+    vi.spyOn(portalHandoff, "copyText").mockResolvedValue(true);
+    await renderAt("/rabble/shattuck-rose-pothole");
+    fireEvent.click(screen.getByRole("button", { name: "Join the rabble" }));
+    fireEvent.click(within(screen.getByRole("dialog", { name: "File your own report?" })).getByRole("button", { name: "Not now" }));
     takeReportPhoto();
 
     expect(await screen.findByText("Location from the rabble", undefined, WAIT)).toBeInTheDocument();
-    expect(screen.getByText("University & Milvia")).toBeInTheDocument();
-    expect(screen.getByText("Bus shelter smashed")).toBeInTheDocument();
+    expect(screen.getByText("Shattuck & Rose")).toBeInTheDocument();
+    expect(screen.getByText("Pothole in the bike lane")).toBeInTheDocument();
     expect(screen.getByRole("img", { name: "Your photo" })).toBeInTheDocument();
     expect(fetch).not.toHaveBeenCalled();
     expect(describePhoto).not.toHaveBeenCalled();
     expect(position).not.toHaveBeenCalled();
-  });
+
+    fireEvent.click(screen.getByRole("button", { name: "Draft the report" }));
+    fireEvent.click(await screen.findByRole("link", { name: "Copy and open the form" }));
+    const sent = within(await screen.findByRole("dialog", { name: "Did you submit the form?" }, WAIT));
+    fireEvent.click(sent.getByRole("button", { name: "Yes, I submitted it" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Done" }));
+    const nearby = within(await screen.findByRole("region", { name: "Near you" }));
+    const card = nearby.getByRole("button", { name: /Pothole in the bike lane/ });
+    expect(within(card).getByLabelText("5 photos")).toBeInTheDocument();
+    fireEvent.click(card);
+    expect(await screen.findByLabelText("5 photos")).toBeInTheDocument();
+  }, 10_000);
 });
