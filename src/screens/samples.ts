@@ -72,11 +72,4 @@ export function statusLine(report: SampleReport): string {
   }
 }
 
-// Problems other people reported near the user. Each opens its own page (src/screens/Rabble.tsx); their posts and
-// summaries are in src/rabbles/samples.ts under the same id.
-export const SAMPLE_NEARBY = [
-  { id: "shattuck-rose-pothole", kind: "Rabble" as const, category: "Pothole", location: "Shattuck Ave & Rose St", people: 4, when: "2 days ago" },
-  { id: "vine-sidewalk", kind: "Rabble" as const, category: "Damaged sidewalk", location: "Vine St & Walnut St", people: 2, when: "last week" },
-];
-
 export const SAMPLE_STILL_THERE = { id: "milvia-graffiti", kind: "Problem" as const, category: "Graffiti", location: "Milvia St & Allston Way", when: "3 weeks ago" };

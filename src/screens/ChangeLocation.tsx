@@ -72,7 +72,7 @@ export function ChangeLocation({ location, onCancel, onConfirm }: ChangeLocation
     >
       <div className="stack location-picker-content">
         <Title as="h2" id="change-location-title">Change location</Title>
-        <p className="small" id="change-location-help">Move the map until the pin points to the problem. You can also use the arrow keys.</p>
+        <p className="small" id="change-location-help">Move the map until the pin points to the location. You can also use the arrow keys.</p>
         <div className="location-picker-map-wrap" inert={saving}>
           <div className="location-picker-map" ref={mapElement} role="region" aria-label="Location map" aria-describedby="change-location-help" />
           <span className="location-picker-pin" aria-hidden="true"><PinIcon /></span>

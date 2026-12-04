@@ -26,7 +26,7 @@ const CHANNEL_KIND_WORDS: Record<LookupChannel["kind"], string> = {
 // (NumberedSteps, Toast, Sheet, ActionButton, Notice) come from src/ui. Moving the whole screen to src/ui is its own
 // piece of work.
 export function CheckReport() {
-  const { photo, location, correctedLocation, description, result, reportText, setReportText } = useReportFlow();
+  const { photo, location, correctedLocation, description, result, reportText, rabbleReport, setReportText } = useReportFlow();
   const navigate = useNavigate();
   const [askSentOpen, setAskSentOpen] = useState(false);
   const [openingMail, setOpeningMail] = useState(false);
@@ -171,11 +171,12 @@ export function CheckReport() {
         <Rows>
           <SummaryRow
             photo={photo.url}
-            alt="Your photo"
+            alt={rabbleReport?.usesRabblePhoto ? "Photo from the rabble" : "Your photo"}
             title={description.text}
             meta={
               <>
                 {shownLocation?.location ?? "Location name unavailable"}
+                {rabbleReport?.usesRabblePhoto && <span className="ui-block">Photo from the rabble</span>}
                 {!isEmail && !isForm && <span className="ui-block">Photo attached</span>}
               </>
             }

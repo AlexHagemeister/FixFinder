@@ -257,13 +257,14 @@
 /* ---------- Sheet and toast ---------- */
 .ui-sheet-layer { position: fixed; inset: 0; z-index: 40; display: flex; flex-direction: column; justify-content: flex-end; }
 .ui-backdrop { position: absolute; inset: 0; background: rgba(5, 6, 8, 0.62); }
-.ui-sheet { position: relative; max-width: 440px; width: 100%; margin: 0 auto; background: var(--ui-bg); color: var(--ui-fg); font-family: var(--ui-font); border-radius: var(--ui-r-sheet) var(--ui-r-sheet) 0 0; border-top: 1px solid var(--ui-edge); padding: 12px 0 0; animation: ui-up 0.3s cubic-bezier(0.2, 0.8, 0.2, 1); }
+.ui-sheet { --ui-sheet-section-gap: 20px; position: relative; max-width: 440px; width: 100%; margin: 0 auto; background: var(--ui-bg); color: var(--ui-fg); font-family: var(--ui-font); border-radius: var(--ui-r-sheet) var(--ui-r-sheet) 0 0; border-top: 1px solid var(--ui-edge); padding: 12px 0 0; animation: ui-up 0.3s cubic-bezier(0.2, 0.8, 0.2, 1); }
 /* The sheet takes focus when it opens (see Sheet.tsx). It is not a control, so it shows no focus ring itself. */
 .ui-sheet:focus { outline: none; }
 .ui-sheet .ui-grab { width: 40px; height: 4px; border-radius: 2px; background: #34353a; margin: 0 auto 18px; }
 .ui-sheet-body { padding: 0 var(--ui-gutter); }
 .ui-sheet-body .ui-small { margin-top: 8px; }
-.ui-sheet .ui-actions { position: static; border-top: 0; padding-top: 20px; }
+.ui-sheet-body > .ui-thumb, .ui-sheet-body > .ui-thumb + * { margin-top: var(--ui-sheet-section-gap); }
+.ui-sheet .ui-actions { position: static; border-top: 0; padding-top: var(--ui-sheet-section-gap); }
 @keyframes ui-up { from { transform: translateY(100%); } }
 .ui-toast { position: fixed; left: 50%; bottom: 140px; z-index: 50; transform: translateX(-50%); display: flex; align-items: center; gap: 8px; height: 40px; padding: 0 16px; border-radius: var(--ui-r-pill); background: var(--ui-surface-2); border: 1px solid var(--ui-edge-strong); color: var(--ui-fg); font-family: var(--ui-font); font-size: 13px; font-weight: 700; white-space: nowrap; animation: ui-toast-in 0.2s ease both; }
 /* Its own rise, so the toast stays centered (translateX) while it comes up. */

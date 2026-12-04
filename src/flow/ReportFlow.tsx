@@ -13,6 +13,7 @@ import {
   type FlowValue,
   type PhotoDescription,
   type PhotoProblem,
+  type RabbleReport,
   type StepId,
   type StepStatus,
 } from "./flow-context.ts";
@@ -45,7 +46,7 @@ const EMPTY: FlowState = {
 };
 
 /** Where a run starts: a new report reads the photo, and a report picked back up already has its description. */
-type RunStart = { from: "photo" } | { from: "location"; description: PhotoDescription };
+type RunStart = { from: "photo"; rabbleReport?: RabbleReport } | { from: "location"; description: PhotoDescription };
 
 const pause = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
@@ -145,7 +146,12 @@ export function ReportFlow() {
             const held = holdPhoto(readable);
             setState((current) => ({ ...current, photo: held }));
           }
-          const [reading] = await Promise.all([describePhoto(file), pause(STEP_MIN_MS)]);
+          const [reading] = await Promise.all([
+            start.rabbleReport
+              ? { outcome: "described" as const, description: start.rabbleReport.description, sample: false }
+              : describePhoto(file),
+            pause(STEP_MIN_MS),
+          ]);
           if (!isLatest()) return;
           if (reading.outcome !== "described") {
             // The run stops on Result, which says what went wrong and offers next steps with the same photo.
@@ -158,8 +164,9 @@ export function ReportFlow() {
           setState((current) => ({
             ...current,
             description,
-            steps: { ...current.steps, photo: "done", location: "current" },
+            steps: { ...current.steps, photo: "done", location: start.rabbleReport ? "done" : "current" },
           }));
+          if (start.rabbleReport) return;
         } else {
           description = start.description;
           descriptionRef.current = description;
@@ -213,12 +220,14 @@ export function ReportFlow() {
   );
 
   const startReport = useCallback(
-    (file: File) => {
+    (file: File, rabbleReport?: RabbleReport) => {
       askingRef.current = false;
       setState({
         photo: holdPhoto(file),
-        steps: { ...ALL_WAITING, photo: "current" },
-        location: null,
+        steps: { ...ALL_WAITING, photo: "current", location: rabbleReport ? "done" : "waiting" },
+        location: rabbleReport?.location ?? null,
+        correctedLocation: pathname === "/result" && rabbleReport ? state.correctedLocation : undefined,
+        rabbleReport,
         description: null,
         reportText: null,
         photoProblem: null,
@@ -228,9 +237,9 @@ export function ReportFlow() {
       });
       // Retake photo on Result replaces it, so the back gesture goes Home and not to the earlier report.
       navigate("/result", { replace: pathname === "/result" });
-      runSteps(file, { from: "photo" });
+      runSteps(file, { from: "photo", rabbleReport });
     },
-    [navigate, pathname, holdPhoto, runSteps],
+    [navigate, pathname, holdPhoto, runSteps, state.correctedLocation],
   );
 
   // App start: if a photo was saved for a report on the Location needed screen, and it is fresh, pick that report
@@ -298,9 +307,13 @@ export function ReportFlow() {
 
   const retryPhoto = useCallback(() => {
     if (!photo) return;
-    setState((current) => ({ ...current, photoProblem: null, steps: { ...ALL_WAITING, photo: "current" } }));
-    runSteps(photo.file, { from: "photo" });
-  }, [photo, runSteps]);
+    setState((current) => ({
+      ...current,
+      photoProblem: null,
+      steps: { ...ALL_WAITING, photo: "current", location: current.rabbleReport ? "done" : "waiting" },
+    }));
+    runSteps(photo.file, { from: "photo", rabbleReport: state.rabbleReport });
+  }, [photo, runSteps, state.rabbleReport]);
 
   const describeItYourself = useCallback(
     (text: string) => {

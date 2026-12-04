@@ -1,32 +1,51 @@
-import { createContext, useContext, useState, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import type { SampleItem } from "./samples.ts";
 
-interface StartedRabble extends SampleItem {
-  kind: "Rabble";
-  startingNote: { text: string; when: string };
-}
+type SessionItem = SampleItem & { startedCampaign?: boolean };
 
 const RabbleSessionContext = createContext<{
-  startedRabbles: StartedRabble[];
-  startRabble: (problem: SampleItem, text: string) => void;
+  activity: SessionItem[];
+  startRabble: (problem: SampleItem) => void;
+  join: (item: SampleItem) => void;
+  startCampaign: (goal: string, location: string, photo: File | null) => void;
 } | null>(null);
 
 export function RabbleSession({ children }: { children: ReactNode }) {
-  const [startedRabbles, setStartedRabbles] = useState<StartedRabble[]>([]);
+  const [activity, setActivity] = useState<SessionItem[]>([]);
+  const photoUrls = useRef<string[]>([]);
+  useEffect(() => {
+    const urls = photoUrls.current;
+    return () => urls.splice(0).forEach((url) => URL.revokeObjectURL(url));
+  }, []);
 
-  function startRabble(problem: SampleItem, text: string) {
-    const when = new Date().toLocaleDateString("en-US", { month: "short", day: "numeric" });
-    const rabble: StartedRabble = {
+  function add(item: SessionItem) {
+    setActivity((current) => current.some((entry) => entry.id === item.id) ? current : [item, ...current]);
+  }
+
+  function startRabble(problem: SampleItem) {
+    add({
       ...problem,
       kind: "Rabble",
       joined: 2,
       joinedByYou: true,
-      startingNote: { text, when },
-    };
-    setStartedRabbles((current) => current.some((item) => item.id === problem.id) ? current : [rabble, ...current]);
+    });
   }
 
-  return <RabbleSessionContext.Provider value={{ startedRabbles, startRabble }}>{children}</RabbleSessionContext.Provider>;
+  function join(item: SampleItem) {
+    if (item.joined === undefined || item.joinedByYou) return;
+    add({ ...item, joined: item.joined + 1, joinedByYou: true });
+  }
+
+  function startCampaign(goal: string, location: string, photo: File | null) {
+    const thumb = photo ? URL.createObjectURL(photo) : "pin";
+    if (photo) photoUrls.current.push(thumb);
+    add({
+      id: crypto.randomUUID(), kind: "Campaign", title: goal, place: location, thumb,
+      joined: 1, joinedByYou: true, statusDetails: [], posts: [], startedCampaign: true,
+    });
+  }
+
+  return <RabbleSessionContext.Provider value={{ activity, startRabble, join, startCampaign }}>{children}</RabbleSessionContext.Provider>;
 }
 
 export function useRabbleSession() {
