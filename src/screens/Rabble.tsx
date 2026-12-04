@@ -28,7 +28,7 @@ import { PhotoInput } from "./PhotoInput.tsx";
 import { ProblemUpdateStatus } from "./ProblemUpdates.tsx";
 import { CampaignCommentEditor, CampaignComments } from "./CampaignComments.tsx";
 import { submittedLine } from "./samples.ts";
-import { afterPhoto, formatDate } from "../rabbles/updates.ts";
+import { afterPhoto, formatDate, reportStatus } from "../rabbles/updates.ts";
 import { useBack, type OpenedFrom } from "./use-back.ts";
 
 type CommunityEntry = Partial<OpenedFrom> & { offerReport?: boolean };
@@ -81,6 +81,11 @@ function SummarySection({ item, fail }: { item: SampleItem; fail: boolean }) {
   const count = item.posts.length;
   const posts = `${count} ${count === 1 ? words.post : `${words.post}s`}`;
   const done = summary !== "working" && summary?.outcome === "summarized" ? summary : undefined;
+  // The summary reads members' posts, not problem updates. Once the newest update says it's fixed, How long would
+  // still describe a problem that's there, so it's left out rather than contradict Report status (Nielsen 1).
+  const { updates } = useRabbleSession();
+  const fixed = reportStatus(updates[item.id] ?? []) === "Fixed";
+  const points = done?.points.filter((point) => !(fixed && point.label === "How long")) ?? [];
   return (
     <section aria-labelledby="summary-title" aria-busy={summary === "working"}>
       <SectionHead title={<span id="summary-title">{words.heading}</span>} end={done?.sample ? <Chip tone="sample">Sample</Chip> : undefined} />
@@ -100,7 +105,7 @@ function SummarySection({ item, fail }: { item: SampleItem; fail: boolean }) {
         <div>
           <p className="summary-headline">{done.headline}</p>
           <div className="summary-points">
-            {done.points.map((point) => (
+            {points.map((point) => (
               <Fact key={point.label} icon={POINT_ICON[point.label] ?? "list"} label={point.label}>
                 {point.text}
               </Fact>

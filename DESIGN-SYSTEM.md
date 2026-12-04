@@ -47,7 +47,7 @@ The older screens still use the classes in `src/styles.css`, but those classes' 
 | A report in a list | `ReportRow` in a `Group` |
 | A problem, rabble, or campaign in a feed (Near you, My reports) | `FeedCard` in a `Feed`; `header` at the top of its own page; `FeedStatus` for your report's status. Set `reportedFixed` to show the Fixed chip when the latest update marks a Near you problem or rabble fixed. |
 | One report summed up, not opening (Sent) | `SummaryRow` in `Rows` |
-| Where a report stands: Submitted, Latest update, Reported fixed | `StatusTimeline` (a report's own page), `ReportStatus` (compact card; `updated` once an update is in), `statusWords` for a list or feed (Submitted, or Fixed while the newest update says so) |
+| Where a report stands: Submitted, Latest update (Earlier update once the newest update reports it fixed), Reported fixed | `StatusTimeline` (a report's own page), `ReportStatus` (compact card; `updated` once an update is in), `statusWords` for a list or feed (Submitted, or Fixed while the newest update says so) |
 | All reports and updates, in date order | `HistoryTimeline` |
 | What FixFinder is doing | `StepList` (a step's `action`, like Edit, sits on its right) |
 | Steps the user takes elsewhere | `NumberedSteps` |

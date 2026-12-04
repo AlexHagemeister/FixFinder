@@ -51,22 +51,25 @@ export function StartCampaign() {
     )}>
       <TopBar><BackButton onClick={back.go}>{back.label}</BackButton></TopBar>
       <TitleHead title="Start a campaign" chip={<Chip tone="sample">Sample</Chip>} />
-      <form id={formId} onSubmit={submit}>
-        <TextInput id={`${formId}-goal`} label="What do you want here?" placeholder="Public restrooms at Civic Center Park" value={goal} onChange={(event) => setGoal(event.target.value)} required />
-        <TextInput id={`${formId}-location`} label="Location" value={location} onChange={(event) => setLocation(event.target.value)} disabled={finding} required />
-      </form>
+      {/* The fields join the form through its id, so each sits in the screen's own spacing like every other section. */}
+      <form id={formId} onSubmit={submit} hidden />
+      <TextInput id={`${formId}-goal`} form={formId} label="What do you want here?" placeholder="Public restrooms at Civic Center Park" value={goal} onChange={(event) => setGoal(event.target.value)} required />
+      <TextInput id={`${formId}-location`} form={formId} label="Location" value={location} onChange={(event) => setLocation(event.target.value)} disabled={finding} required />
       <div>
         <Button variant="outline" icon="pin" disabled={finding} onClick={() => void usePhoneLocation()}>Use my location</Button>
         {found && <Button variant="text" onClick={() => setChanging(true)}>Change location on the map</Button>}
         {finding && <Small><span role="status">Finding your location…</span></Small>}
         {locationNotice && <Notice>FixFinder couldn’t name your location. You can enter it above.</Notice>}
       </div>
-      <Small>{photo ? photo.name : "Photo (optional)"}</Small>
-      <ButtonPair>
-        <Button variant="outline" wide onClick={() => camera.current?.click()}>Take a photo</Button>
-        <Button variant="outline" wide onClick={() => library.current?.click()}>Choose a photo</Button>
-      </ButtonPair>
-      {photo && <Button variant="text" onClick={() => setPhoto(null)}>Remove photo</Button>}
+      <div role="group" aria-labelledby={`${formId}-photo`}>
+        <span className="ui-field-label" id={`${formId}-photo`}>Photo (optional)</span>
+        <ButtonPair>
+          <Button variant="outline" wide onClick={() => camera.current?.click()}>Take a photo</Button>
+          <Button variant="outline" wide onClick={() => library.current?.click()}>Choose a photo</Button>
+        </ButtonPair>
+        {photo && <Small>{photo.name}</Small>}
+        {photo && <Button variant="text" onClick={() => setPhoto(null)}>Remove photo</Button>}
+      </div>
       <PhotoInput ref={camera} onPick={setPhoto} />
       <PhotoInput ref={library} onPick={setPhoto} source="library" />
       {found && changing && <ChangeLocation location={found} onCancel={() => setChanging(false)} onConfirm={(answer) => {

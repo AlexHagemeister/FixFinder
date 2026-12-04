@@ -132,6 +132,22 @@ describe("Home", () => {
     expect(timeline.queryByText("It’s fixed")).not.toBeInTheDocument();
   });
 
+  it("stops asking Is this still there? once you report it fixed, and asks again after Undo", async () => {
+    await renderHome();
+    const check = within(screen.getByRole("region", { name: "Is this still there?" }));
+    expect(check.getByText(/reported 3 weeks ago/)).toBeInTheDocument();
+
+    fireEvent.click(check.getByRole("button", { name: "Add update" }));
+    const editor = within(screen.getByRole("dialog", { name: "Add update" }));
+    fireEvent.click(editor.getByRole("button", { name: "It’s fixed" }));
+    fireEvent.click(editor.getByRole("button", { name: "Submit update" }));
+    expect(check.getByText(/You reported it fixed/)).toBeInTheDocument();
+    expect(check.queryByText(/reported 3 weeks ago/)).not.toBeInTheDocument();
+
+    fireEvent.click(check.getByRole("button", { name: "Undo" }));
+    expect(check.getByText(/reported 3 weeks ago/)).toBeInTheDocument();
+  });
+
   it("keeps a problem update from Home in date order after starting a rabble", async () => {
     await renderHome();
     const prompt = within(screen.getByRole("region", { name: "Is this still there?" }));
@@ -326,6 +342,7 @@ describe("Home", () => {
     expect(checkNearby.compareDocumentPosition(campaign) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     fireEvent.click(within(campaign).getByRole("button", { name: "Start a campaign" }));
     const submit = screen.getByRole("button", { name: "Start a campaign" });
+    expect(within(screen.getByRole("group", { name: "Photo (optional)" })).getByRole("button", { name: "Take a photo" })).toBeInTheDocument();
     fireEvent.change(screen.getByRole("textbox", { name: "What do you want here?" }), { target: { value: "A bench at the playground" } });
     expect(submit).toBeDisabled();
     fireEvent.change(screen.getByRole("textbox", { name: "Location" }), { target: { value: "Cedar Rose Park" } });

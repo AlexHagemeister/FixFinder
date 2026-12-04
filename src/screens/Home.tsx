@@ -31,6 +31,8 @@ export function Home() {
   const nearbySection = useRef<HTMLElement>(null);
   const [addingUpdate, setAddingUpdate] = useState(false);
   const confirmation = useUpdateConfirmation(SAMPLE_STILL_THERE.id, "home");
+  // Once the newest update says it's fixed, the row says so instead of asking again (Nielsen 1).
+  const stillThereFix = updates[SAMPLE_STILL_THERE.id]?.[0]?.kind === "fixed" ? updates[SAMPLE_STILL_THERE.id][0] : undefined;
   useEffect(() => {
     if (hash === "#near-you") nearbySection.current?.scrollIntoView?.();
   }, [hash]);
@@ -109,7 +111,9 @@ export function Home() {
           <Row
             title={SAMPLE_STILL_THERE.category}
             photo={SAMPLE_STILL_THERE.photo}
-            meta={`${SAMPLE_STILL_THERE.location} · reported ${SAMPLE_STILL_THERE.when}`}
+            meta={stillThereFix
+              ? `${SAMPLE_STILL_THERE.location} · ${stillThereFix.author === "You" ? "You reported it fixed" : "Reported fixed"} · ${formatDate(stillThereFix.updatedAt)}`
+              : `${SAMPLE_STILL_THERE.location} · reported ${SAMPLE_STILL_THERE.when}`}
             onOpen={() => navigate(`/${stillThereKind}/${SAMPLE_STILL_THERE.id}`, { state: FROM_HOME })}
             action={<UpdateAction saved={confirmation.saved} onAdd={() => setAddingUpdate(true)} onUndo={confirmation.undo} />}
           >

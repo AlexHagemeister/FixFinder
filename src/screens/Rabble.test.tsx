@@ -103,6 +103,18 @@ describe("Rabble, campaign, and problem pages", () => {
     expect(await screen.findByText(/Drafted by FixFinder from 1 report\./, undefined, WAIT)).toBeInTheDocument();
   });
 
+  it("leaves How long out of the summary once the newest update says it's fixed", async () => {
+    await renderAt("/problem/milvia-graffiti");
+    expect(await screen.findByText("How long", undefined, WAIT)).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Add update" }));
+    const form = within(screen.getByRole("dialog", { name: "Add update" }));
+    fireEvent.click(form.getByRole("button", { name: "It’s fixed" }));
+    fireEvent.click(form.getByRole("button", { name: "Submit update" }));
+    expect(screen.queryByText("How long")).not.toBeInTheDocument();
+    expect(screen.getByText(/Spray-painted tags cover the wall/)).toBeInTheDocument();
+  });
+
   it("says when the summary failed, keeps the posts, and recovers on Try again", async () => {
     await renderAt("/rabble/university-bus-shelter?summary=fail");
     expect(await screen.findByRole("alert", undefined, WAIT)).toHaveTextContent("couldn't sum this up");

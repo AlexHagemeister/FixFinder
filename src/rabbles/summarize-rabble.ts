@@ -65,7 +65,7 @@ const STAND_IN_SUMMARIES: Record<string, Written> = {
   },
   "milvia-graffiti": {
     headline: "Spray-painted tags cover the wall beside the bus stop on Milvia at Allston.",
-    points: [{ label: "How long", text: "Reported Nov 12. Nobody has said it's gone." }],
+    points: [{ label: "How long", text: "First reported Nov 12." }],
   },
   "oakes-water-fountain": {
     headline: "A member wants a drinking fountain or water refill station at Oakes Field for hot days.",

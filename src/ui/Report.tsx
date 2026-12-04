@@ -70,17 +70,21 @@ function TimelineEntry({ title, icon, detail, action, current, scheduled, fixed,
 
 /**
  * The report status top to bottom on a report's own page: the submission, the latest problem update, and the newest
- * update when it reported the problem fixed. `more` links Show more to the full Problem updates.
+ * update when it reported the problem fixed (the update before it then reads as Earlier update). `more` links Show more to the full Problem updates.
  */
 export function StatusTimeline({ submitted, update, fixed, more }: {
   submitted: ReactNode; update?: ReactNode; fixed?: ReactNode; more?: { to: string; state?: unknown };
 }) {
-  const stages = STEPS.map((step, i) => ({ ...step, detail: [submitted, update, fixed][i] }));
+  // Once the newest update is the fix, the update before it is no longer the latest, so it says so (Nielsen 2). With no
+  // earlier update, the step is left out rather than shown empty.
+  const stages = STEPS.map((step, i) => ({
+    ...step, step: i, detail: [submitted, update, fixed][i], title: i === 1 && fixed ? "Earlier update" : step.title,
+  })).filter(({ step }) => !(step === 1 && fixed && !update));
   const at = fixed ? 2 : update ? 1 : 0;
   return (
     <ol className="ui-timeline">
-      {stages.map(({ title, icon, detail }, i) => (
-        <TimelineEntry key={title} title={title} icon={icon} detail={detail} current={i === at} scheduled={i > at} fixed={i === 2 && i === at} dashed={i >= at}
+      {stages.map(({ title, icon, detail, step: i }) => (
+        <TimelineEntry key={i} title={title} icon={icon} detail={detail} current={i === at} scheduled={i > at} fixed={i === 2 && i === at} dashed={i >= at}
           action={i === 0 && more && (
             <Link className="ui-timeline-more" to={more.to} state={more.state}>
               <span aria-hidden="true">…</span>

@@ -49,6 +49,16 @@ describe("design system parts", () => {
     expect(steps[2].querySelector(".ui-dot")).toHaveClass("is-ok");
   });
 
+  it("calls the update before the fix Earlier update, and leaves the step out when there is none", () => {
+    const titles = (container: HTMLElement) => [...container.querySelectorAll(".ui-timeline-title")].map((title) => title.textContent);
+    const withEarlier = render(<StatusTimeline submitted="Sent · Oct 28" update="Still missing." fixed="The street sign is back on its post." />);
+    expect(titles(withEarlier.container)).toEqual(["Submitted", "Earlier update", "Reported fixed"]);
+    withEarlier.unmount();
+    const fixedOnly = render(<StatusTimeline submitted="Sent · Oct 28" fixed="The street sign is back on its post." />);
+    expect(titles(fixedOnly.container)).toEqual(["Submitted", "Reported fixed"]);
+    expect(fixedOnly.container.querySelectorAll("li")[1]).toHaveAttribute("aria-current", "step");
+  });
+
   it("puts the photo from whoever reported it fixed beside the first one, labeled Before and After", () => {
     render(<ReportPhoto src="/before.webp" after="/after.webp" />);
     expect(screen.getByRole("img", { name: "Photo of the problem" })).toHaveAttribute("src", "/before.webp");
