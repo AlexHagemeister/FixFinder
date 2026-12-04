@@ -70,6 +70,9 @@ _Avoid_: hearing back, follow-up, updates
 
 ## Screens and flows
 
+**Start a rabble**:
+The flow on someone else's problem page that asks what the user saw. Adding a note brings the original reporter and the user into a rabble for that problem. The note stays in FixFinder, and the user can choose to file their own report separately.
+
 **Home**:
 The first screen and the first tab. Its headline asks "See something broken?", and the camera button below it starts a report.
 

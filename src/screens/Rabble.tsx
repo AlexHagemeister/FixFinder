@@ -1,6 +1,8 @@
-import { useEffect, useState } from "react";
-import { Navigate, useNavigate, useParams, useSearchParams } from "react-router";
-import { findItem, type SampleItem } from "../rabbles/samples.ts";
+import { useEffect, useId, useRef, useState, type FormEvent } from "react";
+import { Navigate, useLocation, useNavigate, useParams, useSearchParams } from "react-router";
+import { useReportFlow } from "../flow/flow-context.ts";
+import { useRabbleSession } from "../rabbles/RabbleSession.tsx";
+import { findItem, isOwnReport, itemPath, type SampleItem } from "../rabbles/samples.ts";
 import { keptSummary, summarize, type Summary } from "../rabbles/summarize-rabble.ts";
 import {
   BackButton,
@@ -13,14 +15,17 @@ import {
   Rows,
   Screen,
   SectionHead,
+  Sheet,
   Small,
   StatusTimeline,
   StepList,
+  TextArea,
   Title,
   TopBar,
   type FeedKind,
   type IconName,
 } from "../ui/index.ts";
+import { PhotoInput } from "./PhotoInput.tsx";
 import { useBack } from "./use-back.ts";
 
 // The page for one rabble, campaign, or problem, opened from My reports or from Home's Problems near you and Is this
@@ -49,11 +54,11 @@ const POINT_ICON: Record<string, IconName> = {
 
 const PHOTO_URL = /^(\/|data:|blob:|https?:)/;
 
-function useSummary(item: SampleItem | undefined, fail: boolean) {
-  const [summary, setSummary] = useState<Summary | "working" | undefined>(() => (item ? keptSummary(item) : undefined));
+function useSummary(item: SampleItem, fail: boolean) {
+  const [summary, setSummary] = useState<Summary | "working" | undefined>(() => keptSummary(item));
   const [attempt, setAttempt] = useState(0);
   useEffect(() => {
-    if (!item || keptSummary(item)) return;
+    if (keptSummary(item)) return;
     let current = true;
     setSummary("working");
     // A retry after a failure asks for real, so the failed state can be shown and then recovered from.
@@ -65,7 +70,8 @@ function useSummary(item: SampleItem | undefined, fail: boolean) {
   return { summary, retry: () => setAttempt((n) => n + 1) };
 }
 
-function SummarySection({ item, summary, retry }: { item: SampleItem; summary: Summary | "working" | undefined; retry: () => void }) {
+function SummarySection({ item, fail }: { item: SampleItem; fail: boolean }) {
+  const { summary, retry } = useSummary(item, fail);
   const words = WORDS[item.kind];
   const count = item.posts.length;
   const posts = `${count} ${count === 1 ? words.post : `${words.post}s`}`;
@@ -106,23 +112,58 @@ function SummarySection({ item, summary, retry }: { item: SampleItem; summary: S
 
 export function CommunityPage({ kind }: { kind: FeedKind }) {
   const { id } = useParams();
+  const { state } = useLocation();
+  const { startedRabbles } = useRabbleSession();
+  const started = startedRabbles.find((item) => item.id === id);
+  if (kind === "Problem" && started) return <Navigate to={itemPath(started)} state={state} replace />;
+
+  const item = kind === "Rabble" && started ? started : findItem(kind, id);
+  if (!item) return <Navigate to="/reports" replace />;
+  return <CommunityDetail key={`${item.kind}/${item.id}`} item={item} startingNote={kind === "Rabble" ? started?.startingNote : undefined} />;
+}
+
+function CommunityDetail({ item, startingNote }: { item: SampleItem; startingNote?: { text: string; when: string } }) {
   const [params] = useSearchParams();
+  const { state } = useLocation();
   const navigate = useNavigate();
   const back = useBack("My reports", "/reports");
-  const found = findItem(kind, id);
-  const [joined, setJoined] = useState(found?.joinedByYou ?? false);
-  const { summary, retry } = useSummary(found, params.get("summary") === "fail");
+  const { startRabble } = useRabbleSession();
+  const { startReport } = useReportFlow();
+  const photoInput = useRef<HTMLInputElement>(null);
+  const [joined, setJoined] = useState(item.joinedByYou);
+  const [starting, setStarting] = useState(false);
+  const [note, setNote] = useState("");
+  const formId = useId();
 
-  if (!found) return <Navigate to="/reports" replace />;
-  const item = found;
+  function closeStart() {
+    setStarting(false);
+    setNote("");
+  }
+
+  function confirmStart(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const text = note.trim();
+    if (!text) return;
+    startRabble(item, text);
+    navigate(`/rabble/${item.id}`, { state, replace: true });
+  }
+
   const words = WORDS[item.kind];
   const people = (item.joined ?? 0) + (joined && !item.joinedByYou ? 1 : 0);
 
   // One step forward at the bottom: join it, or once in a rabble, file your own report. A problem can become a rabble.
   let action = null;
   if (!joined && words.join) action = <Button icon="plus" onClick={() => setJoined(true)}>{words.join}</Button>;
-  else if (item.kind === "Rabble" && !item.yourReportStatus) action = <Button icon="camera" onClick={() => navigate("/")}>File your own report</Button>;
-  else if (item.kind === "Problem" && item.yourReportStatus !== "Resolved") action = <Button icon="plus">Start a rabble</Button>;
+  else if (item.kind === "Rabble" && !item.yourReportStatus) {
+    action = (
+      <Button icon="camera" onClick={() => startingNote ? photoInput.current?.click() : navigate("/")}>
+        File your own report
+      </Button>
+    );
+  }
+  else if (item.kind === "Problem" && !isOwnReport(item) && item.status !== "Resolved") {
+    action = <Button icon="plus" onClick={() => setStarting(true)}>Start a rabble</Button>;
+  }
 
   return (
     <Screen label={item.kind} actions={action ?? undefined}>
@@ -148,14 +189,25 @@ export function CommunityPage({ kind }: { kind: FeedKind }) {
         </div>
         <Title>{item.title}</Title>
         <Small>
-          {item.place} · {item.joined === undefined ? `${item.posts.length} report` : `${people} joined`}
+          <span role={startingNote ? "status" : undefined}>
+            {item.place} · {item.joined === undefined ? `${item.posts.length} report` : `${people} joined`}
+          </span>
         </Small>
       </div>
       <section aria-label={words.status}>
         <SectionHead title={words.status} />
         <StatusTimeline status={item.status} details={item.statusDetails} waitingFor={`Waiting for ${item.responsibleParty}`} />
       </section>
-      <SummarySection item={item} summary={summary} retry={retry} />
+      {startingNote ? (
+        <section aria-label="What you saw">
+          <SectionHead title="What you saw" />
+          <Rows>
+            <Row title="You" action={<Small>{startingNote.when}</Small>}>
+              <p className="post-text">{startingNote.text}</p>
+            </Row>
+          </Rows>
+        </section>
+      ) : <SummarySection item={item} fail={params.get("summary") === "fail"} />}
       <section className="posts" aria-labelledby="posts-title">
         <SectionHead title={<span id="posts-title">{words.posts}</span>} end={item.posts.length} />
         <Rows>
@@ -170,6 +222,24 @@ export function CommunityPage({ kind }: { kind: FeedKind }) {
           ))}
         </Rows>
       </section>
+      {startingNote && <PhotoInput ref={photoInput} onPick={startReport} />}
+      <Sheet
+        open={starting}
+        onClose={closeStart}
+        title="Start a rabble"
+        actions={(
+          <>
+            <Button type="submit" form={formId} disabled={!note.trim()}>Start a rabble</Button>
+            <Button variant="text" onClick={closeStart}>Cancel</Button>
+          </>
+        )}
+      >
+        <form id={formId} onSubmit={confirmStart}>
+          <label className="ui-field-label" htmlFor={`${formId}-note`}>What do you see?</label>
+          <TextArea id={`${formId}-note`} value={note} onChange={(event) => setNote(event.target.value)} rows={2} required />
+        </form>
+        <Small>Your note stays in FixFinder.</Small>
+      </Sheet>
     </Screen>
   );
 }
