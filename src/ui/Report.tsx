@@ -139,9 +139,17 @@ export function ReportPhoto({
 }
 
 /** One report on its own, as a card that opens it (Home's Your latest report). */
-export function ReportCard({ title, place, photo, status, line, onClick }: { title: ReactNode; place: ReactNode; photo?: string; status?: ReportStatusName; line: ReactNode; onClick?: () => void }) {
+export function ReportCard({ title, place, photo, status, line, update, onClick }: {
+  title: ReactNode;
+  place: ReactNode;
+  photo?: string;
+  status?: ReportStatusName;
+  line: ReactNode;
+  update?: { byline: ReactNode; fixed?: boolean };
+  onClick?: () => void;
+}) {
   return (
-    <button type="button" className="ui-card" onClick={onClick}>
+    <button type="button" className={update ? "ui-card has-update" : "ui-card"} onClick={onClick}>
       <span className="ui-card-top">
         <span>
           <span className="ui-row-title">{title}</span>
@@ -150,7 +158,15 @@ export function ReportCard({ title, place, photo, status, line, onClick }: { tit
         <span className="ui-chevron"><Icon name="chevron" /></span>
       </span>
       {photo ? <img className="ui-card-photo" src={photo} alt="Photo of the problem" /> : <span className="ui-card-gap" />}
-      {status ? <ReportStatus status={status} line={line} /> : <span className="ui-status-line">{line}</span>}
+      {update ? (
+        <span className="ui-card-update">
+          <span className={update.fixed ? "ui-status-line is-ok" : "ui-status-line"}>
+            {update.fixed && <span className="ui-fixed-check" role="img" aria-label="Reported fixed"><Icon name="check" size={12} strokeWidth={2} /></span>}
+            <span>{line}</span>
+          </span>
+          <span className="ui-small ui-status-byline">{update.byline}</span>
+        </span>
+      ) : status ? <ReportStatus status={status} line={line} /> : <span className="ui-status-line">{line}</span>}
     </button>
   );
 }

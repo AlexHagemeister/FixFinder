@@ -238,6 +238,7 @@ export function PartsPage() {
         <Carousel label="Your latest report">
           <ReportCard title="Pothole" place="2160 Shattuck Ave" photo={pothole} status="Received" line="Berkeley Public Works received it." />
           <ReportCard title="Broken streetlight" place="Telegraph Ave & Dwight Way" status="Submitted" line="Sent to Berkeley Public Works." />
+          <ReportCard title="Pothole" place="Shattuck Ave & Rose St" photo={pothole} line="The pothole has been filled." update={{ byline: "Sam P. · Nov 26", fixed: true }} />
           <SeeAllCard to="/reports">See all your reports</SeeAllCard>
         </Carousel>
       </Part>
@@ -267,7 +268,7 @@ export function PartsPage() {
           <FeedCard kind="Rabble" title="Deep pothole in the bike lane" place="Shattuck & Center · 0.1 mi" thumb={pothole} photos={5} count="12 joined" end={<Button variant="outline">Join the rabble</Button>} />
           <FeedCard kind="Rabble" yours title="Streetlight out" place="Telegraph & Dwight" thumb="Streetlight" photos={7} count="7 joined" end={<FeedStatus status="Received" />} />
           <FeedCard kind="Campaign" title="Public restrooms open" place="Civic Center Park" thumb="pin" count="34 joined" end={<Chip tone="ok" icon="check">Joined</Chip>} />
-          <FeedCard kind="Problem" title="Bus shelter glass smashed" place="University & Milvia · 0.3 mi" thumb="Bus shelter" count="1 report" countIcon="list" end={<Button variant="outline">Start a rabble</Button>} />
+          <FeedCard kind="Problem" reportedFixed title="Bus shelter glass smashed" place="University & Milvia · 0.3 mi" thumb="Bus shelter" count="1 report" countIcon="list" end={<Button variant="outline">Start a rabble</Button>} />
         </Feed>
       </Part>
 

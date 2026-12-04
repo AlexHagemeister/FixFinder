@@ -13,6 +13,7 @@ export type FeedKind = "Rabble" | "Campaign" | "Problem";
 export function FeedCard({
   kind,
   yours,
+  reportedFixed,
   title,
   place,
   thumb,
@@ -25,6 +26,8 @@ export function FeedCard({
   kind: FeedKind;
   /** The user's own report is part of it. */
   yours?: boolean;
+  /** The latest community update marks the problem as fixed. */
+  reportedFixed?: boolean;
   title: ReactNode;
   place: ReactNode;
   thumb?: string;
@@ -42,6 +45,12 @@ export function FeedCard({
         <span className="ui-grow">
           <span className="ui-feed-tags">
             <Chip tone="kind">{kind}</Chip>
+            {reportedFixed && (
+              <Chip tone="ok">
+                <span className="ui-fixed-check"><Icon name="check" size={10} strokeWidth={2} /></span>
+                Fixed
+              </Chip>
+            )}
             {yours && <Chip tone="yours">Your report</Chip>}
           </span>
           <span className="ui-row-title">{title}</span>

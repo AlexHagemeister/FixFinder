@@ -3,11 +3,12 @@ import { useLocation, useNavigate } from "react-router";
 import { useReportFlow } from "../flow/flow-context.ts";
 import { communityPhotoCount, useRabbleSession } from "../rabbles/RabbleSession.tsx";
 import { itemPath, NEARBY_ITEMS } from "../rabbles/samples.ts";
+import { formatDate } from "../rabbles/updates.ts";
 import {
   BrandRow, Button, Carousel, Chip, Display, Feed, FeedCard, Highlight, Notice, ReportCard, Row, Rows, Screen, SectionHead,
   SeeAllCard,
 } from "../ui/index.ts";
-import { ProblemUpdateEditor, UpdateAction, UpdateConfirmation, updateSummary, useUpdateConfirmation } from "./ProblemUpdates.tsx";
+import { ProblemUpdateEditor, UpdateAction, UpdateConfirmation, updatePreview, useUpdateConfirmation } from "./ProblemUpdates.tsx";
 import { SAMPLE_REPORTS, SAMPLE_STILL_THERE, submittedLine } from "./samples.ts";
 import type { OpenedFrom } from "./use-back.ts";
 
@@ -47,16 +48,23 @@ export function Home() {
       <section className="ui-bleed" aria-label="Your latest report">
         <SectionHead title="Your latest report" />
         <Carousel>
-          {[...filedReports, ...SAMPLE_REPORTS].map((report) => (
-            <ReportCard
-              key={report.id}
-              title={report.category}
-              place={report.location}
-              photo={report.photo}
-              line={updateSummary(updates[report.problemId ?? report.id]?.[0], submittedLine(report))}
-              onClick={() => navigate(`/reports/${report.id}`, { state: FROM_HOME })}
-            />
-          ))}
+          {[...filedReports, ...SAMPLE_REPORTS].map((report) => {
+            const update = updates[report.problemId ?? report.id]?.[0];
+            return (
+              <ReportCard
+                key={report.id}
+                title={report.category}
+                place={report.location}
+                photo={report.photo}
+                line={update ? updatePreview(update) : submittedLine(report)}
+                update={update && {
+                  byline: `${update.author} · ${formatDate(update.updatedAt)}`,
+                  fixed: update.kind === "fixed",
+                }}
+                onClick={() => navigate(`/reports/${report.id}`, { state: FROM_HOME })}
+              />
+            );
+          })}
           <SeeAllCard to="/reports">See all your reports</SeeAllCard>
         </Carousel>
       </section>
@@ -70,6 +78,7 @@ export function Home() {
               <FeedCard
                 key={item.id}
                 kind={item.kind}
+                reportedFixed={item.kind !== "Campaign" && updates[item.id]?.[0]?.kind === "fixed"}
                 title={item.title}
                 place={item.distanceMiles === undefined ? item.place : `${item.place} · ${item.distanceMiles} mi`}
                 thumb={item.thumb}

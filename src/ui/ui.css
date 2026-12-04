@@ -110,6 +110,7 @@
 .ui-chip.is-yours { border: 1px solid var(--ui-edge-strong); color: var(--ui-fg); }
 .ui-chip.is-ok { background: var(--ui-success-soft); color: var(--ui-success); }
 .ui-chip.is-kind { background: var(--ui-surface-2); color: var(--ui-fg); text-transform: uppercase; letter-spacing: 0.06em; font-size: 10px; }
+.ui-fixed-check { display: inline-grid; place-items: center; flex-shrink: 0; width: 1.2em; height: 1.2em; border-radius: 50%; background: var(--ui-success); color: var(--ui-ink); }
 
 /* ---------- Notice and big mark ---------- */
 .ui-notice { display: flex; gap: 10px; align-items: flex-start; padding: 12px 14px; border-radius: var(--ui-r-sm); background: var(--ui-notice-soft); color: var(--ui-notice); font-size: 13.5px; font-weight: 600; line-height: 1.45; }
@@ -196,6 +197,13 @@
 .ui-card-top { display: flex; justify-content: space-between; gap: 10px; align-items: flex-start; }
 .ui-card-top > span:first-child { display: flex; flex-direction: column; }
 .ui-card-photo { display: block; width: 100%; margin: 12px 0 16px; height: 118px; border-radius: 14px; object-fit: cover; background: var(--ui-surface-2); }
+.ui-card.has-update .ui-card-photo { margin-bottom: 14px; }
+.ui-card.has-update .ui-card-gap { height: 8px; }
+.ui-card-update { display: grid; gap: 5px; }
+.ui-card-update .ui-status-line { display: flex; align-items: flex-start; gap: 7px; margin: 0; line-height: 1.4; color: var(--ui-fg); overflow-wrap: anywhere; }
+.ui-card-update .ui-status-line.is-ok { color: var(--ui-success); }
+.ui-card-update .ui-fixed-check { margin-top: 1px; }
+.ui-card-update .ui-status-byline { font-size: 12px; }
 .ui-carousel { display: flex; gap: 12px; overflow-x: auto; padding: 0 var(--ui-gutter); scroll-snap-type: x mandatory; scroll-padding: 0 var(--ui-gutter); scrollbar-width: none; }
 .ui-carousel::-webkit-scrollbar { display: none; }
 .ui-detail-photo { height: 210px; border-radius: var(--ui-r-lg); overflow: hidden; background: var(--ui-surface-2); }
