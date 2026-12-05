@@ -122,7 +122,7 @@ FixFinder is a web app that you save to your phone's Home Screen, so it opens li
 
 **Live link:** https://fixfinder.alexhagemeister.workers.dev
 
-- **iPhone (Safari):** open the link in Safari. Tap the Page Menu button (**•••**), then **Share** (or tap the **Share** button if your tabs are at the bottom or top). Scroll down and tap **Add to Home Screen**. If you see **Open as Web App**, turn it on. Tap **Add**.
+- **iPhone (Safari):** open the link in Safari. Tap the menu button at the left of the address bar, then **Share**. Scroll down and tap **Add to Home Screen**. If you see **Open as Web App**, turn it on. Tap **Add**.
 - **iPhone (Chrome):** tap **Share** on the right of the address bar, tap **Add to Home Screen**, then tap **Add**.
 - **Android (Chrome):** open the link in Chrome. Tap **More** (**⋮**) on the right of the address bar, tap **Install and create shortcut**, then **Install**. When Chrome offers its own install prompt, FixFinder shows an **Install** button that opens it in one tap.
 

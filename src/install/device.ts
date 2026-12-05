@@ -85,9 +85,11 @@ export type BrowserSteps =
   | { kind: "open-elsewhere"; intro: string; steps: string[] }
   | { kind: "computer" };
 
+// Checked on a real iPhone (Alex, Dec 5): the menu button sits at the left of the address bar, and Share's list shows
+// Add to Home Screen without editing it, so the steps say only that.
 const IOS_SAFARI_STEPS = [
-  "Tap the Page Menu button (•••), then tap Share. If your tabs are at the bottom or top, tap the Share button instead.",
-  "Scroll down the list, then tap Add to Home Screen. Not there? At the bottom of the list, tap Edit Actions, then add Add to Home Screen.",
+  "Tap the menu button at the left of the address bar, then tap Share.",
+  "Scroll down and tap Add to Home Screen.",
   "If you see Open as Web App, turn it on.",
   "Tap Add.",
 ];
