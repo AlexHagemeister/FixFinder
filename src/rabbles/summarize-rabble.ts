@@ -3,7 +3,8 @@
 //
 // Stand-in for now: it answers with a written sample after a short wait and spends nothing. The real version sends
 // the posts to a language model through the Worker (an /api/summarize endpoint, its model in worker/models.ts) and
-// returns the same shape. Until then every summary shows a Sample chip.
+// returns the same shape. Until then every summary shows a Sample chip. An item with no hand-written summary (real
+// shared data, not the old samples) gets a generic one built from its own posts, with the same Sample chip.
 
 import type { SampleItem } from "./samples.ts";
 
@@ -80,6 +81,43 @@ const STAND_IN_SUMMARIES: Record<string, Written> = {
   },
 };
 
+/** "Nov 30", read in Berkeley time so a post sent in the evening keeps its day. */
+function shortDate(when: string): string {
+  return new Date(when).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "America/Los_Angeles" });
+}
+
+/** The start of a post, cut at a word if it runs long. */
+function excerpt(text: string, max = 110): string {
+  const clean = text.trim().replace(/\s+/g, " ");
+  if (clean.length <= max) return clean;
+  return `${clean.slice(0, max).replace(/\s+\S*$/, "")}...`;
+}
+
+/** A believable generic summary for an item the stand-in has nothing written for, built only from its own posts. */
+function genericSummary(item: SampleItem): Written {
+  const count = item.posts.length;
+  if (count === 0) return { headline: `No one has written about ${item.title} yet.`, points: [] };
+  const noun = item.kind === "Campaign" ? "comment" : "report";
+  const counted = `${count} ${count === 1 ? noun : `${noun}s`}`;
+  const headline =
+    item.kind === "Campaign"
+      ? `Members are asking for ${item.title} at ${item.place}, in ${counted}.`
+      : count === 1
+        ? `A member reported ${item.title} at ${item.place}.`
+        : `${counted.charAt(0).toUpperCase()}${counted.slice(1)} describe ${item.title} at ${item.place}.`;
+  const byDate = [...item.posts].sort((a, b) => Date.parse(a.when) - Date.parse(b.when));
+  const first = byDate[0]!;
+  const newest = byDate[byDate.length - 1]!;
+  const points: SummaryPoint[] = [{ label: "Also mentioned", text: `Most recent: "${excerpt(newest.text)}"` }];
+  const started = shortDate(first.when);
+  points.push({
+    label: "How long",
+    text: count === 1 ? `First reported ${started}.` : `First reported ${started}. Newest ${noun} ${shortDate(newest.when)}.`,
+  });
+  if (item.joined && item.kind !== "Problem") points.push({ label: "Momentum", text: `${item.joined} joined.` });
+  return { headline, points };
+}
+
 // A summary is kept once made, so opening the page again shows it straight away and costs nothing.
 const kept = new Map<string, Summary>();
 
@@ -92,8 +130,8 @@ export async function summarize(item: SampleItem, { fail = false } = {}): Promis
   const done = kept.get(item.id);
   if (done) return done;
   await new Promise((resolve) => setTimeout(resolve, STAND_IN_DELAY_MS));
-  const written = STAND_IN_SUMMARIES[item.id];
-  if (fail || !written) return { outcome: "unreachable" };
+  if (fail) return { outcome: "unreachable" };
+  const written = STAND_IN_SUMMARIES[item.id] ?? genericSummary(item);
   const summary: Summary = { outcome: "summarized", ...written, sample: true };
   kept.set(item.id, summary);
   return summary;
