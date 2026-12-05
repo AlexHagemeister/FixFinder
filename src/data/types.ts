@@ -111,7 +111,8 @@ export const LIMITS = {
 
 /**
  * Why a request failed. Status codes: sign-in-required 401; not-a-member 403; not-found 404; already-exists 409 (an id
- * taken by someone else); has-report 409 (leaving a rabble the user filed a report in); photo-too-large 413; rate-limited 429; too-long, empty, and invalid 400.
+ * taken by someone else); has-report 409 (leaving a rabble the user filed a report in); photo-too-large 413; rate-limited 429; too-long, empty, and invalid 400; server-error 500 (the Worker's own
+ * failure, such as a database batch that didn't go through).
  */
 export type DataErrorCode =
   | "sign-in-required"
@@ -123,7 +124,8 @@ export type DataErrorCode =
   | "rate-limited"
   | "too-long"
   | "empty"
-  | "invalid";
+  | "invalid"
+  | "server-error";
 
 /** The JSON body of every failed /api/data/* request. `message` is for logs and developers, not the screen. */
 export interface DataError {

@@ -398,16 +398,26 @@ export function RabbleSession({ children }: { children: ReactNode }) {
     };
   }, []);
 
-  /** Loads from the Worker and applies the answer. `after` runs in the same render, to drop what it replaces. */
+  /** Settles for actions the Worker took whose reload failed, run by the next reload that works (#88). */
+  const settlesAwaitingReload = useRef<(() => void)[]>([]);
+
+  /**
+   * Loads from the Worker and applies the answer. `after` runs in the same render, to drop what it replaces. If the
+   * load fails, `after` waits for the next load that works, so the on-screen copy of an action stays until the Worker's
+   * data can replace it, instead of the screen falling back to the state from before the action.
+   */
   const refresh = useCallback(async (targets: Targets, after?: () => void) => {
     const { live, patch } = await load(targets, liveRef.current, knownPosition());
     if (!mounted.current) return;
     if (live) {
       setLiveData((current) => applyPatch(current, patch));
       setLive(true);
+      settlesAwaitingReload.current.splice(0).forEach((settle) => settle());
+      after?.();
+    } else if (after) {
+      settlesAwaitingReload.current.push(after);
     }
     setFailed(!live);
-    after?.();
     setReady(true);
   }, []);
 
@@ -439,7 +449,8 @@ export function RabbleSession({ children }: { children: ReactNode }) {
 
   /**
    * Sends one action to the Worker. Either way `settle` runs: on success after the reload that brings the action back
-   * from the Worker, so the on-screen copy is replaced in the same render; on failure straight away, to take it back.
+   * from the Worker, so the on-screen copy is replaced in the same render (if that reload fails, after the next one that
+   * works); on failure straight away, to take it back.
    */
   async function send<T>(pending: PendingAction, call: () => Promise<DataResult<T>>, targets: Targets, settle: (ok: boolean) => void) {
     const result = await call();

@@ -47,7 +47,7 @@ export type DataResult<T> =
 
 const ERROR_CODES: ReadonlySet<string> = new Set<DataErrorCode>([
   "sign-in-required", "not-a-member", "not-found", "already-exists", "has-report", "photo-too-large", "rate-limited", "too-long",
-  "empty", "invalid",
+  "empty", "invalid", "server-error",
 ]);
 
 /** The route's path with its `:name` parameters filled in. */

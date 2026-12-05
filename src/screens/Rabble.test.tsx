@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import * as photoReader from "../lookup/describe-photo.ts";
@@ -274,6 +274,33 @@ describe("Leaving a rabble or campaign (#82)", () => {
     const activity = within(await screen.findByRole("list", { name: "Your activity" }));
     expect(activity.queryByText("Bus shelter smashed")).not.toBeInTheDocument();
     expect(activity.getByText("Public restrooms open")).toBeInTheDocument();
+  });
+
+  it("stays left when the leave goes through but the reload after it fails, until a reload works (#88)", async () => {
+    await renderAt("/rabble/university-bus-shelter");
+    worker.setReadsDown(true);
+    fireEvent.click(screen.getByRole("button", { name: "Joined" }));
+    fireEvent.click(within(screen.getByRole("dialog", { name: "Leave this rabble?" })).getByRole("button", { name: "Leave rabble" }));
+    const loads = () => worker.calls.filter((call) => call === "GET /api/data/problems/university-bus-shelter").length;
+    // The reload after the leave: a load of the rabble sent after the POST.
+    await waitFor(() => expect(worker.calls.lastIndexOf("GET /api/data/problems/university-bus-shelter"))
+      .toBeGreaterThan(worker.calls.indexOf("POST /api/data/leaves")));
+    expect(worker.calls).toContain("POST /api/data/leaves");
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    // The reload failed: still shown as left, not the join from before.
+    expect(screen.getByText(/2 joined/)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Join the rabble" })).toBeInTheDocument();
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+
+    // The app comes back into focus and the reload works: the Worker's data agrees.
+    worker.setReadsDown(false);
+    const again = loads();
+    act(() => {
+      window.dispatchEvent(new Event("focus"));
+    });
+    await waitFor(() => expect(loads()).toBeGreaterThan(again));
+    await waitFor(() => expect(screen.getByText(/2 joined/)).toBeInTheDocument());
+    expect(screen.getByRole("button", { name: "Join the rabble" })).toBeInTheDocument();
   });
 
   it("a refused leave says so on the page and keeps the join", async () => {

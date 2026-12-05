@@ -49,6 +49,7 @@ describe("Delete account", () => {
     const sheet = openSheet();
     expect(sheet.getByText(/your account, your saved reports with their photos, the campaigns you started, your campaign comments, and your joins/)).toBeInTheDocument();
     expect(sheet.getByText(/This can’t be undone\./)).toBeInTheDocument();
+    expect(sheet.getByText("A rabble you reported first stays if others reported it too, with their reports.")).toBeInTheDocument();
     expect(sheet.getByRole("button", { name: "Cancel" })).toHaveClass("ui-btn");
     expect(sheet.getByRole("button", { name: "Delete account" })).toHaveClass("ui-btn-text");
   });

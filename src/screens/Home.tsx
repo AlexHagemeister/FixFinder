@@ -53,8 +53,11 @@ export function Home() {
   // another sheet keeps the steps from opening.
   const stepsBlocked = !ready || unreachable || Boolean(notice) || photo !== null || checkingReturn || returned !== null || addingUpdate;
   useEffect(() => {
-    if (!stepsOpen && mayOpenHomeScreenSteps(stepsBlocked)) setStepsOpen(true);
-    // Only opens; closing is the user's, and once open a later blocker doesn't take it away.
+    if (stepsOpen || !mayOpenHomeScreenSteps(stepsBlocked)) return;
+    // Seen as soon as Home shows it, so leaving with the back gesture (or a reload) counts as closing it and it doesn't
+    // open again on the next visit (#88). Only opens; closing is the user's, and a later blocker doesn't take it away.
+    markHomeScreenStepsSeen();
+    setStepsOpen(true);
   }, [stepsBlocked, stepsOpen]);
   function closeSteps() {
     markHomeScreenStepsSeen();

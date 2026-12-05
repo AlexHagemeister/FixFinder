@@ -7,7 +7,7 @@ import { useRabbleSession } from "../rabbles/RabbleSession.tsx";
 import { goTo } from "../signin/go-to.ts";
 import { signOut, stillSignedIn } from "../signin/google.ts";
 import { usePageRestored, useSignIn } from "../signin/SignIn.tsx";
-import { BodyText, Button, Display, Group, GroupRow, Notice, Screen, Sheet } from "../ui/index.ts";
+import { BodyText, Button, Display, Group, GroupRow, Notice, Screen, Sheet, Small } from "../ui/index.ts";
 
 // Settings: FixFinder's own settings screen (the phone's settings are "the Settings app"). Account is real (issue
 // #74): Sign in with Google when signed out, the account's name and Sign out when signed in. Under it, About holds the
@@ -129,6 +129,7 @@ export function Settings() {
           FixFinder deletes your account, your saved reports with their photos, the campaigns you started, your campaign
           comments, and your joins. This can’t be undone.
         </BodyText>
+        <Small>A rabble you reported first stays if others reported it too, with their reports.</Small>
       </Sheet>
     </Screen>
   );

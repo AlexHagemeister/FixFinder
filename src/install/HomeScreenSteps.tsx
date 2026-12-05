@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { ActionButton, BodyText, Button, NumberedSteps, Sheet, Small } from "../ui/index.ts";
+import { ActionButton, BodyText, Button, NumberedSteps, Sheet, Small, TextInput } from "../ui/index.ts";
 import { stepsFor, type Device } from "./device.ts";
 import { promptInstall, useInstallPrompt } from "./install-prompt.ts";
 
@@ -30,7 +30,9 @@ export function markHomeScreenStepsSeen() {
 
 export function HomeScreenSteps({ open, onClose, device }: { open: boolean; onClose: () => void; device: Device }) {
   const canInstall = useInstallPrompt();
-  const [copied, setCopied] = useState(false);
+  // "failed" when the clipboard refused (in-app browsers often block it): the address shows as text to copy by hand.
+  const [copy, setCopy] = useState<"idle" | "copied" | "failed">("idle");
+  const address = window.location.origin + "/";
   const content = stepsFor(device);
 
   async function install() {
@@ -41,10 +43,11 @@ export function HomeScreenSteps({ open, onClose, device }: { open: boolean; onCl
 
   async function copyLink() {
     try {
-      await navigator.clipboard.writeText(window.location.origin + "/");
-      setCopied(true);
+      if (!navigator.clipboard) throw new Error("No clipboard");
+      await navigator.clipboard.writeText(address);
+      setCopy("copied");
     } catch {
-      setCopied(false);
+      setCopy("failed");
     }
   }
 
@@ -66,9 +69,12 @@ export function HomeScreenSteps({ open, onClose, device }: { open: boolean; onCl
           <BodyText>{content.intro}</BodyText>
           <NumberedSteps label="Steps to add FixFinder" steps={content.steps} />
           <Small>Once it’s added, FixFinder opens from your Home Screen like any other app.</Small>
-          {content.kind === "open-elsewhere" && (
-            <ActionButton icon={copied ? "check" : "copy"} onClick={() => void copyLink()}>{copied ? "Link copied" : "Copy link"}</ActionButton>
-          )}
+          {content.kind === "open-elsewhere" && (copy === "failed" ? (
+            <TextInput id="home-screen-steps-address" label="Copy this address" hint="Couldn’t copy it. Press and hold the address to copy it."
+              value={address} readOnly onFocus={(event) => event.currentTarget.select()} />
+          ) : (
+            <ActionButton icon={copy === "copied" ? "check" : "copy"} onClick={() => void copyLink()}>{copy === "copied" ? "Link copied" : "Copy link"}</ActionButton>
+          ))}
         </>
       )}
     </Sheet>
