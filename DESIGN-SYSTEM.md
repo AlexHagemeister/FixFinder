@@ -11,7 +11,7 @@ The older screens still use the classes in `src/styles.css`, but those classes' 
 
 ## Rules
 
-1. **Each color has one job.** Blue (`--ui-accent`): things you can tap, plus the one highlighted word in Home's headline. Amber (`--ui-notice`): something needs the user; never red, nothing here is dangerous. Green (`--ui-success`): a step worked or a problem was fixed. Grey chip: sample content. Everything else is greys.
+1. **Each color has one job.** Blue (`--ui-accent`): things you can tap, plus the one highlighted word in Home's headline. Amber (`--ui-notice`): something needs the user; never red, nothing here is dangerous. Green (`--ui-success`): a step worked or a problem was fixed. Grey Sample chip: an answer from the stand-in (`bun run dev`). Everything else is greys.
 2. **One primary button per screen**, at the bottom: the step forward. The quieter choice is a text button under it. No solid blocks of color and no glow.
 3. **A card is something that opens.** It gets an edge and a chevron. Anything that doesn't open sits on the page, in rows split by thin lines.
 4. **Lines are thin.** Dividers and card edges are 1 px in faint greys; button edges are a hairline (`--ui-hair`) in the stronger grey, so buttons still read as buttons.
@@ -38,18 +38,17 @@ The older screens still use the classes in `src/styles.css`, but those classes' 
 | A button on a photo | `PhotoOverlayButton` |
 | The tab bar and photo button | `Dock` (it contains `PhotoButton`) |
 | One fact with its name | `Field` with `Value` |
-| Short facts in a list, like a summary's points | `Fact` (a large icon beside each) |
 | A list on the page, split by thin lines | `Rows` and `Row`; a row that opens its own page takes `onOpen` (title gets a chevron, its action stays beside it), and `photo` for a thumbnail at its left |
 | A list where each row opens | `Group` and `GroupRow` (without `onClick` it's a plain row with no chevron) |
-| A report on its own | `ReportCard` (in a `Carousel` on Home). The latest problem update sits below the photo, with the author and date on their own line. A fixed update gets a green check and green text. |
+| A report on its own | `ReportCard` (in a `Carousel` on Home). Its `ReportStatus` sits below the photo, compact: where it was sent and when, then the latest problem update. |
 | The way from a carousel to the full list | `SeeAllCard`, last in the `Carousel` |
-| A section with nothing in it yet | `EmptyState` (`icon`, `title`, and the next step as its children), in place of the section's list |
+| A section with nothing in it yet | `EmptyState` (`icon`, `title`, and the next step as its children), in place of the section's list. Signed out, the next step is Sign in with Google; never sample content in its place |
 | A photo at the top of its own page (Report detail, rabble, campaign, problem) | `ReportPhoto` (`photos` for a count, no `src` for an empty box, `after` for Before and After side by side once fixed) |
-| A report in a list | `ReportRow` in a `Group` |
-| A problem, rabble, or campaign in a feed (Near you, My reports) | `FeedCard` in a `Feed`; `header` at the top of its own page; `FeedStatus` for your report's status. Set `reportedFixed` to show the Fixed chip when the latest update marks a Near you problem or rabble fixed. |
+| A report in a list | `ReportRow` in a `Group` (one status line: Sent and the date, or Reported fixed with `fixed`) |
+| A problem, rabble, or campaign in a feed (Near you, My activity) | `FeedCard` in a `Feed`; `header` at the top of its own page. Set `reportedFixed` to show the green Fixed chip while the newest problem update marks it fixed; there is no other status. |
 | One report summed up, not opening (Sent) | `SummaryRow` in `Rows` |
-| Where a report stands: Submitted, Latest update (Earlier update once the newest update reports it fixed), Reported fixed | `StatusTimeline` (a report's own page), `ReportStatus` (compact card; `updated` once an update is in), `statusWords` for a list or feed (Submitted, or Fixed while the newest update says so) |
-| All reports and updates, in date order | `HistoryTimeline` |
+| Report status: where a report was sent and when, then the latest problem update (green check and green text once it is marked fixed). No steps: FixFinder can't see the city's case | `ReportStatus` (`compact` on a card, where `sentOn` gets its own line). On a page, `action` (Add update) and `history` (the Problem updates link) sit under it |
+| All reports and updates, in date order (Problem updates) | `HistoryTimeline` |
 | What FixFinder is doing | `StepList` (a step's `action`, like Edit, sits on its right) |
 | Steps the user takes elsewhere | `NumberedSteps` |
 | Text the user sent, shown back | `Quote` |

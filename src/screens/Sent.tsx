@@ -19,13 +19,12 @@ export interface SentEntry {
 const PHOTO_URL = /^(\/|data:|blob:|https?:)/;
 
 // Sent: confirms who received the report after the user confirms sending, says how it went (by email, or on the
-// party's online portal), and saves it to My reports.
+// party's online portal), and saves it to My activity.
 // - Signed in, Check the report already saved it, and this says so.
-// - Signed out, Save to My reports opens the sign-in prompt (the only place on the way from photo to here that asks).
+// - Signed out, Save to My activity opens the sign-in prompt (the only place on the way from photo to here that asks).
 //   After Google the user lands back here, the report is saved, and this screen shows it from what was kept on the
 //   phone, since the report in progress lived in memory.
-// - With no Worker (the samples), a rabble report is kept for the session, and anything else shows a preview of what
-//   saving would keep, marked Sample.
+// - When FixFinder can't reach its data, the report still went out, and this says it couldn't be saved to My activity.
 export function Sent() {
   const { photo } = useReportFlow();
   const { checkingReturn, returned } = useSignIn();
@@ -65,7 +64,7 @@ function SentNow() {
   const viaForm = result.channel.kind === "form";
   const usesRabblePhoto = Boolean(rabbleReport?.usesRabblePhoto);
   const rabble = rabbleReport ? findItem("Rabble", rabbleReport.rabbleId) : undefined;
-  const rabblePhoto = usesRabblePhoto && rabble && rabble !== "loading" && PHOTO_URL.test(rabble.thumb) ? rabble.thumb : undefined;
+  const rabblePhoto = usesRabblePhoto && typeof rabble === "object" && PHOTO_URL.test(rabble.thumb) ? rabble.thumb : undefined;
   const snapshot: SentSnapshot = {
     responsibleParty: result.responsibleParty,
     viaForm,
@@ -77,7 +76,7 @@ function SentNow() {
     ...(rabblePhoto ? { photoUrl: rabblePhoto } : {}),
   };
   const saved = filedReports.some((report) => report.id === reportId);
-  // Live, the Worker keeps it: offered to everyone, asked to sign in on tap. In the samples, only a rabble report.
+  // The Worker keeps it: offered to everyone, asked to sign in on tap.
   const canSave = live && needed && !saved;
 
   function save() {
@@ -101,19 +100,18 @@ function SentNow() {
 
   const refusedSave = refusal?.route === "recordReport" ? refusal.message : null;
   const heading = saved
-    ? (rabbleReport ? "Added to the rabble and My reports" : "Added to My reports")
-    : canSave ? "Save to My reports"
-    : live ? (refusedSave ? "Not saved to My reports" : "Saving to My reports")
-    : "Will be saved to My reports";
+    ? (rabbleReport ? "Added to the rabble and My activity" : "Added to My activity")
+    : canSave ? "Save to My activity"
+    : live && !refusedSave ? "Saving to My activity"
+    : "Not saved to My activity";
   return (
     <Screen label="Sent" actions={<Button onClick={() => navigate("/")}>Done</Button>}>
       <SentHead snapshot={snapshot} />
-      <section aria-label={saved || live ? (canSave ? "Save your report" : "Saved report") : "Placeholder section"}>
-        <SectionHead title={heading} end={!saved && !live && <Chip tone="sample">Sample</Chip>} />
-        {saved && !live && <Small>Available for this session.</Small>}
-        {canSave && <Small>Keep it in My reports to follow what happens to it.</Small>}
+      <section aria-label={canSave ? "Save your report" : "Saved report"}>
+        <SectionHead title={heading} />
+        {canSave && <Small>Keep it in My activity to follow what happens to it.</Small>}
         {live && !refusedSave && <Small>Saved reports show on the problem’s page, where anyone can see them, with your first name and last initial.</Small>}
-        {!saved && !live && <Small>Saving isn't built yet.</Small>}
+        {!saved && !live && <Notice>FixFinder can’t reach its data right now, so it couldn’t save this report to My activity.</Notice>}
         <Rows>
           <SummaryRow
             photo={photo.url}
@@ -123,7 +121,7 @@ function SentNow() {
           />
         </Rows>
         {refusedSave && <Notice>{refusedSave}</Notice>}
-        {canSave && <Button variant="outline" icon="plus" onClick={save}>Save to My reports</Button>}
+        {canSave && <Button variant="outline" icon="plus" onClick={save}>Save to My activity</Button>}
       </section>
     </Screen>
   );
@@ -144,8 +142,8 @@ function SentAfterSignIn({ returned, snapshot }: { returned: SignInReturn; snaps
 
   const { status } = returned;
   const heading = status === "done"
-    ? (snapshot.rabble ? "Added to the rabble and My reports" : "Added to My reports")
-    : status === "failed" || status === "signed-out" ? "Not saved to My reports" : "Saving to My reports";
+    ? (snapshot.rabble ? "Added to the rabble and My activity" : "Added to My activity")
+    : status === "failed" || status === "signed-out" ? "Not saved to My activity" : "Saving to My activity";
   return (
     <Screen label="Sent" actions={<Button onClick={() => navigate("/")}>Done</Button>}>
       <SentHead snapshot={snapshot} />

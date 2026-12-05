@@ -1,12 +1,12 @@
 import { useId, useState, type FormEvent } from "react";
 import { useRabbleSession } from "../rabbles/RabbleSession.tsx";
-import { type SampleItem } from "../rabbles/samples.ts";
+import type { SessionItem } from "../rabbles/items.ts";
 import { formatDate } from "../rabbles/updates.ts";
 import { commentAction } from "../signin/actions.ts";
 import { useSignIn } from "../signin/SignIn.tsx";
-import { Button, Chip, Row, Rows, SectionHead, Sheet, Small, TextArea } from "../ui/index.ts";
+import { Button, Row, Rows, SectionHead, Sheet, Small, TextArea } from "../ui/index.ts";
 
-export function CampaignComments({ item }: { item: SampleItem }) {
+export function CampaignComments({ item }: { item: SessionItem }) {
   const { campaignComments } = useRabbleSession();
   const comments = [...(campaignComments[item.id] ?? []), ...item.posts].sort((a, b) => b.when.localeCompare(a.when));
 
@@ -18,7 +18,6 @@ export function CampaignComments({ item }: { item: SampleItem }) {
         {comments.map((comment) => (
           <Row key={comment.id ?? `${comment.when}-${comment.text}`} title={comment.yours ? "You" : comment.name ?? "A member"}
             meta={formatDate(comment.when)}
-            action={comment.sample && <Chip tone="sample">Sample</Chip>}
           >
             <p className="post-text">{comment.text}</p>
           </Row>
@@ -29,7 +28,7 @@ export function CampaignComments({ item }: { item: SampleItem }) {
   );
 }
 
-export function CampaignCommentEditor({ item, onClose }: { item: SampleItem; onClose: () => void }) {
+export function CampaignCommentEditor({ item, onClose }: { item: SessionItem; onClose: () => void }) {
   const { addCampaignComment } = useRabbleSession();
   const { guard } = useSignIn();
   const [draft, setDraft] = useState("");

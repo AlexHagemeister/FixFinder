@@ -7,15 +7,8 @@ import { usePageRestored, useSignIn } from "../signin/SignIn.tsx";
 import { Button, Display, Group, GroupRow, Notice, Screen } from "../ui/index.ts";
 
 // Settings: FixFinder's own settings screen (the phone's settings are "the Settings app"). Account is real (issue
-// #74): Sign in with Google when signed out, the account's name and Sign out when signed in. The other settings are
-// sample rows from the design-system prototype. They don't open anything, so they have no chevron: a row that looks
-// tappable and does nothing is a false signifier.
-
-const SAMPLE_SETTINGS = [
-  { icon: "mail" as const, name: "Reports are sent from", value: "Your email" },
-  { icon: "pin" as const, name: "Location", value: "Asked when you report" },
-  { icon: "contrast" as const, name: "Appearance", value: "Dark" },
-];
+// #74): Sign in with Google when signed out, the account's name and Sign out when signed in. Under it, About holds the
+// Privacy page. Nothing here is a row that does nothing: one that looks like a setting and isn't is a false signifier.
 
 export function Settings() {
   const navigate = useNavigate();
@@ -62,13 +55,8 @@ export function Settings() {
           )}
         </section>
       )}
-      <Group label="Sample settings">
-        {SAMPLE_SETTINGS.map((setting) => (
-          <GroupRow key={setting.name} icon={setting.icon} title={setting.name} value={setting.value} />
-        ))}
-      </Group>
       <Group label="About">
-        <GroupRow icon="user" title="Privacy" onClick={() => navigate("/privacy", { state: { backLabel: "Settings" } })} />
+        <GroupRow icon="shield" title="Privacy" onClick={() => navigate("/privacy", { state: { backLabel: "Settings" } })} />
       </Group>
     </Screen>
   );

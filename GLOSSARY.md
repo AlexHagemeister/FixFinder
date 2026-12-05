@@ -65,7 +65,7 @@ A responsible party's own record of a report once it has been received, often wi
 _Avoid_: ticket, request, issue
 
 **Report status**:
-Where a report stands, in three steps: Submitted, Latest update, and Reported fixed. Responsible parties don't reply, so every step after Submitted comes from people's problem updates. Reported fixed is active only while the newest problem update is marked fixed. How many people reported or joined shows as a count beside it, not as a step. FixFinder never says a report was received. Show more opens Problem updates.
+What FixFinder knows about a report, in two states: sent, shown as where it went and the date ("Sent to Berkeley Public Works · Nov 26"), and Reported fixed, active only while the newest problem update is marked fixed. Responsible parties don't reply, so FixFinder can't follow the city's case and shows no steps; under the sent line it shows the latest problem update, if there is one. A report's card and its own page show the same Report status. FixFinder never says a report was received.
 _Avoid_: hearing back, follow-up, received, resolved, in progress
 
 **Problem update**:
@@ -74,7 +74,7 @@ A dated account of what someone saw about a problem. It can say the problem is s
 ## Screens and flows
 
 **Problem updates**:
-The timeline opened by Show more on a Problem, Rabble, or Report detail page. It shows the original submission first, then reports and updates in date order. The same problem keeps its history when a rabble forms around it.
+The timeline opened by the Problem updates link under Report status on a Problem, Rabble, or Report detail page. It shows the original submission first, then reports and updates in date order. The same problem keeps its history when a rabble forms around it.
 
 **Near you**:
 The feed on Home for nearby problems, rabbles, and campaigns. A problem can become a rabble. A rabble or campaign can be joined from its feed card or detail page.
@@ -92,7 +92,7 @@ The way into the report flow from a rabble. It starts with the rabble's descript
 The first screen and the first tab. Its headline asks "See something broken?", and the camera button below it starts a report.
 
 **Camera button**:
-The round button beside the tab bar, on Home, My reports, and Settings. One tap opens its two ways to start a report: Take a photo, nearest the thumb, and Choose a photo above it. It hides with the tab bar during the report flow.
+The round button beside the tab bar, on Home, My activity, and Settings. One tap opens its two ways to start a report: Take a photo, nearest the thumb, and Choose a photo above it. It hides with the tab bar during the report flow.
 _Avoid_: FAB
 
 **Choose a photo**:
@@ -100,28 +100,23 @@ The quieter way in from the camera button. It opens the phone's photo picker, an
 _Avoid_: Choose from your photos (its old name)
 
 **Sign-in prompt**:
-The sheet that asks the user to sign in with Google at the moment an action needs it: saving a report on Sent, joining a rabble or campaign, starting one, or adding a campaign comment. Not now closes it and changes nothing. After Google, the user lands where they were with the action done. Settings and My reports offer Sign in with Google too, but they aren't the sign-in prompt, since no action is waiting.
+The sheet that asks the user to sign in with Google at the moment an action needs it: saving a report on Sent, joining a rabble or campaign, starting one, or adding a campaign comment. Not now closes it and changes nothing. After Google, the user lands where they were with the action done. Settings and My activity offer Sign in with Google too, but they aren't the sign-in prompt, since no action is waiting.
 _Avoid_: login, login wall, auth modal
 
 **Tab bar**:
-The bar at the bottom of the main screens (Home, My reports, and Settings), with one tab for each and the camera button beside it. It marks the current tab, and it hides during the report flow, so a tap on a tab cannot drop a report in progress.
+The bar at the bottom of the main screens (Home, My activity, and Settings), with one tab for each and the camera button beside it. It marks the current tab, and it hides during the report flow, so a tap on a tab cannot drop a report in progress.
 _Avoid_: nav bar, menu, bottom bar
 
-**My reports**:
-The tab and screen that will list the reports the user has sent, each with its report status. For now it is a placeholder screen with sample reports.
+**My activity**:
+The tab and screen that lists the problems the signed-in user reported and the rabbles and campaigns they joined or started, from the shared demo data. A card shows no status of its own; a report whose newest problem update is marked fixed gets the Fixed chip. Signed out, it asks the user to sign in; signed in with nothing yet, it says "Nothing here yet". Home's Your latest reports holds reports only, so it keeps its name.
+_Avoid_: My reports (it holds rabbles and campaigns too)
 
 **Report detail**:
-The page for one report the user sent, opened from Home's Your latest reports: its photo, its report status, the responsible party, the case number, and what the user sent. Sample reports for now.
+The page for one report the user sent, opened from Home's Your latest reports: its photo, its report status, the responsible party, and what the user sent. A report the shared demo data doesn't have, or any report while signed out, goes to My activity instead.
 
 **Settings**:
-FixFinder's own settings tab and screen. For now it is a placeholder screen with sample rows that do nothing, so they have no chevron. The phone's settings are always "the Settings app" or "your phone's settings", never just "Settings".
+FixFinder's own settings tab and screen: the account (Sign in with Google, or the account's name and Sign out) and the Privacy page. It has no rows that do nothing. The phone's settings are always "the Settings app" or "your phone's settings", never just "Settings".
 _Avoid_: preferences, options
-
-**Placeholder screen**:
-A screen whose real content is not built yet. It shows sample content that gives a feel for what will go there. My reports and Settings are placeholder screens for now.
-
-**Placeholder section**:
-A section of a real screen that shows sample content. Home's placeholder sections (Your latest reports, Problems near you, Is this still there?) come from the design-system prototype, and the team will likely put something different there. They carry no Sample chip, so they read cleanly in the demo.
 
 **Parts page**:
 The page at `/parts` that shows every part of the design system in `src/ui/`, each with its rule. It is for the team and its agents, not for users. See [DESIGN-SYSTEM.md](DESIGN-SYSTEM.md).
@@ -149,10 +144,10 @@ What Check the report does when the reporting channel is an online portal, since
 _Avoid_: redirect, deep link, autofill
 
 **Sent**:
-The screen shown after the user confirms they sent the report by email or submitted it on the responsible party's online portal. It confirms who the report went to and how. A report filed from a rabble is saved in the rabble and My reports for the current session. Other reports show a preview of what saving would keep.
+The screen shown after the user confirms they sent the report by email or submitted it on the responsible party's online portal. It confirms who the report went to and how, and saves the report to My activity: signed in, it is already saved; signed out, Save to My activity opens the sign-in prompt. A report filed from a rabble also shows in the rabble's Reports. When FixFinder can't reach its data, Sent says the report went out but couldn't be saved.
 
 **Sample chip**:
-The small grey "Sample" chip beside a field whose content is sample output, not FixFinder's real answer: on Result, the responsible party when it came from the stand-in. The description carries none, since "Here is what FixFinder found" already says whose it is. Rabble, campaign, and problem summaries use the same chip.
+The small grey "Sample" chip beside an answer that came from the stand-in (`bun run dev` only), not from FixFinder's real AI step: the responsible party on Result, and the "Sent to" heading on Sent. The description carries none, since "Here is what FixFinder found" already says whose it is. It is the only Sample chip: everything from the shared demo data is real data and carries none.
 _Avoid_: placeholder result (the note it replaced)
 
 **Your edit chip**:
@@ -199,8 +194,4 @@ A group of people behind something a place is missing, like public restrooms in 
 A member’s entry in a campaign’s Comments section, where people discuss the goal, why they joined, and possible next steps.
 
 **Feed card**:
-How a problem, rabble, or campaign shows in a list (My reports, later Near you): a thumbnail, its kind, what it is, where, how many people are in it, and one action or status. Tapping it opens its page.
-
-**Summary**:
-FixFinder's short account, at the top of a rabble's, campaign's, or problem's page, of what members wrote: one sentence, then a few facts. Labeled Drafted by FixFinder, with the posts it came from listed below it. A stand-in writes it for now.
-_Avoid_: AI summary (on screen), recap, digest
+How a problem, rabble, or campaign shows in a list (My activity, later Near you): a thumbnail, its kind, what it is, where, how many people are in it, and one action or status. Tapping it opens its page.

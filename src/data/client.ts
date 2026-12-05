@@ -7,8 +7,8 @@
 //   to sign in and send the same request again; every such write is safe to repeat.
 // - error: the Worker answered with one of the contract's error codes, like "rate-limited" or "not-found".
 // - unavailable: nothing that speaks the contract answered. The network failed, or the server isn't the data Worker
-//   (today's live Worker answers {"error":"Not found"} for every /api/data/* path, which isn't a contract code). The
-//   app then keeps its sample content (src/rabbles/RabbleSession.tsx).
+//   (a Worker without the routes answers {"error":"Not found"}, which isn't a contract code). The screens then say
+//   FixFinder can't reach its data (src/rabbles/RabbleSession.tsx).
 
 import {
   DATA_ROUTES,

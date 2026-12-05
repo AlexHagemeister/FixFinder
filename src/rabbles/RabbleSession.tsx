@@ -7,42 +7,25 @@ import type {
   ProblemUpdate as SharedUpdate, RecordReportRequest, StartCampaignRequest, UploadPhotoResponse,
 } from "../data/types.ts";
 import type { LocationDetail } from "../location/location-detail.ts";
+import { knownPosition, positionWithoutPrompt, roughPosition, type Position } from "../location/position.ts";
 import { shrinkPhoto } from "../lookup/shrink-photo.ts";
 import type { FeedKind } from "../ui/index.ts";
-import { findSampleReport, SAMPLE_REPORTS, SAMPLE_STILL_THERE, type ReportEntry } from "../screens/samples.ts";
-import { formatDate, SAMPLE_UPDATES, type ProblemUpdate, type ProblemUpdateKind } from "./updates.ts";
-import { findItem as findSampleItem, NEARBY_ITEMS, SAMPLE_ITEMS, type MemberPost, type SampleItem } from "./samples.ts";
+import { sentLine, type FiledRabbleReport, type MemberPost, type SessionItem } from "./items.ts";
+import { formatDate, type ProblemUpdate, type ProblemUpdateKind } from "./updates.ts";
 
-// The demo's shared data for every screen: Near you, My reports, the problem, rabble, and campaign pages, problem
+export type { FiledRabbleReport, SessionItem } from "./items.ts";
+
+// The demo's shared data for every screen: Near you, My activity, the problem, rabble, and campaign pages, problem
 // updates, campaign comments, and filed reports (issue #74).
 //
-// Two modes:
-// - Live: the data comes from the Worker's /api/data/* routes (src/data/client.ts). It is fetched again whenever a
-//   screen opens (the route changes) and when the app comes back into focus; there is no realtime. Every action goes
-//   to the Worker, shows on screen straight away, and is taken back if the Worker refuses it. A route that needs
-//   sign-in and gets 401 leaves the action in `needsSignIn`, for the sign-in prompts to replay after sign-in.
-// - Samples: nothing that speaks the contract answered (no network, or a Worker without the routes, which answers
-//   404 {"error":"Not found"} today). The screens show the samples in samples.ts, src/screens/samples.ts, and
-//   updates.ts, and actions last for the session, as before #74. Each screen open tries the Worker again.
+// Everything comes from the Worker's /api/data/* routes (src/data/client.ts); there is no sample content. It is fetched
+// again whenever a screen opens (the route changes) and when the app comes back into focus; there is no realtime.
+// Nothing shows until the first answer arrives. Every action goes to the Worker, shows on screen straight away, and is
+// taken back with a notice if the Worker refuses it or can't be reached. A route that needs sign-in and gets 401 leaves
+// the action in `needsSignIn`, for the sign-in prompts to replay after sign-in.
 //
-// The app starts in samples mode, so a first load never waits on the network, unless the last load on this phone was
-// live: then it starts empty for the moment the first fetch takes, rather than flash sample content first.
-
-export type SessionItem = SampleItem & {
-  startedCampaign?: boolean;
-  /** Reports filed on the problem. */
-  reportCount?: number;
-  /** True when the user filed a report on the problem. */
-  yourReport?: boolean;
-};
-
-export type FiledRabbleReport = ReportEntry & {
-  problemId: string;
-  filedAt: string;
-  usesRabblePhoto: boolean;
-  /** True once the Worker has it, so its photo is already in the item's photo count. */
-  saved?: boolean;
-};
+// When nothing that speaks the contract answers (no network, or the Worker is down), the screens say FixFinder can't
+// reach its data, with Try again (`retry`). Data that already arrived stays on screen if a later fetch fails.
 
 /** Home's Is this still there?: one problem or rabble to check on. */
 export interface StillThere {
@@ -67,7 +50,9 @@ export interface PendingAction {
   photo?: Blob;
 }
 
-type Mode = "loading" | "live" | "samples";
+
+/** What a page waits on: the Worker's first answer, or a way to reach it again. */
+export type Pending = "loading" | "unreachable";
 
 export interface Refusal {
   route: DataRouteName;
@@ -86,7 +71,7 @@ const NOT_DONE: Partial<Record<DataRouteName, string>> = {
   startRabble: "The rabble wasn’t started.",
   startCampaign: "Your campaign wasn’t started.",
   addComment: "Your comment wasn’t posted.",
-  recordReport: "Your report wasn’t saved to My reports.",
+  recordReport: "Your report wasn’t saved to My activity.",
 };
 
 const WHY: Partial<Record<DataErrorCode, string>> = {
@@ -107,22 +92,20 @@ export function refusalMessage(route: DataRouteName, result: DataResult<unknown>
     : WHY[result.error] ?? "Try again.";
   return `${what} ${why}`;
 }
-/** Remembers that the last load on this phone reached the Worker, so the next app start doesn't flash samples. */
-const LIVE_FLAG = "fixfinder.sharedData";
-
-export function communityPhotoCount(item: SampleItem, filedReports: FiledRabbleReport[]): number {
+export function communityPhotoCount(item: SessionItem, filedReports: FiledRabbleReport[]): number {
   const originalCount = item.photos ?? (/^(\/|data:|blob:|https?:)/.test(item.thumb) ? 1 : 0);
   return originalCount
     + filedReports.filter((report) => report.problemId === item.id && !report.usesRabblePhoto && !report.saved).length;
 }
 
+/** "1 report", "3 reports": a problem's count on its card and page. */
+export function reportsLabel(count: number): string {
+  return `${count} ${count === 1 ? "report" : "reports"}`;
+}
+
 // ---------------------------------------------------------------------------------------------------------------
 // From the contract's shapes to the ones the screens use
 // ---------------------------------------------------------------------------------------------------------------
-
-function sampleItem(item: SampleItem): SessionItem {
-  return { ...item, posts: item.posts.map((post) => ({ ...post, sample: true })) };
-}
 
 function toUpdate(update: SharedUpdate, aliases: Map<string, string>): ProblemUpdate {
   return {
@@ -152,11 +135,11 @@ function fromFeed(item: FeedItem): SessionItem {
 }
 
 function submittedLine(report: FiledReport | undefined) {
-  return report && `Sent to ${report.responsibleParty} · ${formatDate(report.filedAt)}`;
+  return report && sentLine(report.responsibleParty, report.filedAt);
 }
 
 function fromProblem(detail: ProblemDetail): SessionItem {
-  // The user's own reports show from filedReports, as in samples mode, so they are left out here and not counted
+  // The user's own reports show from filedReports, so they are left out here and not counted
   // twice. The original report always stays: Problem updates names it as the submission.
   const posts: MemberPost[] = detail.reports
     .filter((report, index) => index === 0 || !report.yours)
@@ -187,7 +170,6 @@ function fromReport(report: FiledReport): FiledRabbleReport {
     location: report.location,
     responsibleParty: report.responsibleParty,
     source: report.source,
-    ...(report.caseNumber ? { caseNumber: report.caseNumber } : {}),
     sent: report.reportText,
     when: formatDate(report.filedAt),
     filedAt: report.filedAt,
@@ -213,7 +195,7 @@ function mergeUpdates(base: Record<string, ProblemUpdate[]>, added: Record<strin
     const byId = new Map<string, ProblemUpdate>();
     for (const update of [...(added[problemId] ?? []), ...(base[problemId] ?? [])]) byId.set(update.id, update);
     merged[problemId] = [...byId.values()]
-      .filter((update) => update.sample || !removed.has(update.id))
+      .filter((update) => !removed.has(update.id))
       .sort((left, right) => right.updatedAt.localeCompare(left.updatedAt));
   }
   return merged;
@@ -262,9 +244,11 @@ function applyPatch(current: LiveData, patch: LivePatch): LiveData {
 }
 
 /** Fetches the feed, the user's activity, and whatever the targets name. `live` is false when the Worker didn't answer. */
-async function load(targets: Targets, known: LiveData): Promise<{ live: boolean; patch: LivePatch }> {
+async function load(targets: Targets, known: LiveData, position: Position | null): Promise<{ live: boolean; patch: LivePatch }> {
   const [feed, me, problem, campaign] = await Promise.all([
-    client.getFeed(),
+    // With the viewer's position, rounded to about 100 m, the Worker sorts Near you nearest first, gives each item its
+    // distance, and picks the nearest problem for Is this still there?.
+    client.getFeed(position ? roughPosition(position) : {}),
     client.getMyActivity(),
     targets.problem ? client.getProblem(targets.problem) : undefined,
     targets.campaign ? client.getCampaign(targets.campaign) : undefined,
@@ -308,28 +292,32 @@ const RabbleSessionContext = createContext<{
   updates: Record<string, ProblemUpdate[]>;
   campaignComments: Record<string, MemberPost[]>;
   filedReports: FiledRabbleReport[];
-  startRabble: (problem: SampleItem) => void;
-  join: (item: SampleItem) => void;
+  startRabble: (problem: SessionItem) => void;
+  join: (item: SessionItem) => void;
   startCampaign: (goal: string, location: string, photo: File | null) => void;
   addUpdate: (problemId: string, kind: ProblemUpdateKind, text?: string) => string;
   undoUpdate: (problemId: string, updateId: string) => void;
-  /** The update the user just saved on each problem's page, so Undo survives Show more and Done (Nielsen 3). */
+  /** The update the user just saved on each problem's page, so Undo survives a trip to Problem updates and back (Nielsen 3). */
   lastSavedUpdate: Record<string, string>;
   rememberSavedUpdate: (problemId: string, updateId: string | undefined) => void;
   /** The problem whose Problem updates page is open, so its page knows it is coming back from there. */
   historyOpenFor: string | undefined;
   setHistoryOpenFor: (problemId: string | undefined) => void;
-  addCampaignComment: (item: SampleItem, text: string) => void;
+  addCampaignComment: (item: SessionItem, text: string) => void;
   /**
    * Saves a report the user confirmed sending. Filed on a rabble when `problemId` is set; with an empty problemId it is
    * the first report on a new problem, and `locationDetail` lets others file their own on its rabble.
    */
   recordRabbleReport: (report: Omit<FiledRabbleReport, "photo">, photo: File, locationDetail?: LocationDetailData) => void;
 
-  /** True when the data comes from the Worker, false while it shows the samples. */
+  /** True once the Worker has answered in this session. */
   live: boolean;
   /** True once the first load has settled, so `live` and `user` say what they will say (not "not asked yet"). */
   ready: boolean;
+  /** True when the Worker hasn't answered yet and the last try failed: the screens say so, with Try again. */
+  unreachable: boolean;
+  /** Tries the Worker again for the open screen. */
+  retry: () => Promise<void>;
   /**
    * The last action the Worker refused for any reason but sign-in: its route, so the section that owns the action shows
    * it, and why, as a sentence for a Notice. Cleared on the next screen.
@@ -342,14 +330,17 @@ const RabbleSessionContext = createContext<{
   nearby: SessionItem[];
   /** Home's Is this still there?. Null when there is nothing to ask about. */
   stillThere: StillThere | null;
-  /** My reports: the user's reports and the rabbles and campaigns they joined or started (the samples signed out). */
+  /** My activity: the user's reports and the rabbles and campaigns they joined or started. Empty signed out. */
   myItems: SessionItem[];
-  /** Home's Your latest reports (the samples signed out). */
-  latestReports: Array<ReportEntry | FiledRabbleReport>;
-  /** A problem, rabble, or campaign's page. "loading" while the Worker hasn't answered; undefined when there is none. */
-  findItem: (kind: FeedKind, id: string | undefined) => SessionItem | "loading" | undefined;
-  /** A report's detail page, by the report's id or its problem's. "loading" and undefined as for findItem. */
-  findReport: (id: string | undefined) => ReportEntry | FiledRabbleReport | "loading" | undefined;
+  /** Home's Your latest reports. Empty signed out. */
+  latestReports: FiledRabbleReport[];
+  /**
+   * A problem, rabble, or campaign's page. "loading" while the Worker hasn't answered; "unreachable" when it couldn't be
+   * reached and nothing is known yet; undefined when there is none.
+   */
+  findItem: (kind: FeedKind, id: string | undefined) => SessionItem | Pending | undefined;
+  /** A report's detail page, by the report's id or its problem's. "loading", "unreachable", and undefined as for findItem. */
+  findReport: (id: string | undefined) => FiledRabbleReport | Pending | undefined;
   /** The last action the Worker refused for want of sign-in. */
   needsSignIn: PendingAction | null;
   /**
@@ -362,13 +353,9 @@ const RabbleSessionContext = createContext<{
 
 export function RabbleSession({ children }: { children: ReactNode }) {
   const { pathname } = useLocation();
-  const [mode, setMode] = useState<Mode>(() => {
-    try {
-      return localStorage.getItem(LIVE_FLAG) === "live" ? "loading" : "samples";
-    } catch {
-      return "samples";
-    }
-  });
+  /** Whether the Worker has answered in this session, and whether the latest load failed. */
+  const [live, setLive] = useState(false);
+  const [failed, setFailed] = useState(false);
   const [liveData, setLiveData] = useState<LiveData>(EMPTY_LIVE);
   const [activity, setActivity] = useState<SessionItem[]>([]);
   const [addedUpdates, setAddedUpdates] = useState<Record<string, ProblemUpdate[]>>({});
@@ -381,8 +368,6 @@ export function RabbleSession({ children }: { children: ReactNode }) {
   const [ready, setReady] = useState(false);
   const [refusal, setRefusal] = useState<Refusal | null>(null);
 
-  const modeRef = useRef(mode);
-  modeRef.current = mode;
   const liveRef = useRef(liveData);
   liveRef.current = liveData;
   const pathRef = useRef(pathname);
@@ -406,22 +391,13 @@ export function RabbleSession({ children }: { children: ReactNode }) {
 
   /** Loads from the Worker and applies the answer. `after` runs in the same render, to drop what it replaces. */
   const refresh = useCallback(async (targets: Targets, after?: () => void) => {
-    const { live, patch } = await load(targets, liveRef.current);
+    const { live, patch } = await load(targets, liveRef.current, knownPosition());
     if (!mounted.current) return;
     if (live) {
       setLiveData((current) => applyPatch(current, patch));
-      if (modeRef.current !== "live") {
-        setMode("live");
-        try {
-          localStorage.setItem(LIVE_FLAG, "live");
-        } catch { /* Storage can be off, as in private mode. */ }
-      }
-    } else if (modeRef.current === "loading") {
-      setMode("samples");
-      try {
-        localStorage.removeItem(LIVE_FLAG);
-      } catch { /* As above. */ }
+      setLive(true);
     }
+    setFailed(!live);
     after?.();
     setReady(true);
   }, []);
@@ -432,6 +408,14 @@ export function RabbleSession({ children }: { children: ReactNode }) {
     setRefusal(null);
     void refresh(targetsFor(pathname));
   }, [pathname, refresh]);
+  // When the phone already allows location, a reading comes without a prompt; once it does, Near you loads again
+  // sorted by distance. Without one, Near you stays newest first and nothing asks the user.
+  useEffect(() => {
+    if (knownPosition()) return;
+    void positionWithoutPrompt().then((position) => {
+      if (position && mounted.current) void refresh(targetsFor(pathRef.current));
+    });
+  }, [refresh]);
   useEffect(() => {
     const again = () => {
       if (document.visibilityState === "visible") void refresh(targetsFor(pathRef.current));
@@ -443,8 +427,6 @@ export function RabbleSession({ children }: { children: ReactNode }) {
       document.removeEventListener("visibilitychange", again);
     };
   }, [refresh]);
-
-  const isLive = () => modeRef.current === "live";
 
   /**
    * Sends one action to the Worker. Either way `settle` runs: on success after the reload that brings the action back
@@ -486,17 +468,16 @@ export function RabbleSession({ children }: { children: ReactNode }) {
     setActivity((current) => current.filter((entry) => entry.id !== id));
   }
 
-  function startRabble(problem: SampleItem) {
+  function startRabble(problem: SessionItem) {
     add({ ...problem, kind: "Rabble", joined: 2, joinedByYou: true });
-    if (!isLive()) return;
     const body = { problemId: problem.id };
     void send({ route: "startRabble", body }, () => client.startRabble(body), { problem: problem.id }, () => drop(problem.id));
   }
 
-  function join(item: SampleItem) {
+  function join(item: SessionItem) {
     if (item.joined === undefined || item.joinedByYou) return;
     add({ ...item, joined: item.joined + 1, joinedByYou: true });
-    if (!isLive() || item.kind === "Problem") return;
+    if (item.kind === "Problem") return;
     const body = { kind: item.kind, id: item.id };
     const targets = item.kind === "Campaign" ? { campaign: item.id } : { problem: item.id };
     void send({ route: "join", body }, () => client.join(body), targets, () => drop(item.id));
@@ -507,7 +488,6 @@ export function RabbleSession({ children }: { children: ReactNode }) {
     const thumb = photo ? URL.createObjectURL(photo) : "pin";
     if (photo) photoUrls.current.push(thumb);
     add({ id, kind: "Campaign", title: goal, place: location, thumb, joined: 1, joinedByYou: true, posts: [], startedCampaign: true });
-    if (!isLive()) return;
     const body: StartCampaignRequest = { id, goal, location };
     void sendWithPhoto({ route: "startCampaign", body }, photo,
       (photoId) => client.startCampaign(photoId ? { ...body, photoId } : body), { campaign: id }, () => drop(id));
@@ -516,7 +496,6 @@ export function RabbleSession({ children }: { children: ReactNode }) {
   function addUpdate(problemId: string, kind: ProblemUpdateKind, text?: string) {
     const update: ProblemUpdate = { id: crypto.randomUUID(), kind, ...(text ? { text } : {}), updatedAt: new Date().toISOString() };
     setAddedUpdates((current) => ({ ...current, [problemId]: [update, ...(current[problemId] ?? [])] }));
-    if (!isLive()) return update.id;
     const takeBack = () => setAddedUpdates((current) => ({
       ...current, [problemId]: (current[problemId] ?? []).filter((entry) => entry.id !== update.id),
     }));
@@ -536,7 +515,6 @@ export function RabbleSession({ children }: { children: ReactNode }) {
 
   function undoUpdate(problemId: string, updateId: string) {
     setRemovedUpdates((current) => new Set(current).add(updateId));
-    if (!isLive()) return;
     const restore = () => setRemovedUpdates((current) => {
       const next = new Set(current);
       next.delete(updateId);
@@ -566,12 +544,11 @@ export function RabbleSession({ children }: { children: ReactNode }) {
     });
   }
 
-  function addCampaignComment(item: SampleItem, text: string) {
+  function addCampaignComment(item: SessionItem, text: string) {
     const trimmed = text.trim();
     if (item.kind !== "Campaign" || !item.joinedByYou || !trimmed) return;
     const comment = { id: crypto.randomUUID(), text: trimmed, when: new Date().toISOString(), yours: true };
     setCampaignComments((current) => ({ ...current, [item.id]: [comment, ...(current[item.id] ?? [])] }));
-    if (!isLive()) return;
     const body = { text: trimmed };
     void send({ route: "addComment", params: { id: item.id }, body }, () => client.addComment(item.id, body), { campaign: item.id },
       () => setCampaignComments((current) => ({
@@ -585,7 +562,6 @@ export function RabbleSession({ children }: { children: ReactNode }) {
     recordedReportIds.current.add(report.id);
     photoUrls.current.push(photo);
     setLocalReports((current) => [{ ...report, photo }, ...current]);
-    if (!isLive()) return;
     // "Use the rabble's photo" reuses the photo the Worker already has, instead of uploading a copy.
     const known = liveRef.current.problems[report.problemId];
     const rabblePhotoId = report.usesRabblePhoto && known && known !== "missing" && known.item.photoUrl
@@ -599,7 +575,6 @@ export function RabbleSession({ children }: { children: ReactNode }) {
       location: report.location,
       responsibleParty: report.responsibleParty,
       source: report.source,
-      ...(report.caseNumber ? { caseNumber: report.caseNumber } : {}),
       reportText: report.sent,
       usesRabblePhoto: report.usesRabblePhoto,
     };
@@ -642,7 +617,7 @@ export function RabbleSession({ children }: { children: ReactNode }) {
     return true;
   }
 
-  // What the screens see, from the samples or from the Worker, with this phone's actions on top.
+  // What the screens see: the Worker's data, with this phone's actions on top.
   const derived = useMemo(() => {
     const overlay = (item: SessionItem) => activity.find((entry) => entry.id === item.id) ?? item;
     const mine = (item: SessionItem, reports: FiledRabbleReport[]): SessionItem => ({
@@ -651,38 +626,8 @@ export function RabbleSession({ children }: { children: ReactNode }) {
       yourReport: Boolean(item.yourReport) || item.posts.some((post) => post.yours)
         || reports.some((report) => report.problemId === item.id),
     });
-    const sampleMine = (reports: FiledRabbleReport[]) =>
-      [...activity, ...SAMPLE_ITEMS.filter((item) => !activity.some((entry) => entry.id === item.id)).map(sampleItem)]
-        .map((item) => mine(item, reports));
-
-    if (mode !== "live") {
-      const loading = mode === "loading";
-      const reports = localReports;
-      return {
-        nearby: loading ? [] : [
-          ...activity.filter((item) => item.startedCampaign),
-          ...NEARBY_ITEMS.map((item) => overlay(sampleItem(item))),
-        ],
-        stillThere: loading ? null : {
-          ...SAMPLE_STILL_THERE,
-          kind: activity.some((item) => item.id === SAMPLE_STILL_THERE.id) ? "Rabble" as const : "Problem" as const,
-        },
-        myItems: loading ? [] : sampleMine(reports),
-        filedReports: reports,
-        latestReports: loading ? [] : [...reports, ...SAMPLE_REPORTS],
-        allReports: reports,
-        baseUpdates: SAMPLE_UPDATES,
-        findItem: (kind: FeedKind, id: string | undefined): SessionItem | "loading" | undefined => {
-          const entry = activity.find((item) => item.id === id);
-          if (entry && (entry.kind === kind || (kind === "Problem" && entry.kind === "Rabble"))) return entry;
-          if (loading) return "loading";
-          const found = findSampleItem(kind, id);
-          return found && sampleItem(found);
-        },
-        findReport: (id: string | undefined) => loading ? "loading" as const
-          : reports.find((report) => report.id === id) ?? findSampleReport(id),
-      };
-    }
+    // Nothing known yet: still loading, or the Worker couldn't be reached.
+    const pending: Pending = failed ? "unreachable" : "loading";
 
     const { feed, me, problems, campaigns } = liveData;
     const aliases = updateAliases.current;
@@ -694,7 +639,7 @@ export function RabbleSession({ children }: { children: ReactNode }) {
     const filedReports = allReports.filter((report) => !originals.has(report.id));
     const feedItems = (feed?.items ?? []).map(fromFeed);
 
-    const baseUpdates: Record<string, ProblemUpdate[]> = { ...SAMPLE_UPDATES };
+    const baseUpdates: Record<string, ProblemUpdate[]> = {};
     for (const item of [...(feed?.items ?? []), ...(me?.items ?? []), ...(feed?.stillThere ? [feed.stillThere] : [])]) {
       if (item.kind !== "Campaign") baseUpdates[item.id] = item.latestUpdate ? [toUpdate(item.latestUpdate, aliases)] : [];
     }
@@ -716,25 +661,21 @@ export function RabbleSession({ children }: { children: ReactNode }) {
         when: ago(still.createdAt),
         ...(still.photoUrl ? { photo: still.photoUrl } : {}),
       } : null,
-      // Signed out, My reports and Your latest reports keep their samples, marked as such on screen.
       myItems: me
         ? [...activity.filter((item) => !me.items.some((entry) => entry.id === item.id)), ...me.items.map((item) => overlay(fromFeed(item)))]
           .map((item) => mine(item, filedReports))
-        : sampleMine(filedReports),
+        : [],
       filedReports,
-      latestReports: me ? allReports : [...allReports, ...SAMPLE_REPORTS],
-      allReports,
+      latestReports: me ? allReports : [],
       baseUpdates,
-      findItem: (kind: FeedKind, id: string | undefined): SessionItem | "loading" | undefined => {
+      findItem: (kind: FeedKind, id: string | undefined): SessionItem | Pending | undefined => {
         if (!id) return undefined;
         const entry = activity.find((item) => item.id === id);
         const detail = kind === "Campaign" ? campaigns[id] : problems[id];
         if (detail === undefined || detail === "missing") {
           if (entry && (entry.kind === kind || (kind === "Problem" && entry.kind === "Rabble"))) return entry;
-          if (detail === undefined) return "loading";
-          // The samples in My reports still open while signed out.
-          const sample = findSampleItem(kind, id);
-          return sample && sampleItem(sample);
+          // A problem or campaign the Worker doesn't have isn't there.
+          return detail === undefined ? pending : undefined;
         }
         const item = detail.item.kind === "Campaign" ? fromCampaign(detail as CampaignDetail) : fromProblem(detail as ProblemDetail);
         // The problem route serves both a problem and its rabble, so either page opens it, as whatever it is now.
@@ -742,46 +683,34 @@ export function RabbleSession({ children }: { children: ReactNode }) {
         // A join or start the Worker hasn't confirmed yet shows over the loaded page, keeping its reports and location.
         return entry ? { ...item, kind: entry.kind, joined: entry.joined, joinedByYou: entry.joinedByYou } : item;
       },
-      findReport: (id: string | undefined) => {
+      findReport: (id: string | undefined): FiledRabbleReport | Pending | undefined => {
         const report = allReports.find((entry) => entry.id === id) ?? allReports.find((entry) => entry.problemId === id);
         if (report) return report;
-        if (me === undefined) return "loading" as const;
-        return me ? undefined : findSampleReport(id);
+        return me === undefined ? pending : undefined;
       },
     };
-  }, [mode, liveData, activity, localReports]);
+  }, [liveData, activity, localReports, failed]);
 
   const updates = useMemo(
     () => mergeUpdates(derived.baseUpdates, addedUpdates, removedUpdates),
     [derived.baseUpdates, addedUpdates, removedUpdates],
   );
 
-  // A page's item keeps its identity while its content is the same, so a refetch doesn't restart its summary.
-  const itemCache = useRef(new Map<string, { signature: string; item: SessionItem }>());
-  const findItem = useCallback((kind: FeedKind, id: string | undefined) => {
-    const item = derived.findItem(kind, id);
-    if (!item || item === "loading") return item;
-    const key = `${kind}/${item.id}`;
-    const signature = JSON.stringify(item);
-    const kept = itemCache.current.get(key);
-    if (kept?.signature === signature) return kept.item;
-    itemCache.current.set(key, { signature, item });
-    return item;
-  }, [derived]);
-
   return <RabbleSessionContext.Provider value={{
     activity, updates, campaignComments, filedReports: derived.filedReports, startRabble, join, startCampaign,
     addUpdate, undoUpdate, lastSavedUpdate, rememberSavedUpdate, historyOpenFor, setHistoryOpenFor, addCampaignComment, recordRabbleReport,
-    live: mode === "live",
+    live,
     ready,
+    unreachable: ready && !live && failed,
+    retry: () => refresh(targetsFor(pathRef.current)),
     refusal,
     clearRefusal: () => setRefusal(null),
-    user: mode === "live" && liveData.me ? liveData.me.user : null,
+    user: liveData.me ? liveData.me.user : null,
     nearby: derived.nearby,
     stillThere: derived.stillThere,
     myItems: derived.myItems,
     latestReports: derived.latestReports,
-    findItem,
+    findItem: derived.findItem,
     findReport: derived.findReport,
     needsSignIn,
     replayPending,

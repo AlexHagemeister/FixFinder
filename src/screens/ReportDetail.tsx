@@ -4,19 +4,22 @@ import { afterPhoto } from "../rabbles/updates.ts";
 import {
   BackButton, ExternalLink, Field, Quote, ReportPhoto, Screen, Small, Title, TopBar, Value,
 } from "../ui/index.ts";
-import { submittedLine } from "./samples.ts";
+import { sentLine } from "../rabbles/items.ts";
+import { UnreachableScreen } from "./Unreachable.tsx";
 import { ProblemUpdateStatus } from "./ProblemUpdates.tsx";
 import { useBack } from "./use-back.ts";
 
-// Report detail: one report the user sent, opened from Home's Your latest reports. Its photo, where it stands, who has
-// it, and the words the user sent, so they can check on it without remembering what they wrote (Nielsen 6). Sample
-// reports for now, until sent reports are saved. Layout from the design-system prototype (design/system/prototype.html).
+// Report detail: one report the user sent, opened from Home's Your latest reports or My activity. Its photo, its report
+// status, who it went to, and the words the user sent, so they can check on it without remembering what they wrote
+// (Nielsen 6). Only the user's own saved reports open here; any other id goes to My activity. Layout from the
+// design-system prototype (design/system/prototype.html).
 export function ReportDetail() {
   const { id } = useParams();
-  const back = useBack("My reports", "/reports");
+  const back = useBack("My activity", "/reports");
   const { findReport, updates } = useRabbleSession();
   const report = findReport(id);
   if (report === "loading") return null;
+  if (report === "unreachable") return <UnreachableScreen back={back} />;
   if (!report) return <Navigate to="/reports" replace />;
 
   return (
@@ -24,24 +27,19 @@ export function ReportDetail() {
       <TopBar>
         <BackButton onClick={back.go}>{back.label}</BackButton>
       </TopBar>
-      {report.photo && <ReportPhoto src={report.photo} after={afterPhoto(updates[report.problemId ?? report.id] ?? [])} />}
+      {report.photo && <ReportPhoto src={report.photo} after={afterPhoto(updates[report.problemId] ?? [])} />}
       <div className="ui-title-head">
         <Title>{report.category}</Title>
         <Small>
-          {report.location} · sent {report.when}
+          {report.location}
         </Small>
       </div>
-      <ProblemUpdateStatus problemId={report.problemId ?? report.id} backLabel="Report detail" submitted={submittedLine(report)} />
+      <ProblemUpdateStatus problemId={report.problemId} backLabel="Report detail" sent={sentLine(report.responsibleParty, report.filedAt)} />
       <div>
         <Field first label="Responsible party" icon="building">
           <Value>{report.responsibleParty}</Value>
           <ExternalLink href={report.source.url}>Source: {report.source.name}</ExternalLink>
         </Field>
-        {report.caseNumber && (
-          <Field label="Case number" icon="hash">
-            <Value>{report.caseNumber}</Value>
-          </Field>
-        )}
         <Field label="What you sent" icon="mail">
           <Quote>{report.sent}</Quote>
         </Field>

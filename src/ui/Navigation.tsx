@@ -3,7 +3,7 @@ import { NavLink } from "react-router";
 import { Icon, type IconName } from "./Icon.tsx";
 
 /**
- * The bottom of Home, My reports, and Settings: the tab bar with the photo button beside it. It hides during the
+ * The bottom of Home, My activity, and Settings: the tab bar with the photo button beside it. It hides during the
  * report flow, so a tap on a tab can't drop a report in progress. Put it in a Screen's `footer`.
  */
 export function Dock({ tabs, onTakePhoto, onChoosePhoto }: { tabs: { to: string; label: string; icon: IconName }[]; onTakePhoto: () => void; onChoosePhoto: () => void }) {

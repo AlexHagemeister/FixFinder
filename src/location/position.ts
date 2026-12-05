@@ -32,6 +32,10 @@ const POSITION_MAX_AGE_MS = 30_000;
 const PERMISSION_DENIED = 1;
 const POSITION_UNAVAILABLE = 2;
 
+// The last position the phone gave this page, kept in memory only, so Home's Near you can sort by distance once the
+// user has already allowed location, without asking again just for that.
+let lastPosition: Position | null = null;
+
 export function getPosition(): Promise<Position> {
   return new Promise((resolve, reject) => {
     // Missing on old browsers and on any page not served over https (for example a phone on the dev server's LAN address).
@@ -40,12 +44,14 @@ export function getPosition(): Promise<Position> {
       return;
     }
     navigator.geolocation.getCurrentPosition(
-      (found) =>
-        resolve({
+      (found) => {
+        lastPosition = {
           latitude: found.coords.latitude,
           longitude: found.coords.longitude,
           accuracyMeters: Number.isFinite(found.coords.accuracy) ? found.coords.accuracy : null,
-        }),
+        };
+        resolve(lastPosition);
+      },
       (error) => {
         const reason: PositionFailure =
           error.code === PERMISSION_DENIED ? "denied" : error.code === POSITION_UNAVAILABLE ? "unavailable" : "timeout";
@@ -55,4 +61,40 @@ export function getPosition(): Promise<Position> {
       { enableHighAccuracy: true, timeout: POSITION_TIMEOUT_MS, maximumAge: POSITION_MAX_AGE_MS },
     );
   });
+}
+
+/** The last position this page got, or null when it has none. Never asks the phone. */
+export function knownPosition(): Position | null {
+  return lastPosition;
+}
+
+/**
+ * A position without a permission prompt: the last one this page got, or, when the browser says location is already
+ * allowed, a fresh reading (which shows no prompt). Null otherwise, including when the browser can't say, so a screen
+ * that only wants a position for sorting never makes the phone ask (VISION: location only when the user allows it).
+ */
+export async function positionWithoutPrompt(): Promise<Position | null> {
+  if (lastPosition) return lastPosition;
+  try {
+    if (typeof navigator === "undefined" || !navigator.permissions) return null;
+    const status = await navigator.permissions.query({ name: "geolocation" });
+    if (status.state !== "granted") return null;
+    return await getPosition();
+  } catch {
+    return null;
+  }
+}
+
+/** For tests: forget the last position. */
+export function forgetPosition(): void {
+  lastPosition = null;
+}
+
+/**
+ * A position rounded to three decimal places, about 100 m, for sorting Near you. The feed needs only roughly where the
+ * viewer is, so it never gets the exact spot (Privacy says so).
+ */
+export function roughPosition({ latitude, longitude }: { latitude: number; longitude: number }) {
+  const round = (value: number) => Math.round(value * 1000) / 1000;
+  return { latitude: round(latitude), longitude: round(longitude) };
 }

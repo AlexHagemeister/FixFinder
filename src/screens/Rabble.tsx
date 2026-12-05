@@ -1,14 +1,12 @@
 import { useEffect, useRef, useState } from "react";
-import { Navigate, useLocation, useNavigate, useParams, useSearchParams } from "react-router";
+import { Navigate, useLocation, useNavigate, useParams } from "react-router";
 import { useReportFlow } from "../flow/flow-context.ts";
-import { communityPhotoCount, useRabbleSession } from "../rabbles/RabbleSession.tsx";
-import { isOwnReport, type SampleItem } from "../rabbles/samples.ts";
-import { keptSummary, summarize, type Summary } from "../rabbles/summarize-rabble.ts";
+import { communityPhotoCount, reportsLabel, useRabbleSession, type SessionItem } from "../rabbles/RabbleSession.tsx";
+import { isOwnReport, sentLine } from "../rabbles/items.ts";
 import {
   BackButton,
   Button,
   Chip,
-  Fact,
   Notice,
   ReportPhoto,
   Row,
@@ -17,127 +15,53 @@ import {
   SectionHead,
   Sheet,
   Small,
-  StepList,
   Thumb,
   Title,
   TopBar,
   type FeedKind,
-  type IconName,
 } from "../ui/index.ts";
 import { PhotoInput } from "./PhotoInput.tsx";
 import { ProblemUpdateStatus } from "./ProblemUpdates.tsx";
 import { CampaignCommentEditor, CampaignComments } from "./CampaignComments.tsx";
-import { submittedLine } from "./samples.ts";
-import { afterPhoto, formatDate, reportStatus } from "../rabbles/updates.ts";
+import { UnreachableScreen } from "./Unreachable.tsx";
+import { afterPhoto, formatDate } from "../rabbles/updates.ts";
 import { useBack, type OpenedFrom } from "./use-back.ts";
 import { joinAction, startRabbleAction } from "../signin/actions.ts";
 import { useSignIn } from "../signin/SignIn.tsx";
 
 type CommunityEntry = Partial<OpenedFrom> & { offerReport?: boolean };
 
-// The page for one rabble, campaign, or problem, opened from My reports or from Home's Near you and Is this
+// The page for one rabble, campaign, or problem, opened from My activity or from Home's Near you and Is this
 // still there?. Back goes to whichever opened it.
-// Laid out like Report detail: the photo large, the title, and where it stands with whoever is responsible. Then
-// FixFinder's one-sentence summary of what members wrote, so nobody has to read every post to see what it's about,
-// and the posts, so the summary can be checked against its source (VISION invariant 4). Runs on sample content and a
-// stand-in summarizer for now.
+// Laid out like Report detail: the photo large, the title, and Report status (where it was sent and the latest problem
+// update). Then what members wrote: a rabble's or problem's reports, or a campaign's comments. Everything comes from
+// the shared demo data (RabbleSession).
 
-const WORDS: Record<FeedKind, { heading: string; posts: string; post: string; join?: string }> = {
-  Rabble: { heading: "What people are reporting", posts: "Reports", post: "report", join: "Join the rabble" },
-  Campaign: { heading: "What people want", posts: "Comments", post: "comment", join: "Join campaign" },
-  Problem: { heading: "What this report says", posts: "Report", post: "report" },
-};
-
-// A large icon beside each of the summary's points, so they read at a glance instead of as a block of text.
-const POINT_ICON: Record<string, IconName> = {
-  "Why it matters": "alert",
-  "Also mentioned": "message",
-  "How long": "clock",
-  "Most asked for": "star",
-  "Who it helps": "user",
-  "Momentum": "trend",
-  "Where it stands": "check",
+const WORDS: Record<FeedKind, { posts: string; join?: string }> = {
+  Rabble: { posts: "Reports", join: "Join the rabble" },
+  Campaign: { posts: "Comments", join: "Join campaign" },
+  Problem: { posts: "Report" },
 };
 
 const PHOTO_URL = /^(\/|data:|blob:|https?:)/;
 
-function useSummary(item: SampleItem, fail: boolean) {
-  const [summary, setSummary] = useState<Summary | "working" | undefined>(() => keptSummary(item));
-  const [attempt, setAttempt] = useState(0);
-  useEffect(() => {
-    if (keptSummary(item)) return;
-    let current = true;
-    setSummary("working");
-    // A retry after a failure asks for real, so the failed state can be shown and then recovered from.
-    summarize(item, { fail: fail && attempt === 0 }).then((answer) => current && setSummary(answer));
-    return () => {
-      current = false;
-    };
-  }, [item, fail, attempt]);
-  return { summary, retry: () => setAttempt((n) => n + 1) };
-}
-
-function SummarySection({ item, fail }: { item: SampleItem; fail: boolean }) {
-  const { summary, retry } = useSummary(item, fail);
-  const words = WORDS[item.kind];
-  const count = item.posts.length;
-  const posts = `${count} ${count === 1 ? words.post : `${words.post}s`}`;
-  const done = summary !== "working" && summary?.outcome === "summarized" ? summary : undefined;
-  // The summary reads members' posts, not problem updates. Once the newest update says it's fixed, How long would
-  // still describe a problem that's there, so it's left out rather than contradict Report status (Nielsen 1).
-  const { updates } = useRabbleSession();
-  const fixed = reportStatus(updates[item.id] ?? []) === "Fixed";
-  const points = done?.points.filter((point) => !(fixed && point.label === "How long")) ?? [];
-  return (
-    <section aria-labelledby="summary-title" aria-busy={summary === "working"}>
-      <SectionHead title={<span id="summary-title">{words.heading}</span>} end={done?.sample ? <Chip tone="sample">Sample</Chip> : undefined} />
-      {(summary === "working" || summary === undefined) && (
-        <StepList label="Summarizing" steps={[{ title: `Reading ${posts}`, detail: "FixFinder is summing up what members wrote.", status: "current" }]} />
-      )}
-      {summary !== "working" && summary?.outcome === "unreachable" && (
-        <div>
-          <Notice>FixFinder couldn't sum this up right now. Everything members wrote is still below.</Notice>
-          <Button variant="outline" icon="retry" onClick={retry}>
-            Try again
-          </Button>
-        </div>
-      )}
-      {/* The headline reads as body text, not a heading. Who drafted it sits under the points, apart from them. */}
-      {done && (
-        <div>
-          <p className="summary-headline">{done.headline}</p>
-          <div className="summary-points">
-            {points.map((point) => (
-              <Fact key={point.label} icon={POINT_ICON[point.label] ?? "list"} label={point.label}>
-                {point.text}
-              </Fact>
-            ))}
-          </div>
-          <div className="summary-drafted">
-            <Small>Drafted by FixFinder from {posts}.</Small>
-          </div>
-        </div>
-      )}
-    </section>
-  );
-}
-
 export function CommunityPage({ kind }: { kind: FeedKind }) {
   const { id } = useParams();
   const { findItem } = useRabbleSession();
+  const back = useBack("My activity", "/reports");
   // An earlier link to a problem still opens its detail after the problem becomes a rabble.
   const item = findItem(kind, id);
   if (item === "loading") return <Screen label="Loading"><Small><span role="status">Loading…</span></Small></Screen>;
+  if (item === "unreachable") return <UnreachableScreen back={back} />;
   if (!item) return <Navigate to="/reports" replace />;
   return <CommunityDetail key={`${kind}/${item.id}`} item={item} />;
 }
 
-function CommunityDetail({ item }: { item: SampleItem }) {
-  const [params] = useSearchParams();
+function CommunityDetail({ item }: { item: SessionItem }) {
   const location = useLocation();
   const state = location.state as CommunityEntry | null;
   const navigate = useNavigate();
-  const back = useBack("My reports", "/reports");
+  const back = useBack("My activity", "/reports");
   const { startRabble, join, filedReports, updates, refusal } = useRabbleSession();
   const { guard } = useSignIn();
   const ownReports = filedReports.filter((report) => report.problemId === item.id);
@@ -192,6 +116,8 @@ function CommunityDetail({ item }: { item: SampleItem }) {
   }
 
   const words = WORDS[item.kind];
+  // The problem's reports from the Worker, plus any the user filed here that it hasn't confirmed yet.
+  const reportTotal = (item.reportCount ?? item.posts.length) + ownReports.filter((report) => !report.saved).length;
 
   // The bottom action follows the page and membership state.
   let action = null;
@@ -248,13 +174,12 @@ function CommunityDetail({ item }: { item: SampleItem }) {
         </div>
         <Title>{item.title}</Title>
         <Small>
-          {item.place} · {item.joined === undefined ? `${item.posts.length} report` : `${item.joined} joined`}
+          {item.place} · {item.joined === undefined ? reportsLabel(reportTotal) : `${item.joined} joined`}
         </Small>
       </div>
       {item.kind !== "Campaign" && (
-        <ProblemUpdateStatus problemId={item.id} backLabel={item.kind} submitted={ownReports[0] ? submittedLine(ownReports[0]) : item.submitted} />
+        <ProblemUpdateStatus problemId={item.id} backLabel={item.kind} sent={ownReports[0] ? sentLine(ownReports[0].responsibleParty, ownReports[0].filedAt) : item.submitted} />
       )}
-      {item.posts.length > 0 && <SummarySection item={item} fail={params.get("summary") === "fail"} />}
       {item.kind === "Campaign" ? <CampaignComments item={item} /> : <section className="posts" aria-labelledby="posts-title">
         <SectionHead title={<span id="posts-title">{words.posts}</span>} end={item.posts.length + ownReports.length} />
         <Rows>

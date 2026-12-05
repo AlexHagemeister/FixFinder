@@ -7,13 +7,13 @@ import { PhotoInput } from "./PhotoInput.tsx";
 // The tab bar's three tabs, in the prototype's order (design/system/prototype.html).
 const TABS = [
   { to: "/", label: "Home", icon: "home" as const },
-  { to: "/reports", label: "My reports", icon: "list" as const },
+  { to: "/reports", label: "My activity", icon: "list" as const },
   { to: "/settings", label: "Settings", icon: "sliders" as const },
 ];
 
 // Lays out a main screen above the dock: the tab bar, and the camera button that starts a report from any tab. The
 // tab bar marks the current tab (Nielsen 1), and the camera button sits at the bottom edge in thumb reach (Fitts's
-// law). Only Home, My reports, and Settings sit inside it, so the report flow's screens (Result, Location needed,
+// law). Only Home, My activity, and Settings sit inside it, so the report flow's screens (Result, Location needed,
 // Describe it yourself) have no tab bar: a tap on a tab cannot drop a report in progress. Finishing or cancelling a
 // report lands on Home, which brings the dock back.
 export function TabScreens() {

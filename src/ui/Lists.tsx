@@ -21,21 +21,6 @@ export function Field({ label, icon, chip, action, first, children }: { label: R
   );
 }
 
-/** One fact with a large icon beside it, so a list of short facts (a summary's points) isn't a wall of text. */
-export function Fact({ icon, label, children }: { icon: IconName; label: ReactNode; children: ReactNode }) {
-  return (
-    <div className="ui-fact">
-      <span className="ui-fact-icon">
-        <Icon name={icon} size={20} />
-      </span>
-      <div>
-        <span className="ui-label">{label}</span>
-        <p className="ui-fact-text">{children}</p>
-      </div>
-    </div>
-  );
-}
-
 /** A list of things that don't open (Is this still there?). Rows sit on the page, split by thin lines. */
 export function Rows({ children }: { children: ReactNode }) {
   return <div className="ui-rows">{children}</div>;
@@ -106,7 +91,7 @@ export function SummaryRow({ photo, alt, title, meta }: { photo?: string; alt?: 
   );
 }
 
-/** Rows that each open something, in one card (Settings, My reports). */
+/** Rows that each open something, in one card (Settings, My activity). */
 export function Group({ children, label }: { children: ReactNode; label?: string }) {
   return <div className="ui-group" role="list" aria-label={label}>{children}</div>;
 }

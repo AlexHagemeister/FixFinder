@@ -16,8 +16,8 @@ import {
 // address. App start sees the marker, picks the action back up, waits for the Worker to say who is signed in, and sends
 // it, so the user lands where they were with the action done and a toast saying so (Nielsen 1).
 //
-// Only while the data is live: with no Worker (the samples), nobody can sign in, and actions last for the session as
-// before #74.
+// Only once the Worker has answered: before that nobody can sign in, and an action goes to the Worker as it is, which
+// refuses it with a notice if it still can't be reached.
 
 /** What a sign-in prompt waits on, and where the user lands after Google. */
 export interface SignInAsk {
@@ -38,7 +38,7 @@ const SignInContext = createContext<{
   needed: boolean;
   /** Runs `act` now when no sign-in is needed; otherwise opens the sign-in prompt, and sends `ask.action` on return. */
   guard: (ask: SignInAsk, act: () => void) => void;
-  /** Sign in with no action waiting (My reports, Settings). Resolves false, without leaving, when Google can't be reached. */
+  /** Sign in with no action waiting (My activity, Settings). Resolves false, without leaving, when Google can't be reached. */
   signInFrom: (path: string) => Promise<boolean>;
   /** True while app start is reading back an action from before Google, so a page waits instead of moving on. */
   checkingReturn: boolean;
@@ -65,7 +65,7 @@ function doneMessage(action: PendingAction): string {
     case "startRabble": return "You started a rabble";
     case "startCampaign": return "You started a campaign";
     case "addComment": return "Comment posted";
-    case "recordReport": return "Saved to My reports";
+    case "recordReport": return "Saved to My activity";
     default: return "Done";
   }
 }
@@ -207,7 +207,7 @@ export function SignIn({ children }: { children: ReactNode }) {
         </>
       )}>
         <Small>You’ll come back here once you’re signed in. Reports and comments you post show your first name and last initial.</Small>
-        {asking?.action.route === "recordReport" && <Small>Your saved report, photo, and case number show on the problem’s page, where anyone can see them.</Small>}
+        {asking?.action.route === "recordReport" && <Small>Your saved report and photo show on the problem’s page, where anyone can see them.</Small>}
         {couldNotOpen && <Notice>FixFinder couldn’t open Google sign-in. Try again in a moment.</Notice>}
       </Sheet>
       {toast && <Toast>{toast}</Toast>}

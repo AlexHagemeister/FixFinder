@@ -60,7 +60,7 @@ export function Privacy() {
       <Section title="Who can see it">
         <BodyText>
           Anyone using FixFinder. A report you save shows on its problem’s page with its photo, location, report text,
-          case number, and your first name and last initial. Campaign comments show the same name. Problem updates show
+          and your first name and last initial. Campaign comments show the same name. Problem updates show
           no name. Who joined a rabble or campaign shows only as a count.
         </BodyText>
       </Section>
@@ -77,6 +77,10 @@ export function Privacy() {
         <BodyText>
           Your phone looks up the address of a location with OpenStreetMap’s Nominatim and loads maps from
           OpenStreetMap. FixFinder runs on Cloudflare, and Google handles sign-in.
+        </BodyText>
+        <BodyText>
+          If you’ve already let FixFinder use your location, the app sends roughly where you are, to within about 100 m,
+          so Home can list nearby problems first and show how far away they are. FixFinder doesn’t keep it.
         </BodyText>
       </Section>
 

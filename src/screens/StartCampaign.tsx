@@ -5,7 +5,7 @@ import { getPosition } from "../location/position.ts";
 import { useRabbleSession } from "../rabbles/RabbleSession.tsx";
 import { startCampaignAction } from "../signin/actions.ts";
 import { useSignIn } from "../signin/SignIn.tsx";
-import { BackButton, Button, ButtonPair, Chip, Notice, Screen, Small, TextInput, TitleHead, TopBar } from "../ui/index.ts";
+import { BackButton, Button, ButtonPair, Notice, Screen, Small, TextInput, TitleHead, TopBar } from "../ui/index.ts";
 import { ChangeLocation } from "./ChangeLocation.tsx";
 import { PhotoInput } from "./PhotoInput.tsx";
 import { useBack } from "./use-back.ts";
@@ -56,7 +56,7 @@ export function StartCampaign() {
       <Button type="submit" form={formId} disabled={finding || !goal.trim() || !location.trim()}>Start a campaign</Button>
     )}>
       <TopBar><BackButton onClick={back.go}>{back.label}</BackButton></TopBar>
-      <TitleHead title="Start a campaign" chip={<Chip tone="sample">Sample</Chip>} />
+      <TitleHead title="Start a campaign" />
       {/* The fields join the form through its id, so each sits in the screen's own spacing like every other section. */}
       <form id={formId} onSubmit={submit} hidden />
       <TextInput id={`${formId}-goal`} form={formId} label="What do you want here?" placeholder="Public restrooms at Civic Center Park" value={goal} onChange={(event) => setGoal(event.target.value)} required />

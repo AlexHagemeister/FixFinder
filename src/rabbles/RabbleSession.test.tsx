@@ -4,8 +4,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { FeedItem, ProblemDetail, ProblemUpdate } from "../data/types.ts";
 import { routes } from "../routes.tsx";
 
-// The session in live mode: a stand-in Worker answers the /api/data/* routes. The screen tests run in samples mode,
-// since nothing answers there, so this is what checks that the Worker's data reaches the screens and actions reach it.
+// The session against a stand-in Worker for the /api/data/* routes, built here for each case, so these tests check
+// exactly how the Worker's answers reach the screens and how actions reach it. The screen tests use the seed-data
+// stand-in in src/test/fake-worker.ts.
 
 const BENCH: FeedItem = {
   kind: "Rabble", id: "bench", title: "Broken bench", location: "Cedar & Oxford", photoUrl: "/api/data/photos/bench-photo",
@@ -170,5 +171,93 @@ describe("RabbleSession with the Worker's data", () => {
     const nearby = within(screen.getByRole("region", { name: "Near you" }));
     await waitFor(() => expect(nearby.queryByText("A bench")).not.toBeInTheDocument());
     expect(await screen.findByText("Your campaign wasn’t started. Try again.")).toBeInTheDocument();
+  });
+});
+
+// The seeded demo's ids, as the Worker sends them.
+const POTHOLE: FeedItem = {
+  kind: "Problem", id: "shattuck-pothole", title: "Pothole", location: "2160 Shattuck Ave", photoUrl: "/api/data/photos/seed-photo-pothole",
+  photoCount: 1, reportCount: 3, joinedCount: null, joinedByYou: false, yourReport: false, latestUpdate: null,
+  distanceMiles: null, createdAt: "2026-11-12T20:00:00Z",
+};
+const RESTROOMS: FeedItem = {
+  kind: "Campaign", id: "civic-center-restrooms", title: "Public restrooms open", location: "Civic Center Park", photoUrl: null,
+  photoCount: 0, reportCount: 0, joinedCount: 6, joinedByYou: false, yourReport: false, latestUpdate: null,
+  distanceMiles: null, createdAt: "2026-11-08T20:00:00Z",
+};
+
+/** The Worker's feed with the seeded items too, for the tests below. Other routes answer as in beforeEach. */
+function withSeededFeed() {
+  const fallback = vi.mocked(fetch).getMockImplementation()!;
+  vi.mocked(fetch).mockImplementation(async (input, init) => {
+    const url = String(input);
+    if (url.split("?")[0] === "/api/data/feed") {
+      const located = url.includes("latitude=");
+      const items = [BENCH, POTHOLE, RESTROOMS].map((item) => ({ ...item, distanceMiles: located ? 0.3 : null }));
+      return json({ items, stillThere: items[0] });
+    }
+    return fallback(input, init);
+  });
+}
+
+describe("RabbleSession shows the Worker's data and nothing else", () => {
+  afterEach(() => {
+    Object.defineProperty(navigator, "permissions", { configurable: true, value: undefined });
+    Object.defineProperty(navigator, "geolocation", { configurable: true, value: undefined });
+  });
+
+  it("counts a problem's reports on its Near you card", async () => {
+    withSeededFeed();
+    await renderAt("/");
+    const nearby = within(await screen.findByRole("region", { name: "Near you" }));
+    const card = (await nearby.findByText("Pothole")).closest<HTMLElement>('[role="listitem"]')!;
+    expect(within(card).getByText("3 reports")).toBeInTheDocument();
+  });
+
+  it("asks for Near you nearest first when the phone already allows location, and shows each distance", async () => {
+    withSeededFeed();
+    // An exact reading: the feed gets it rounded to three places, about 100 m, as Privacy says.
+    const getCurrentPosition = vi.fn((success: (position: unknown) => void) => success({ coords: { latitude: 37.870_412, longitude: -122.269_871, accuracy: 10 } }));
+    Object.defineProperty(navigator, "permissions", { configurable: true, value: { query: vi.fn(async () => ({ state: "granted" })) } });
+    Object.defineProperty(navigator, "geolocation", { configurable: true, value: { getCurrentPosition } });
+    await renderAt("/");
+    const nearby = within(await screen.findByRole("region", { name: "Near you" }));
+    expect(await nearby.findByText("Cedar & Oxford · 0.3 mi")).toBeInTheDocument();
+    expect(calls("/api/data/feed?latitude=37.87&longitude=-122.27", "GET").length).toBeGreaterThan(0);
+    expect(vi.mocked(fetch).mock.calls.some(([input]) => String(input).includes("37.8704"))).toBe(false);
+  });
+
+  it("never asks the phone for location just for Near you", async () => {
+    withSeededFeed();
+    const getCurrentPosition = vi.fn();
+    Object.defineProperty(navigator, "permissions", { configurable: true, value: { query: vi.fn(async () => ({ state: "prompt" })) } });
+    Object.defineProperty(navigator, "geolocation", { configurable: true, value: { getCurrentPosition } });
+    await renderAt("/");
+    const nearby = within(await screen.findByRole("region", { name: "Near you" }));
+    expect(await nearby.findByText("Cedar & Oxford")).toBeInTheDocument();
+    expect(getCurrentPosition).not.toHaveBeenCalled();
+    expect(calls("/api/data/feed", "GET").length).toBeGreaterThan(0);
+  });
+
+  it("leaves a problem the Worker doesn't have", async () => {
+    const router = await renderAt("/rabble/vine-sidewalk");
+    await waitFor(() => expect(router.state.location.pathname).toBe("/reports"));
+  });
+
+  it("says so on a page when the Worker can't be reached, and loads it on Try again", async () => {
+    let down = true;
+    const fallback = vi.mocked(fetch).getMockImplementation()!;
+    vi.mocked(fetch).mockImplementation(async (input, init) => {
+      if (down) throw new TypeError("Failed to fetch");
+      return fallback(input, init);
+    });
+    const router = await renderAt("/rabble/bench");
+    const notice = within(await screen.findByRole("region", { name: "Can’t reach FixFinder" }));
+    expect(router.state.location.pathname).toBe("/rabble/bench");
+    expect(screen.queryByText("Sample")).not.toBeInTheDocument();
+
+    down = false;
+    fireEvent.click(notice.getByRole("button", { name: "Try again" }));
+    expect(await screen.findByRole("heading", { level: 1, name: "Broken bench" })).toBeInTheDocument();
   });
 });

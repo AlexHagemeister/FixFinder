@@ -1,0 +1,80 @@
+// The shapes the screens use for the shared demo data (RabbleSession turns the Worker's answers into these), and the
+// helpers that read them.
+// GLOSSARY.md: a problem is one person's report; a rabble is everyone behind one problem; a campaign is a group of
+// people behind something a place is missing.
+
+import type { FeedKind } from "../ui/index.ts";
+import type { LocationDetail } from "../location/location-detail.ts";
+import { formatDate } from "./updates.ts";
+
+/** One thing a member wrote: a report for a rabble or problem, a comment for a campaign. */
+export interface MemberPost {
+  id?: string;
+  /** The member's first name and last initial, as the Worker sends it. The user's own posts have none. */
+  name?: string;
+  text: string;
+  when: string;
+  /** True for the user's own. */
+  yours?: boolean;
+}
+
+/** A problem, rabble, or campaign, as a card in a feed and on its own page. */
+export interface SessionItem {
+  id: string;
+  kind: FeedKind;
+  title: string;
+  place: string;
+  locationDetail?: LocationDetail;
+  distanceMiles?: number;
+  /** A photo's URL, or "pin" for a campaign with no photo. */
+  thumb: string;
+  photos?: number;
+  /** People in a rabble or campaign. A problem has none yet. */
+  joined?: number;
+  joinedByYou: boolean;
+  /** When the original report was sent, and to whom. */
+  submitted?: string;
+  posts: MemberPost[];
+  startedCampaign?: boolean;
+  /** Reports filed on the problem. */
+  reportCount?: number;
+  /** True when the user filed a report on the problem. */
+  yourReport?: boolean;
+}
+
+/** One report the user sent, for Your latest reports and its report detail page. */
+export interface FiledRabbleReport {
+  /** The report detail page's path is /reports/<id>. */
+  id: string;
+  problemId: string;
+  category: string;
+  photo?: string;
+  location: string;
+  responsibleParty: string;
+  /** Where FixFinder found the responsible party. */
+  source: { name: string; url: string };
+  /** The report text the user sent. */
+  sent: string;
+  /** The date it was sent, like "Nov 12". */
+  when: string;
+  filedAt: string;
+  usesRabblePhoto: boolean;
+  /** True once the Worker has it, so its photo is already in the item's photo count. */
+  saved?: boolean;
+}
+
+/** Report status's sent line: "Sent to Berkeley Public Works · Nov 12". */
+export function sentLine(responsibleParty: string, filedAt: string) {
+  return `Sent to ${responsibleParty} · ${formatDate(filedAt)}`;
+}
+
+/** The user's own report, not yet part of a rabble: it opens as a report, on its report detail page. */
+export function isOwnReport(item: SessionItem): boolean {
+  return item.kind === "Problem" && item.posts.some((post) => post.yours);
+}
+
+/** The page path for an item: the user's own report's /reports/…, or /rabble/…, /campaign/…, or /problem/…. */
+export function itemPath(item: SessionItem): string {
+  if (isOwnReport(item)) return `/reports/${item.id}`;
+  return `/${item.kind.toLowerCase()}/${item.id}`;
+}
