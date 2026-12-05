@@ -1,5 +1,6 @@
 /// <reference types="vitest/config" />
 import { defineConfig } from "vite";
+import { configDefaults } from "vitest/config";
 import react from "@vitejs/plugin-react";
 import { VitePWA } from "vite-plugin-pwa";
 
@@ -56,5 +57,7 @@ export default defineConfig({
   test: {
     environment: "jsdom",
     setupFiles: ["./src/test-setup.ts"],
+    // Agent worktrees under .claude/ hold whole copies of the repo, tests included. Their tests are not this checkout's.
+    exclude: [...configDefaults.exclude, ".claude/**"],
   },
 });
