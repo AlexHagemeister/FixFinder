@@ -73,7 +73,7 @@ This workflow is called GNADD. Its guide and agent skills are at [AlexHagemeiste
 
 **Sign-in.** Signing in uses Google only, through Better Auth running in the Worker at `/api/auth/...` (`worker/auth/`), with users and sessions in `fixfinder-demo`. Sign-in is asked for only at the moment an action needs it (see Sign-in prompt in the [glossary](GLOSSARY.md)), and nothing from photo to Sent asks. The Worker answers `/api/auth/...` only on the live host, branch previews, and localhost.
 
-**Seeding and resetting the demo data.** `scripts/seed-demo.ts` fills the database with fake Berkeley activity: 8 fake users, 7 problems (4 of them rabbles), and 2 campaigns. It is safe to run twice; a second run adds nothing and never overwrites what people have added since. Apply the migrations first, then:
+**Seeding and resetting the demo data.** `scripts/seed-demo.ts` fills the database with fake Berkeley activity: 8 fake users, 7 problems (4 of them rabbles), and 2 campaigns. Its data is in `scripts/seed-data.ts`, and its photos are in `src/ui/parts/`, credited in `src/ui/parts/CREDITS.md`. It is safe to run twice; a second run adds nothing and never overwrites what people have added since, so a change to a seeded row shows only after `--reset`. Apply the migrations first, then:
 
 ```sh
 bunx wrangler d1 migrations apply fixfinder-demo --local   # the local database, for dev:worker

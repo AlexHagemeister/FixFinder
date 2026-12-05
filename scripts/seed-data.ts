@@ -17,8 +17,12 @@ export const USERS = [
 ] as const;
 export type UserId = (typeof USERS)[number]["id"];
 
-/** Seed photos: the photos in src/ui/parts/, stored once each and shared by every row that uses them. */
-export const PHOTOS = ["bus-shelter", "graffiti", "pothole", "sidewalk", "street-sign", "street-sign-fixed", "streetlight"] as const;
+/** Seed photos: the photos in src/ui/parts/ (credited in src/ui/parts/CREDITS.md), stored once each and shared by every
+ * row that uses them. */
+export const PHOTOS = [
+  "bus-shelter", "bus-shelter-glass", "graffiti", "pothole", "pothole-curb", "sidewalk", "sidewalk-root", "street-sign", "street-sign-fixed",
+  "streetlight",
+] as const;
 export type PhotoName = (typeof PHOTOS)[number];
 export const photoId = (name: PhotoName) => `seed-photo-${name}`;
 
@@ -67,7 +71,7 @@ export const PROBLEMS: SeedProblem[] = [
     party: AC_TRANSIT,
     reports: [
       { id: "seed-report-shelter-1", by: "seed-maya", text: "Glass panel of the bus shelter is smashed. Shards all over the bench and sidewalk.", at: "2026-11-30T20:00:00Z", photo: "bus-shelter" },
-      { id: "seed-report-shelter-2", by: "seed-daniel", text: "Still broken this morning. Kids were sitting on the bench next to the glass.", at: "2026-12-01T20:00:00Z" },
+      { id: "seed-report-shelter-2", by: "seed-daniel", text: "Still broken this morning. Kids were sitting on the bench next to the glass.", at: "2026-12-01T20:00:00Z", photo: "bus-shelter-glass" },
     ],
     rabble: { startedBy: "seed-daniel", at: "2026-12-01T20:05:00Z", members: ["seed-daniel", "seed-maya", "seed-sam"] },
     updates: [{ id: "seed-update-shelter-1", kind: "still-there", text: "Broken glass is still on the bench.", at: "2026-12-01T20:00:00Z" }],
@@ -136,7 +140,7 @@ export const PROBLEMS: SeedProblem[] = [
     party: PUBLIC_WORKS,
     reports: [
       { id: "seed-report-rose-1", by: "seed-aisha", text: "Deep pothole in the northbound bike lane on Shattuck just past Rose. Had to swerve into traffic.", at: "2026-11-29T20:00:00Z", photo: "pothole" },
-      { id: "seed-report-rose-2", by: "seed-tom", text: "Same pothole, it's wider now. Someone put a cone in it.", at: "2026-12-01T20:00:00Z" },
+      { id: "seed-report-rose-2", by: "seed-tom", text: "Same pothole, it's wider now. Someone put a cone in it.", at: "2026-12-01T20:00:00Z", photo: "pothole-curb" },
     ],
     rabble: { startedBy: "seed-tom", at: "2026-12-01T20:05:00Z", members: ["seed-tom", "seed-aisha", "seed-maya", "seed-daniel"] },
     updates: [{ id: "seed-update-rose-1", kind: "still-there", text: "Someone put a cone beside the pothole.", at: "2026-12-01T20:00:00Z" }],
@@ -150,7 +154,7 @@ export const PROBLEMS: SeedProblem[] = [
     party: PUBLIC_WORKS,
     reports: [
       { id: "seed-report-vine-1", by: "seed-lena", text: "A sidewalk slab on Vine near Walnut is pushed up about three inches by a tree root.", at: "2026-11-24T20:00:00Z", photo: "sidewalk" },
-      { id: "seed-report-vine-2", by: "seed-priya", text: "Tripped here with a stroller. Hard to see at night.", at: "2026-11-26T20:00:00Z" },
+      { id: "seed-report-vine-2", by: "seed-priya", text: "Tripped here with a stroller. Hard to see at night.", at: "2026-11-26T20:00:00Z", photo: "sidewalk-root" },
     ],
     rabble: { startedBy: "seed-priya", at: "2026-11-26T20:05:00Z", members: ["seed-priya", "seed-lena"] },
     updates: [{ id: "seed-update-vine-1", kind: "still-there", text: "The raised slab is still hard to see at night.", at: "2026-11-26T20:00:00Z" }],

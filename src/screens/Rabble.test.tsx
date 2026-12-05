@@ -200,6 +200,8 @@ describe("Rabble, campaign, and problem pages", () => {
     const describePhoto = vi.spyOn(photoReader, "describePhoto");
     vi.spyOn(portalHandoff, "copyText").mockResolvedValue(true);
     await renderAt("/rabble/shattuck-rose-pothole");
+    // The seed gives the original report and the follow-up a photo each.
+    expect(screen.getByLabelText("2 photos")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Join the rabble" }));
     fireEvent.click(within(screen.getByRole("dialog", { name: "File your own report?" })).getByRole("button", { name: "Not now" }));
     takeReportPhoto();
@@ -220,8 +222,8 @@ describe("Rabble, campaign, and problem pages", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Done" }));
     const nearby = within(await screen.findByRole("region", { name: "Near you" }));
     const card = nearby.getByRole("button", { name: /Pothole in the bike lane/ });
-    expect(within(card).getByLabelText("2 photos")).toBeInTheDocument();
+    expect(within(card).getByLabelText("3 photos")).toBeInTheDocument();
     fireEvent.click(card);
-    expect(await screen.findByLabelText("2 photos")).toBeInTheDocument();
+    expect(await screen.findByLabelText("3 photos")).toBeInTheDocument();
   }, 10_000);
 });
