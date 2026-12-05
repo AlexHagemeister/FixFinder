@@ -23,3 +23,8 @@ model-calls.json
 .vscode/
 .idea/
 coverage/
+
+# Claude Code's local files: agent worktrees, this machine's preview servers, personal settings
+.claude/worktrees/
+.claude/launch.json
+.claude/settings.local.json
