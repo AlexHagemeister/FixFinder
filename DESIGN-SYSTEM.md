@@ -55,9 +55,7 @@ The older screens still use the classes in `src/styles.css`, but those classes' 
 | A label beside a field name | `Chip` (`sample`, `yours`, `ok`, `kind` for Rabble, Campaign, Problem) |
 | A state chip that opens a sheet about it (Joined opens Leave) | `Chip` with `onClick`: a button with a blue chevron and a 40 px tap target |
 | Something went wrong | `Notice`; `BigMark` at the top of a screen that stops the flow |
-| A question FixFinder can't answer, or steps the user takes outside FixFinder (the Home Screen steps, with `NumberedSteps` inside) | `Sheet` |
-| Confirming something that can't be undone (Delete account) | `Sheet` with Cancel as its `Button` and the action as `Button variant="text"` under it, so the easy tap keeps everything. Still no red (rule 1) |
-| A quick confirmation | `Toast` |
+| A question FixFinder can't answer, or steps the user takes outside FixFinder (the Home Screen steps, with `NumberedSteps` inside) | `Sheet` || A quick confirmation | `Toast` |
 | Text entry | `TextInput` (one line), `TextArea` (grows with its text) |
 | An optional on/off choice in a form | `Checkbox` with a tappable label |
 | A photo or its placeholder | `Thumb` |
