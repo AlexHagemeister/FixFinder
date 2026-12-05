@@ -11,8 +11,7 @@ import {
   BrandRow, Button, Carousel, Chip, Display, Feed, FeedCard, Highlight, Notice, ReportCard, Row, Rows, Screen, SectionHead,
   SeeAllCard, EmptyState,
 } from "../ui/index.ts";
-import { ProblemUpdateEditor, UpdateAction, UpdateConfirmation, updatePreview, useUpdateConfirmation } from "./ProblemUpdates.tsx";
-import { submittedLine } from "./samples.ts";
+import { latestUpdate, ProblemUpdateEditor, UpdateAction, UpdateConfirmation, useUpdateConfirmation } from "./ProblemUpdates.tsx";
 import type { OpenedFrom } from "./use-back.ts";
 
 // Home: the first screen. The headline says what FixFinder is for; the camera button in the dock below starts a
@@ -64,11 +63,9 @@ export function Home() {
                 title={report.category}
                 place={report.location}
                 photo={report.photo}
-                line={update ? updatePreview(update) : submittedLine(report)}
-                update={update && {
-                  byline: `${update.author ? `${update.author} · ` : ""}${formatDate(update.updatedAt)}`,
-                  fixed: update.kind === "fixed",
-                }}
+                sent={`Sent to ${report.responsibleParty}`}
+                sentOn={report.when}
+                update={update && latestUpdate(update, { preview: true })}
                 onClick={() => navigate(`/reports/${report.id}`, { state: FROM_HOME })}
               />
             );

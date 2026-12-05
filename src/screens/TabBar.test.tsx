@@ -57,11 +57,14 @@ describe("Placeholder screens", () => {
     // The user's own reports from Home are here too, each opening its report detail page.
     const pothole = items.find((item) => item.textContent?.includes("2160 Shattuck Ave"));
     expect(pothole).toHaveTextContent("Your report");
-    // A report of yours that became a rabble shows as the rabble, tagged Your report, with its report status.
+    // A report of yours that became a rabble shows as the rabble, tagged Your report. No Submitted status: a card
+    // says Fixed only while the newest problem update marks it fixed.
     const streetlight = items.find((item) => item.textContent?.includes("Streetlight out"));
     expect(streetlight).toHaveTextContent("Rabble");
     expect(streetlight).toHaveTextContent("Your report");
-    expect(streetlight).toHaveTextContent("Submitted");
+    expect(streetlight).not.toHaveTextContent(/Submitted|Fixed/);
+    const sign = items.find((item) => item.textContent?.includes("Missing street sign"));
+    expect(sign).toHaveTextContent("Fixed");
     expect(items.some((item) => item.textContent?.includes("Campaign"))).toBe(true);
 
     fireEvent.click(within(pothole!).getAllByRole("button")[0]);

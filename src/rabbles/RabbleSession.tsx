@@ -313,7 +313,7 @@ const RabbleSessionContext = createContext<{
   startCampaign: (goal: string, location: string, photo: File | null) => void;
   addUpdate: (problemId: string, kind: ProblemUpdateKind, text?: string) => string;
   undoUpdate: (problemId: string, updateId: string) => void;
-  /** The update the user just saved on each problem's page, so Undo survives Show more and Done (Nielsen 3). */
+  /** The update the user just saved on each problem's page, so Undo survives a trip to Problem updates and back (Nielsen 3). */
   lastSavedUpdate: Record<string, string>;
   rememberSavedUpdate: (problemId: string, updateId: string | undefined) => void;
   /** The problem whose Problem updates page is open, so its page knows it is coming back from there. */

@@ -12,10 +12,10 @@ export { ActionButton, BackButton, Button, ButtonPair, ExternalLink, PhotoOverla
 export { BigMark, Chip, Notice, Toast } from "./Feedback.tsx";
 export { Icon, ICON_NAMES, type IconName } from "./Icon.tsx";
 export { Checkbox, TextArea, TextInput } from "./Inputs.tsx";
-export { Feed, FeedCard, FeedStatus, type FeedKind } from "./FeedCard.tsx";
+export { Feed, FeedCard, type FeedKind } from "./FeedCard.tsx";
 export { Fact, Field, Group, GroupRow, Row, Rows, SummaryRow, Thumb } from "./Lists.tsx";
 export { Dock, PhotoButton } from "./Navigation.tsx";
-export { Carousel, EmptyState, HistoryTimeline, REPORT_STATUSES, ReportCard, ReportPhoto, ReportRow, ReportStatus, SeeAllCard, StatusTimeline, statusIcon, statusWords, type HistoryEntry, type ReportStatusName } from "./Report.tsx";
+export { Carousel, EmptyState, HistoryTimeline, ReportCard, ReportPhoto, ReportRow, ReportStatus, SeeAllCard, type HistoryEntry, type LatestUpdate } from "./Report.tsx";
 export { BrandRow, Screen, TopBar } from "./Screen.tsx";
 export { Sheet } from "./Sheet.tsx";
 export { NumberedSteps, Quote, StepList, type StepStatusName } from "./Steps.tsx";

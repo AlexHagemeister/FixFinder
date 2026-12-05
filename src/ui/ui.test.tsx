@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { describe, expect, it, vi } from "vitest";
-import { Button, PhotoButton, ReportPhoto, ReportRow, ReportStatus, Sheet, StatusTimeline, StepList } from "./index.ts";
+import { Button, PhotoButton, ReportCard, ReportPhoto, ReportRow, ReportStatus, Sheet, StepList } from "./index.ts";
 import { PartsPage } from "./PartsPage.tsx";
 
 describe("design system parts", () => {
@@ -20,43 +20,54 @@ describe("design system parts", () => {
     expect(joined).toHaveAttribute("aria-pressed", "true");
   });
 
-  it("says the report status in words, and turns green only once the newest update reported it fixed", () => {
+  it("says where a report was sent and when, with no steps and nothing about the city's case", () => {
+    const { container } = render(<ReportStatus sent="Sent to Berkeley Public Works · Nov 12" />);
+    expect(screen.getByText("Sent to Berkeley Public Works · Nov 12")).toHaveClass("ui-sent-line");
+    expect(container.querySelector(".ui-latest-update")).toBeNull();
+    expect(container.querySelector(".ui-dot, li")).toBeNull();
+    expect(container).not.toHaveTextContent(/submitted|received|resolved|in progress|latest update/i);
+  });
+
+  it("shows the latest problem update under the sent line, green with a check only when it is marked fixed", () => {
     render(
       <>
-        <ReportStatus status="Submitted" updated line="Still fills with water after rain." />
-        <ReportStatus status="Fixed" updated line="The street sign is back on its post." />
+        <ReportStatus sent="Sent to Berkeley Public Works · Nov 12" update={{ text: "Still fills with water after rain.", byline: "Nov 16" }} />
+        <ReportStatus sent="Sent to Berkeley Public Works · Oct 28" update={{ text: "The street sign is back on its post.", byline: "Lena O. · Nov 6", fixed: true }} />
       </>,
     );
-    expect(screen.getByRole("img", { name: "Report status: Latest update" })).toBeInTheDocument();
-    expect(screen.getByRole("img", { name: "Report status: Reported fixed" })).toBeInTheDocument();
-    expect(screen.getByText("Still fills with water after rain.")).not.toHaveClass("is-ok");
-    expect(screen.getByText("The street sign is back on its post.")).toHaveClass("is-ok");
+    const open = screen.getByText("Still fills with water after rain.").closest(".ui-status-item");
+    const fixed = screen.getByText("The street sign is back on its post.").closest(".ui-status-item");
+    expect(open).not.toHaveClass("is-ok");
+    expect(fixed).toHaveClass("is-ok");
+    expect(screen.getAllByRole("img", { name: "Reported fixed" })).toHaveLength(1);
+    expect(fixed).toContainElement(screen.getByRole("img", { name: "Reported fixed" }));
+    expect(screen.getByText("Lena O. · Nov 6")).toBeInTheDocument();
   });
 
-  it("shows Submitted, Latest update, and Reported fixed, and never says received", () => {
-    const { container } = render(<StatusTimeline submitted="Sent to Berkeley Public Works · Nov 12" update="The streetlight is still out." />);
-    const steps = [...container.querySelectorAll("li")];
-    expect(steps.map((step) => step.querySelector(".ui-timeline-title")?.textContent)).toEqual(["Submitted", "Latest update", "Reported fixed"]);
-    expect(steps.map((step) => step.classList.contains("is-todo"))).toEqual([false, false, true]);
-    expect(steps[1]).toHaveAttribute("aria-current", "step");
-    expect(container).not.toHaveTextContent(/received/i);
+  it("puts the same Report status on a report card: the sent line, then the latest update", () => {
+    render(<ReportCard title="Pothole" place="2160 Shattuck Ave" sent="Sent to Berkeley Public Works" sentOn="Nov 12" update={{ text: "Still fills with water after rain.", byline: "Nov 16" }} />);
+    const card = screen.getByRole("button");
+    expect(card.querySelector(".ui-report-status")).toHaveClass("is-compact");
+    // The date gets its own line on a card, so a narrow card never breaks the sent line before it.
+    expect(screen.getByText("Sent to Berkeley Public Works").nextElementSibling).toHaveTextContent(/^Nov 12$/);
+    expect(card).toHaveTextContent("Sent to Berkeley Public WorksNov 12Still fills with water after rain.Nov 16");
+    expect(card.querySelector("a")).toBeNull();
   });
 
-  it("reaches Reported fixed, in green, only when given the newest update's fix", () => {
-    const { container } = render(<StatusTimeline submitted="Sent · Oct 28" update="Still missing." fixed="The street sign is back on its post." />);
-    const steps = [...container.querySelectorAll("li")];
-    expect(steps[2]).toHaveAttribute("aria-current", "step");
-    expect(steps[2].querySelector(".ui-dot")).toHaveClass("is-ok");
+  it("puts the sent date after the sent line on a page, with Add update and the Problem updates link under it", () => {
+    render(
+      <MemoryRouter>
+        <ReportStatus sent="Sent to Caltrans" sentOn="Nov 30" action={<Button variant="outline">Add update</Button>} history={{ to: "/updates/x" }} />
+      </MemoryRouter>,
+    );
+    expect(screen.getByText(/^Sent to Caltrans · Nov 30$/)).toHaveClass("ui-sent-line");
+    expect(screen.getByRole("link", { name: "Problem updates" })).toHaveAttribute("href", "/updates/x");
+    expect(screen.getByRole("button", { name: "Add update" })).toBeInTheDocument();
   });
 
-  it("calls the update before the fix Earlier update, and leaves the step out when there is none", () => {
-    const titles = (container: HTMLElement) => [...container.querySelectorAll(".ui-timeline-title")].map((title) => title.textContent);
-    const withEarlier = render(<StatusTimeline submitted="Sent · Oct 28" update="Still missing." fixed="The street sign is back on its post." />);
-    expect(titles(withEarlier.container)).toEqual(["Submitted", "Earlier update", "Reported fixed"]);
-    withEarlier.unmount();
-    const fixedOnly = render(<StatusTimeline submitted="Sent · Oct 28" fixed="The street sign is back on its post." />);
-    expect(titles(fixedOnly.container)).toEqual(["Submitted", "Reported fixed"]);
-    expect(fixedOnly.container.querySelectorAll("li")[1]).toHaveAttribute("aria-current", "step");
+  it("draws no divider above the latest update when FixFinder doesn't know where the report went", () => {
+    const { container } = render(<ReportStatus update={{ text: "Still there", byline: "Nov 16" }} />);
+    expect(container.querySelectorAll(".ui-status-item")).toHaveLength(1);
   });
 
   it("puts the photo from whoever reported it fixed beside the first one, labeled Before and After", () => {
@@ -67,9 +78,15 @@ describe("design system parts", () => {
     expect(screen.getByText("After")).toBeInTheDocument();
   });
 
-  it("shows a report row's status and date on one line", () => {
-    render(<ReportRow title="Missing street sign" place="Hearst Ave & Oxford St" status="Fixed" date="Nov 6" />);
-    expect(screen.getByText("Fixed · Nov 6")).toHaveClass("ui-rstatus", "is-ok");
+  it("shows a report row's status and date on one line: Sent, or Reported fixed in green", () => {
+    render(
+      <>
+        <ReportRow title="Pothole" place="2160 Shattuck Ave" date="Nov 14" />
+        <ReportRow title="Missing street sign" place="Hearst Ave & Oxford St" fixed date="Nov 6" />
+      </>,
+    );
+    expect(screen.getByText("Sent · Nov 14")).not.toHaveClass("is-ok");
+    expect(screen.getByText("Reported fixed · Nov 6")).toHaveClass("ui-rstatus", "is-ok");
   });
 
   it("marks each step of the step list with its status", () => {

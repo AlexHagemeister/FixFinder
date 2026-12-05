@@ -28,7 +28,7 @@ import { PhotoInput } from "./PhotoInput.tsx";
 import { ProblemUpdateStatus } from "./ProblemUpdates.tsx";
 import { CampaignCommentEditor, CampaignComments } from "./CampaignComments.tsx";
 import { submittedLine } from "./samples.ts";
-import { afterPhoto, formatDate, reportStatus } from "../rabbles/updates.ts";
+import { afterPhoto, formatDate, reportedFixed } from "../rabbles/updates.ts";
 import { useBack, type OpenedFrom } from "./use-back.ts";
 import { joinAction, startRabbleAction } from "../signin/actions.ts";
 import { useSignIn } from "../signin/SignIn.tsx";
@@ -86,7 +86,7 @@ function SummarySection({ item, fail }: { item: SampleItem; fail: boolean }) {
   // The summary reads members' posts, not problem updates. Once the newest update says it's fixed, How long would
   // still describe a problem that's there, so it's left out rather than contradict Report status (Nielsen 1).
   const { updates } = useRabbleSession();
-  const fixed = reportStatus(updates[item.id] ?? []) === "Fixed";
+  const fixed = reportedFixed(updates[item.id] ?? []);
   const points = done?.points.filter((point) => !(fixed && point.label === "How long")) ?? [];
   return (
     <section aria-labelledby="summary-title" aria-busy={summary === "working"}>
@@ -252,7 +252,7 @@ function CommunityDetail({ item }: { item: SampleItem }) {
         </Small>
       </div>
       {item.kind !== "Campaign" && (
-        <ProblemUpdateStatus problemId={item.id} backLabel={item.kind} submitted={ownReports[0] ? submittedLine(ownReports[0]) : item.submitted} />
+        <ProblemUpdateStatus problemId={item.id} backLabel={item.kind} sent={ownReports[0] ? submittedLine(ownReports[0]) : item.submitted} />
       )}
       {item.posts.length > 0 && <SummarySection item={item} fail={params.get("summary") === "fail"} />}
       {item.kind === "Campaign" ? <CampaignComments item={item} /> : <section className="posts" aria-labelledby="posts-title">

@@ -45,6 +45,8 @@ describe("Rabble, campaign, and problem pages", () => {
     const status = within(screen.getByRole("region", { name: "Report status" }));
     expect(status.getByText("The streetlight was out again last night.")).toBeInTheDocument();
     expect(status.getByText(/Marcus T. · Nov 20/)).toBeInTheDocument();
+    expect(status.getByText("Sent to Berkeley Public Works · Nov 12")).toBeInTheDocument();
+    expect(status.getByRole("link", { name: "Problem updates" })).toHaveAttribute("href", "/updates/telegraph-streetlight");
     expect(screen.getByRole("list", { name: "Summarizing" })).toHaveTextContent("Reading 3 reports");
 
     expect(await screen.findByText(/out for over a week/, undefined, WAIT)).toBeInTheDocument();
@@ -206,10 +208,10 @@ describe("Rabble, campaign, and problem pages", () => {
     fireEvent.click(reports.getByRole("button", { name: /Your report/ }));
     expect(await screen.findByRole("heading", { name: "Pothole in the bike lane" })).toBeInTheDocument();
     expect(screen.getByText("The bike lane is blocked by a deep pothole.")).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("link", { name: "Show more" }));
+    fireEvent.click(screen.getByRole("link", { name: "Problem updates" }));
     expect(await screen.findByRole("heading", { name: "Problem updates" })).toBeInTheDocument();
     const history = screen.getAllByRole("listitem");
-    expect(history[0]).toHaveTextContent("Submitted");
+    expect(history[0]).toHaveTextContent("Report filed");
     expect(history.slice(1, -1).some((entry) => entry.textContent?.includes("Report filed"))).toBe(true);
     expect(history.at(-1)).toHaveTextContent("The bike lane is blocked by a deep pothole.");
   }, 10_000);
