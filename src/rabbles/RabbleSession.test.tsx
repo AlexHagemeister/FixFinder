@@ -37,14 +37,18 @@ function json(body: unknown, status = 200) {
 }
 
 let serverUpdates: ProblemUpdate[];
+let signedIn: boolean;
 
 beforeEach(() => {
   serverUpdates = [];
+  signedIn = false;
   vi.mocked(fetch).mockImplementation(async (input, init) => {
     const url = String(input);
     const method = init?.method ?? "GET";
     if (url === "/api/data/feed") return json({ items: [BENCH, FOUNTAIN], stillThere: BENCH });
-    if (url === "/api/data/me") return json({ error: "sign-in-required" }, 401);
+    if (url === "/api/data/me") {
+      return signedIn ? json({ user: { id: "u1", name: "Sam P." }, reports: [], items: [] }) : json({ error: "sign-in-required" }, 401);
+    }
     if (url === "/api/data/problems/bench" && method === "GET") return json(benchDetail(serverUpdates));
     if (url === "/api/data/problems/bench/updates" && method === "POST") {
       const body = JSON.parse(String(init!.body)) as { kind: ProblemUpdate["kind"]; text?: string };
@@ -111,13 +115,29 @@ describe("RabbleSession with the Worker's data", () => {
     await waitFor(() => expect(status.queryByText("Still broken")).not.toBeInTheDocument());
   });
 
-  it("takes a join back when the Worker asks for sign-in", async () => {
+  it("asks a signed-out user to sign in before joining, and Not now changes nothing", async () => {
     await renderAt("/");
     const nearby = within(await screen.findByRole("region", { name: "Near you" }));
+    fireEvent.click(await nearby.findByRole("button", { name: "Join campaign: A fountain at the park" }));
+    // No "joined" flash that gets taken back: the prompt asks first.
+    expect(screen.getByRole("dialog", { name: "Sign in to join the campaign" })).toBeInTheDocument();
+    expect(nearby.getByText("8 joined")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Not now" }));
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(nearby.getByText("8 joined")).toBeInTheDocument();
+    expect(calls("/api/data/joins")).toHaveLength(0);
+  });
+
+  it("takes a join back when the Worker asks for sign-in anyway, and asks to sign in", async () => {
+    signedIn = true;
+    await renderAt("/");
+    const nearby = within(await screen.findByRole("region", { name: "Near you" }));
+    await waitFor(() => expect(calls("/api/data/me", "GET").length).toBeGreaterThan(0));
     fireEvent.click(await nearby.findByRole("button", { name: "Join campaign: A fountain at the park" }));
     expect(nearby.getByText("9 joined")).toBeInTheDocument();
     await waitFor(() => expect(nearby.getByText("8 joined")).toBeInTheDocument());
     expect(calls("/api/data/joins")).toHaveLength(1);
+    expect(await screen.findByRole("dialog", { name: "Sign in to join the campaign" })).toBeInTheDocument();
   });
 
   it("leaves a page whose detail failed to load, instead of waiting on it", async () => {
@@ -130,6 +150,7 @@ describe("RabbleSession with the Worker's data", () => {
       static createObjectURL = vi.fn(() => "blob:campaign-photo");
       static revokeObjectURL = vi.fn();
     });
+    signedIn = true;
     await renderAt("/");
     await within(await screen.findByRole("region", { name: "Near you" })).findByText("Broken bench");
     fireEvent.click(screen.getByRole("button", { name: "Start a campaign" }));
@@ -143,8 +164,9 @@ describe("RabbleSession with the Worker's data", () => {
     const body = JSON.parse(String(calls("/api/data/campaigns")[0]![1]!.body)) as Record<string, unknown>;
     expect(body).toMatchObject({ goal: "A bench", location: "Cedar Rose Park", photoId: "new-photo" });
     expect(typeof body.id).toBe("string");
-    // The Worker refused it here, so it is taken back off Near you.
+    // The Worker refused it here, so it is taken back off Near you, and Home says so (Nielsen 1).
     const nearby = within(screen.getByRole("region", { name: "Near you" }));
     await waitFor(() => expect(nearby.queryByText("A bench")).not.toBeInTheDocument());
+    expect(await screen.findByText("Your campaign wasn’t started. Try again.")).toBeInTheDocument();
   });
 });

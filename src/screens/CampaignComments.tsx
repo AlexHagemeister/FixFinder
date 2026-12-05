@@ -2,6 +2,8 @@ import { useId, useState, type FormEvent } from "react";
 import { useRabbleSession } from "../rabbles/RabbleSession.tsx";
 import { type SampleItem } from "../rabbles/samples.ts";
 import { formatDate } from "../rabbles/updates.ts";
+import { commentAction } from "../signin/actions.ts";
+import { useSignIn } from "../signin/SignIn.tsx";
 import { Button, Chip, Row, Rows, SectionHead, Sheet, Small, TextArea } from "../ui/index.ts";
 
 export function CampaignComments({ item }: { item: SampleItem }) {
@@ -29,13 +31,15 @@ export function CampaignComments({ item }: { item: SampleItem }) {
 
 export function CampaignCommentEditor({ item, onClose }: { item: SampleItem; onClose: () => void }) {
   const { addCampaignComment } = useRabbleSession();
+  const { guard } = useSignIn();
   const [draft, setDraft] = useState("");
   const formId = useId();
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!draft.trim()) return;
-    addCampaignComment(item, draft);
+    // Commenting needs a member, so a signed-out user rarely gets here; a session that ran out does, and is asked.
+    guard({ action: commentAction(item.id, draft.trim()), after: `/campaign/${item.id}` }, () => addCampaignComment(item, draft));
     onClose();
   }
 

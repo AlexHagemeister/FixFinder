@@ -4,6 +4,8 @@ import { useReportFlow } from "../flow/flow-context.ts";
 import { communityPhotoCount, useRabbleSession } from "../rabbles/RabbleSession.tsx";
 import { itemPath } from "../rabbles/samples.ts";
 import { formatDate } from "../rabbles/updates.ts";
+import { joinAction, startRabbleAction } from "../signin/actions.ts";
+import { useSignIn } from "../signin/SignIn.tsx";
 import {
   BrandRow, Button, Carousel, Chip, Display, Feed, FeedCard, Highlight, Notice, ReportCard, Row, Rows, Screen, SectionHead,
   SeeAllCard,
@@ -20,7 +22,8 @@ const FROM_HOME: OpenedFrom = { backLabel: "Home" };
 
 export function Home() {
   const { notice } = useReportFlow();
-  const { live, nearby, stillThere, latestReports, join, startRabble, filedReports, updates } = useRabbleSession();
+  const { live, nearby, stillThere, latestReports, join, startRabble, filedReports, updates, refusal } = useRabbleSession();
+  const { guard } = useSignIn();
   const navigate = useNavigate();
   const { hash } = useLocation();
   const nearbySection = useRef<HTMLElement>(null);
@@ -41,6 +44,7 @@ export function Home() {
           See something <Highlight>broken?</Highlight>
         </Display>
         {notice && <Notice>{notice}</Notice>}
+        {refusal && <Notice>{refusal}</Notice>}
       </div>
 
       <section className="ui-bleed" aria-label="Your latest reports">
@@ -86,13 +90,18 @@ export function Home() {
                 onOpen={() => navigate(itemPath(item), { state: FROM_HOME })}
                 end={item.joinedByYou ? <span role="status"><Chip tone="ok" icon="check">Joined</Chip></span> : (
                   <Button variant="outline" aria-label={`${action}: ${item.title}`} onClick={() => {
+                    // Signed out, the sign-in prompt asks first, and the user lands back here in Near you after Google.
                     if (item.kind === "Problem") {
-                      startRabble(item);
-                      navigate(`/rabble/${item.id}`, { state: { ...FROM_HOME, offerReport: true } });
+                      guard({ action: startRabbleAction(item.id), after: "/#near-you" }, () => {
+                        startRabble(item);
+                        navigate(`/rabble/${item.id}`, { state: { ...FROM_HOME, offerReport: true } });
+                      });
                       return;
                     }
-                    join(item);
-                    if (item.kind === "Rabble") navigate(itemPath(item), { state: { ...FROM_HOME, offerReport: true } });
+                    guard({ action: joinAction({ kind: item.kind, id: item.id }), after: "/#near-you" }, () => {
+                      join(item);
+                      if (item.kind === "Rabble") navigate(itemPath(item), { state: { ...FROM_HOME, offerReport: true } });
+                    });
                   }}>{action}</Button>
                 )}
               />

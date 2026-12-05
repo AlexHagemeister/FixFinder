@@ -6,6 +6,8 @@ import { copyText, portalClipboardText, portalTestModeLine } from "../flow/porta
 import type { LookupChannel } from "../lookup/lookup.ts";
 import { formatDate } from "../rabbles/updates.ts";
 import { useRabbleSession } from "../rabbles/RabbleSession.tsx";
+import { useSignIn } from "../signin/SignIn.tsx";
+import type { SentEntry } from "./Sent.tsx";
 import {
   ActionButton, BackButton, Button, Display, ExternalLink, Field, Icon, Notice, NumberedSteps, Rows, Screen, Sheet,
   Small, SummaryRow, TextArea, Toast, TopBar, Value,
@@ -29,7 +31,8 @@ const CHANNEL_KIND_WORDS: Record<LookupChannel["kind"], string> = {
 // piece of work.
 export function CheckReport() {
   const { photo, location, correctedLocation, description, result, reportText, rabbleReport, setReportText } = useReportFlow();
-  const { recordRabbleReport } = useRabbleSession();
+  const { recordRabbleReport, live } = useRabbleSession();
+  const { needed: signInNeeded } = useSignIn();
   const navigate = useNavigate();
   const [askSentOpen, setAskSentOpen] = useState(false);
   const [openingMail, setOpeningMail] = useState(false);
@@ -64,23 +67,28 @@ export function CheckReport() {
   const testMode = isEmail ? testModeLine("check", result.channel.value) : isForm ? portalTestModeLine("check") : null;
   const copyNow = () => copyText(portalClipboardText(shownText, shownLocation?.location ?? null));
 
+  // Saves the report to My reports when no sign-in is needed: signed in, or a rabble report in the samples (kept for
+  // the session). Signed out, nothing is saved here and Sent offers to save it, so nothing on the way to Sent asks the
+  // user to sign in (VISION invariant 3). Sent gets the report's id and text either way.
   function confirmFiled() {
-    if (rabbleReport && photo && result && description) {
+    const reportId = rabbleReport?.reportId ?? crypto.randomUUID();
+    if (photo && result && description && !signInNeeded && (rabbleReport || live)) {
       const filedAt = new Date().toISOString();
       recordRabbleReport({
-        id: rabbleReport.reportId,
-        problemId: rabbleReport.rabbleId,
+        id: reportId,
+        problemId: rabbleReport?.rabbleId ?? "",
         filedAt,
-        usesRabblePhoto: Boolean(rabbleReport.usesRabblePhoto),
+        usesRabblePhoto: Boolean(rabbleReport?.usesRabblePhoto),
         category: description.text,
         location: shownLocation?.location ?? "Location name unavailable",
         responsibleParty: result.responsibleParty,
         source: result.source,
         sent: shownText,
         when: formatDate(filedAt),
-      }, photo.file);
+      }, photo.file, rabbleReport ? undefined : shownLocation?.detail);
     }
-    navigate("/sent", { replace: true });
+    const entry: SentEntry = { reportId, reportText: shownText };
+    navigate("/sent", { replace: true, state: entry });
   }
 
   function handleCopy() {

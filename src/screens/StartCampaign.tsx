@@ -3,6 +3,8 @@ import { useNavigate } from "react-router";
 import { findLocation, type FoundLocation } from "../location/location-detail.ts";
 import { getPosition } from "../location/position.ts";
 import { useRabbleSession } from "../rabbles/RabbleSession.tsx";
+import { startCampaignAction } from "../signin/actions.ts";
+import { useSignIn } from "../signin/SignIn.tsx";
 import { BackButton, Button, ButtonPair, Chip, Notice, Screen, Small, TextInput, TitleHead, TopBar } from "../ui/index.ts";
 import { ChangeLocation } from "./ChangeLocation.tsx";
 import { PhotoInput } from "./PhotoInput.tsx";
@@ -12,6 +14,7 @@ export function StartCampaign() {
   const navigate = useNavigate();
   const back = useBack("Home", "/");
   const { startCampaign } = useRabbleSession();
+  const { guard } = useSignIn();
   const [goal, setGoal] = useState("");
   const [location, setLocation] = useState("");
   const [found, setFound] = useState<FoundLocation>();
@@ -41,8 +44,11 @@ export function StartCampaign() {
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (finding || !goal.trim() || !location.trim()) return;
-    startCampaign(goal.trim(), location.trim(), photo);
-    navigate("/#near-you", { replace: true });
+    // Signed out, the sign-in prompt asks first; after Google the user lands in Near you, where the campaign shows.
+    guard({ action: startCampaignAction(goal.trim(), location.trim(), photo), after: "/#near-you" }, () => {
+      startCampaign(goal.trim(), location.trim(), photo);
+      navigate("/#near-you", { replace: true });
+    });
   }
 
   return (

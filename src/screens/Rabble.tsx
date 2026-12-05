@@ -30,6 +30,8 @@ import { CampaignCommentEditor, CampaignComments } from "./CampaignComments.tsx"
 import { submittedLine } from "./samples.ts";
 import { afterPhoto, formatDate, reportStatus } from "../rabbles/updates.ts";
 import { useBack, type OpenedFrom } from "./use-back.ts";
+import { joinAction, startRabbleAction } from "../signin/actions.ts";
+import { useSignIn } from "../signin/SignIn.tsx";
 
 type CommunityEntry = Partial<OpenedFrom> & { offerReport?: boolean };
 
@@ -136,7 +138,8 @@ function CommunityDetail({ item }: { item: SampleItem }) {
   const state = location.state as CommunityEntry | null;
   const navigate = useNavigate();
   const back = useBack("My reports", "/reports");
-  const { startRabble, join, filedReports, updates } = useRabbleSession();
+  const { startRabble, join, filedReports, updates, refusal } = useRabbleSession();
+  const { guard } = useSignIn();
   const ownReports = filedReports.filter((report) => report.problemId === item.id);
   const { startReport } = useReportFlow();
   const photoInput = useRef<HTMLInputElement>(null);
@@ -192,11 +195,12 @@ function CommunityDetail({ item }: { item: SampleItem }) {
 
   // The bottom action follows the page and membership state.
   let action = null;
+  // Signed out, joining and starting ask to sign in first, and the user lands back on this page after Google.
   if (!item.joinedByYou && words.join) action = (
-    <Button icon="plus" onClick={() => {
+    <Button icon="plus" onClick={() => guard({ action: joinAction({ kind: item.kind as "Rabble" | "Campaign", id: item.id }), after: location.pathname }, () => {
       join(item);
       if (item.kind === "Rabble") setOfferReport(true);
-    }}>{words.join}</Button>
+    })}>{words.join}</Button>
   );
   else if (item.kind === "Campaign" && item.joinedByYou) {
     action = <Button icon="plus" onClick={() => setAddingComment(true)}>Add comment</Button>;
@@ -209,10 +213,10 @@ function CommunityDetail({ item }: { item: SampleItem }) {
     );
   }
   else if (item.kind === "Problem" && !isOwnReport(item)) {
-    action = <Button icon="plus" onClick={() => {
+    action = <Button icon="plus" onClick={() => guard({ action: startRabbleAction(item.id), after: `/rabble/${item.id}` }, () => {
       startRabble(item);
       navigate(`/rabble/${item.id}`, { state: { backLabel: state?.backLabel, offerReport: true }, replace: true });
-    }}>Start a rabble</Button>;
+    })}>Start a rabble</Button>;
   }
 
   return (
@@ -242,6 +246,7 @@ function CommunityDetail({ item }: { item: SampleItem }) {
         <Small>
           {item.place} · {item.joined === undefined ? `${item.posts.length} report` : `${item.joined} joined`}
         </Small>
+        {refusal && <Notice>{refusal}</Notice>}
       </div>
       {item.kind !== "Campaign" && (
         <ProblemUpdateStatus problemId={item.id} backLabel={item.kind} submitted={ownReports[0] ? submittedLine(ownReports[0]) : item.submitted} />

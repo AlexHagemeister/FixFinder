@@ -75,8 +75,10 @@ describe("Placeholder screens", () => {
     expect(settings).toHaveTextContent("Reports are sent from");
     expect(settings).toHaveTextContent("Location");
     expect(settings).toHaveTextContent("Appearance");
-    // The dock sits outside the screen: a sample row that looked tappable would be a false signifier.
-    expect(within(screen.getByRole("main")).queryAllByRole("button")).toHaveLength(0);
+    // A sample row that looked tappable would be a false signifier.
+    expect(within(settings).queryAllByRole("button")).toHaveLength(0);
     expect(within(screen.getByRole("main")).queryAllByRole("link")).toHaveLength(0);
+    // Signed out, the account section offers sign-in (issue #74).
+    expect(await screen.findByRole("button", { name: "Sign in with Google" })).toBeInTheDocument();
   });
 });
