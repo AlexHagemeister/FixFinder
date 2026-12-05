@@ -148,34 +148,54 @@ export function genericSummary(item: SampleItem): Written {
   return { headline, points };
 }
 
-/** The hand-written summary when it was written for as many posts as the item has now, or else the generic one. */
-function written(item: Summarizable): Written {
+/** A summary as kept: without its Momentum point, and `momentum` saying how to word it if it has one. */
+type Kept = Written & { momentum?: string };
+
+/**
+ * The hand-written summary when it was written for as many posts as the item has now, or else the generic one. The
+ * Momentum point is added from the current joined count each time it is shown, so joining doesn't restart the
+ * summary, and a join taken back shows the right number.
+ */
+function written(item: Summarizable): Kept {
   const hand = STAND_IN_SUMMARIES[item.id];
-  if (!hand || hand.posts !== postCount(item)) return genericSummary(item);
-  const points = [...hand.points];
-  if (hand.momentum && item.joined) points.push({ label: "Momentum", text: `${item.joined} joined ${hand.momentum}.` });
-  return { headline: hand.headline, points };
+  if (hand && hand.posts === postCount(item)) {
+    return { headline: hand.headline, points: hand.points, ...(hand.momentum ? { momentum: ` ${hand.momentum}` } : {}) };
+  }
+  const generic = genericSummary(item);
+  return {
+    headline: generic.headline,
+    points: generic.points.filter((point) => point.label !== "Momentum"),
+    ...(item.kind === "Problem" ? {} : { momentum: "" }),
+  };
+}
+
+function withMomentum(done: Kept, item: Summarizable): Summary {
+  const points = done.momentum !== undefined && item.joined
+    ? [...done.points, { label: "Momentum", text: `${item.joined} joined${done.momentum}.` }]
+    : done.points;
+  return { outcome: "summarized", headline: done.headline, points, sample: true };
 }
 
 // A summary is kept once made, so opening the page again shows it straight away and costs nothing. It is kept by id
 // and post count, so a new report or comment gets a new summary instead of the old one.
-const kept = new Map<string, Summary>();
+const kept = new Map<string, Kept>();
 
 function keyFor(item: Summarizable): string {
-  return `${item.id}#${postCount(item)}#${item.joined ?? ""}`;
+  return `${item.id}#${postCount(item)}`;
 }
 
 export function keptSummary(item: Summarizable): Summary | undefined {
-  return kept.get(keyFor(item));
+  const done = kept.get(keyFor(item));
+  return done && withMomentum(done, item);
 }
 
 /** `fail` makes the stand-in answer as if the summarizer were unreachable, to show that state. */
 export async function summarize(item: Summarizable, { fail = false } = {}): Promise<Summary> {
-  const done = kept.get(keyFor(item));
+  const done = keptSummary(item);
   if (done) return done;
   await new Promise((resolve) => setTimeout(resolve, STAND_IN_DELAY_MS));
   if (fail) return { outcome: "unreachable" };
-  const summary: Summary = { outcome: "summarized", ...written(item), sample: true };
-  kept.set(keyFor(item), summary);
-  return summary;
+  const made = written(item);
+  kept.set(keyFor(item), made);
+  return withMomentum(made, item);
 }

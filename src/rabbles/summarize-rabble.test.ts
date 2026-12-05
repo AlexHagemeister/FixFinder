@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { SampleItem } from "./samples.ts";
-import { summarize, type Summarizable } from "./summarize-rabble.ts";
+import { keptSummary, summarize, type Summarizable } from "./summarize-rabble.ts";
 
 beforeEach(() => vi.useFakeTimers());
 afterEach(() => vi.useRealTimers());
@@ -30,6 +30,12 @@ describe("summarize with a hand-written summary", () => {
     const result = await run(restrooms());
     expect(result).toMatchObject({ outcome: "summarized", sample: true, headline: expect.stringMatching(/^Members want restrooms/) });
     expect(result.outcome === "summarized" && result.points).toContainEqual({ label: "Momentum", text: "6 joined since Nov 8." });
+  });
+
+  it("keeps the summary through a join, with Momentum read from the new count", async () => {
+    await run(restrooms({ id: "civic-center-restrooms", joined: 6 }));
+    const after = keptSummary(restrooms({ joined: 7 }));
+    expect(after?.outcome === "summarized" && after.points).toContainEqual({ label: "Momentum", text: "7 joined since Nov 8." });
   });
 
   it("falls back to the generic summary once someone adds a post", async () => {

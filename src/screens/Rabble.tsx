@@ -66,7 +66,12 @@ function useSummary(item: SessionItem, fail: boolean) {
   const [summary, setSummary] = useState<Summary | "working" | undefined>(() => keptSummary(item));
   const [attempt, setAttempt] = useState(0);
   useEffect(() => {
-    if (keptSummary(item)) return;
+    // A kept summary shows straight away, with its Momentum from the item as it is now (after a join, say).
+    const done = keptSummary(item);
+    if (done) {
+      setSummary(done);
+      return;
+    }
     let current = true;
     setSummary("working");
     // A retry after a failure asks for real, so the failed state can be shown and then recovered from.
