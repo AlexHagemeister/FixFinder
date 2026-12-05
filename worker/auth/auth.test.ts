@@ -21,6 +21,8 @@ afterAll(async () => {
 const LOCAL = "localhost:5173";
 const LIVE = "fixfinder.alexhagemeister.workers.dev";
 const PREVIEW = "issue-74-shared-demo-data-fixfinder.alexhagemeister.workers.dev";
+/** A preview whose callback isn't registered with Google, so it signs in through the live site. */
+const NEW_PREVIEW = "issue-99-something-new-fixfinder.alexhagemeister.workers.dev";
 
 const SECRETS = {
   BETTER_AUTH_SECRET: "test-secret-that-is-long-enough-for-better-auth",
@@ -225,10 +227,10 @@ describe("Better Auth's routes", () => {
   });
 
   it("uses https and Secure cookies on the live site and previews, even for a request that arrived over http", async () => {
-    for (const host of [LIVE, PREVIEW]) {
+    for (const host of [LIVE, PREVIEW, NEW_PREVIEW]) {
       const { url, setCookie } = await socialSignIn(host, "http");
-      // Previews too send Google back to the live site, which Google accepts (the relay).
-      expect(url.searchParams.get("redirect_uri")).toBe(`https://${LIVE}/api/auth/callback/google`);
+      // A registered preview gets its own callback; any other preview gets the live site's (the relay).
+      expect(url.searchParams.get("redirect_uri")).toBe(`https://${host === NEW_PREVIEW ? LIVE : host}/api/auth/callback/google`);
       expect(setCookie).toContain("__Secure-better-auth.");
       expect(setCookie).toContain("Secure");
     }
@@ -274,9 +276,9 @@ describe("Signing in on a preview through the live site (the relay)", () => {
 
     // 1. Sign-in starts on the preview.
     const start = await handleAuthRequest(
-      new Request(`https://${PREVIEW}/api/auth/sign-in/social`, {
+      new Request(`https://${NEW_PREVIEW}/api/auth/sign-in/social`, {
         method: "POST",
-        headers: { host: PREVIEW, origin: `https://${PREVIEW}`, "content-type": "application/json" },
+        headers: { host: NEW_PREVIEW, origin: `https://${NEW_PREVIEW}`, "content-type": "application/json" },
         body: JSON.stringify({ provider: "google", callbackURL: "/sent?signed-in=1" }),
       }),
       RELAY_ENV(),
@@ -293,20 +295,20 @@ describe("Signing in on a preview through the live site (the relay)", () => {
     );
     expect(atLive.status).toBe(302);
     const back = new URL(atLive.headers.get("location")!);
-    expect(back.origin).toBe(`https://${PREVIEW}`);
+    expect(back.origin).toBe(`https://${NEW_PREVIEW}`);
     expect(back.pathname).toBe("/api/auth/callback/google/oauth-proxy");
     expect(atLive.headers.get("set-cookie") ?? "").not.toContain("session_token");
     expect(tokenCalls[0]).toContain(encodeURIComponent(`https://${LIVE}/api/auth/callback/google`));
 
     // 3. The preview opens the answer, signs the user in there, and lands where sign-in started.
     const atPreview = await handleAuthRequest(
-      new Request(back, { headers: { host: PREVIEW, cookie: start.headers.get("set-cookie")?.split(";")[0] ?? "" } }),
+      new Request(back, { headers: { host: NEW_PREVIEW, cookie: start.headers.get("set-cookie")?.split(";")[0] ?? "" } }),
       RELAY_ENV(),
     );
     expect(atPreview.status).toBe(302);
     expect(atPreview.headers.get("location")).toBe("/sent?signed-in=1");
     const cookie = /__Secure-better-auth\.session_token=[^;]+/.exec(atPreview.headers.get("set-cookie") ?? "")![0];
-    const previewRequest = new Request(`https://${PREVIEW}/api/data/me`, { headers: { host: PREVIEW, cookie } });
+    const previewRequest = new Request(`https://${NEW_PREVIEW}/api/data/me`, { headers: { host: NEW_PREVIEW, cookie } });
     expect(await currentUser(previewRequest, RELAY_ENV())).toMatchObject({ name: "New Person" });
   });
 
@@ -316,9 +318,9 @@ describe("Signing in on a preview through the live site (the relay)", () => {
       id_token: idToken({ sub: "google-9", email: "x@example.com", email_verified: true, name: "X" }),
     })));
     const start = await handleAuthRequest(
-      new Request(`https://${PREVIEW}/api/auth/sign-in/social`, {
+      new Request(`https://${NEW_PREVIEW}/api/auth/sign-in/social`, {
         method: "POST",
-        headers: { host: PREVIEW, origin: `https://${PREVIEW}`, "content-type": "application/json" },
+        headers: { host: NEW_PREVIEW, origin: `https://${NEW_PREVIEW}`, "content-type": "application/json" },
         body: JSON.stringify({ provider: "google", callbackURL: "/" }),
       }),
       RELAY_ENV(),
@@ -329,7 +331,7 @@ describe("Signing in on a preview through the live site (the relay)", () => {
       env({ OAUTH_PROXY_SECRET: "a-different-secret-on-the-live-site" }),
     );
     // The live site can't open the preview's state, so nothing goes back to the preview.
-    expect(atLive.headers.get("location") ?? "").not.toContain(PREVIEW);
+    expect(atLive.headers.get("location") ?? "").not.toContain(NEW_PREVIEW);
   });
 });
 

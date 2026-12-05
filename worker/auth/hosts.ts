@@ -14,6 +14,17 @@ export function isLoopbackHostname(hostname: string): boolean {
   return hostname === "localhost" || hostname === "127.0.0.1";
 }
 
+/** Previews whose own callback is registered with Google (README § Keys and secrets), from before the relay. */
+const REGISTERED_PREVIEWS = ["issue-74-shared-demo-data", "issue-78-report-status-tracker"];
+
+/**
+ * Whether Google accepts this host's own callback, so sign-in here skips the relay in index.ts: localhost and the
+ * registered previews. Everywhere else, Google answers at the live site.
+ */
+export function signsInDirectly(hostname: string): boolean {
+  return isLoopbackHostname(hostname) || REGISTERED_PREVIEWS.some((name) => hostname === `${name}-${LIVE_HOST}`);
+}
+
 const LIVE_HOST = "fixfinder.alexhagemeister.workers.dev";
 /** The live site, where Google sends every sign-in from the live site and previews (the relay in index.ts). */
 export const LIVE_ORIGIN = `https://${LIVE_HOST}`;

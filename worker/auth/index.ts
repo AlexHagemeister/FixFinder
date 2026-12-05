@@ -7,7 +7,7 @@
 
 import { betterAuth } from "better-auth";
 import { oAuthProxy } from "better-auth/plugins";
-import { ALLOWED_HOSTS, isAllowedHost, isLoopbackHostname, LIVE_ORIGIN, requestHostname } from "./hosts.ts";
+import { ALLOWED_HOSTS, isAllowedHost, isLoopbackHostname, LIVE_ORIGIN, requestHostname, signsInDirectly } from "./hosts.ts";
 import { handleTestSession, TEST_SESSION_PATH, type TestSessionEnv } from "./test-session.ts";
 
 export interface AuthEnv extends TestSessionEnv {
@@ -43,7 +43,8 @@ export function createAuth(request: Request, env: AuthEnv) {
   if (!secret || !clientId || !clientSecret) {
     throw new AuthNotConfiguredError("BETTER_AUTH_SECRET, GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET must all be set");
   }
-  const local = isLoopbackHostname(requestHostname(request));
+  const hostname = requestHostname(request);
+  const local = isLoopbackHostname(hostname);
   return betterAuth({
     appName: "FixFinder",
     secret,
@@ -66,9 +67,9 @@ export function createAuth(request: Request, env: AuthEnv) {
     },
     // The relay: Google accepts only a few callback addresses, so a preview sends Google's answer to the live site,
     // which passes it back to the preview, encrypted with OAUTH_PROXY_SECRET, to sign in there. On the live site the
-    // relay only passes answers on, and its own sign-in is unchanged. Localhost is registered with Google itself and
-    // has no copy of the shared secret, so it signs in directly.
-    plugins: local ? [] : [oAuthProxy({ productionURL: LIVE_ORIGIN, secret: env.OAUTH_PROXY_SECRET || undefined })],
+    // relay only passes answers on, and its own sign-in is unchanged. Localhost and the previews registered with
+    // Google sign in directly (signsInDirectly).
+    plugins: signsInDirectly(hostname) ? [] : [oAuthProxy({ productionURL: LIVE_ORIGIN, secret: env.OAUTH_PROXY_SECRET || undefined })],
     session: {
       expiresIn: SESSION_EXPIRES_IN,
       updateAge: SESSION_UPDATE_AGE,
