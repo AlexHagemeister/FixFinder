@@ -9,7 +9,7 @@ import { joinAction, startRabbleAction } from "../signin/actions.ts";
 import { useSignIn } from "../signin/SignIn.tsx";
 import {
   BrandRow, Button, Carousel, Chip, Display, Feed, FeedCard, Highlight, Notice, ReportCard, Row, Rows, Screen, SectionHead,
-  SeeAllCard, Small,
+  SeeAllCard, EmptyState,
 } from "../ui/index.ts";
 import { ProblemUpdateEditor, UpdateAction, UpdateConfirmation, updatePreview, useUpdateConfirmation } from "./ProblemUpdates.tsx";
 import { submittedLine } from "./samples.ts";
@@ -53,7 +53,7 @@ export function Home() {
         <SectionHead title="Your latest reports" />
         {/* Signed in with no reports yet: say so, instead of a lone See all card that leads to an empty list. */}
         {ready && latestReports.length === 0 ? (
-          <Small>You haven’t sent any reports yet. Tap the camera to report a problem.</Small>
+          <EmptyState icon="camera" title="No reports yet">Tap the camera to report something broken.</EmptyState>
         ) : (
         <Carousel>
           {latestReports.map((report) => {

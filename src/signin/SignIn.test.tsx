@@ -241,7 +241,8 @@ describe("Names, My reports, and Settings", () => {
     signedIn = true;
     await renderAt("/");
     const latest = within(await screen.findByRole("region", { name: "Your latest reports" }));
-    expect(await latest.findByText(/haven’t sent any reports yet/)).toBeInTheDocument();
+    expect(await latest.findByText("No reports yet")).toBeInTheDocument();
+    expect(latest.getByText("Tap the camera to report something broken.")).toBeInTheDocument();
     expect(latest.queryByText("See all your reports")).not.toBeInTheDocument();
   });
 

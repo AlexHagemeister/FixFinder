@@ -43,6 +43,7 @@ The older screens still use the classes in `src/styles.css`, but those classes' 
 | A list where each row opens | `Group` and `GroupRow` (without `onClick` it's a plain row with no chevron) |
 | A report on its own | `ReportCard` (in a `Carousel` on Home). The latest problem update sits below the photo, with the author and date on their own line. A fixed update gets a green check and green text. |
 | The way from a carousel to the full list | `SeeAllCard`, last in the `Carousel` |
+| A section with nothing in it yet | `EmptyState` (`icon`, `title`, and the next step as its children), in place of the section's list |
 | A photo at the top of its own page (Report detail, rabble, campaign, problem) | `ReportPhoto` (`photos` for a count, no `src` for an empty box, `after` for Before and After side by side once fixed) |
 | A report in a list | `ReportRow` in a `Group` |
 | A problem, rabble, or campaign in a feed (Near you, My reports) | `FeedCard` in a `Feed`; `header` at the top of its own page; `FeedStatus` for your report's status. Set `reportedFixed` to show the Fixed chip when the latest update marks a Near you problem or rabble fixed. |

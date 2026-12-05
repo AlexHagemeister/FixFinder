@@ -55,7 +55,7 @@
 .ui-body { flex: 1; display: flex; flex-direction: column; gap: 28px; padding: calc(16px + env(safe-area-inset-top)) 0 28px; }
 .ui-body > :not(.ui-bleed) { margin-inline: var(--ui-gutter); }
 /* A section that holds a Carousel runs edge to edge; its heading keeps the screen's edge. */
-.ui-bleed > .ui-section-head { margin-inline: var(--ui-gutter); }
+.ui-bleed > .ui-section-head, .ui-bleed > .ui-empty { margin-inline: var(--ui-gutter); }
 .ui-actions { position: sticky; bottom: 0; display: flex; flex-direction: column; gap: 4px; padding: 12px var(--ui-gutter) calc(24px + env(safe-area-inset-bottom)); border-top: 1px solid var(--ui-line); background: var(--ui-bg); }
 .ui-topbar { display: flex; align-items: center; justify-content: space-between; margin-bottom: -14px; }
 
@@ -223,6 +223,10 @@
 .ui-card-gap { display: block; height: 16px; }
 .ui-carousel > .ui-card { flex: 0 0 264px; scroll-snap-align: start; }
 .ui-seeall { flex: 0 0 112px; scroll-snap-align: start; border-radius: var(--ui-r-lg); border: var(--ui-hair) dashed var(--ui-edge-strong); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; color: var(--ui-accent); font-weight: 700; font-size: 13px; text-align: center; padding: 14px; line-height: 1.35; }
+.ui-empty { display: flex; align-items: center; gap: 14px; padding: 18px; border-radius: var(--ui-r-lg); background: var(--ui-surface); }
+.ui-empty-mark { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; background: var(--ui-surface-2); color: var(--ui-muted); flex-shrink: 0; }
+.ui-empty-title { font-size: 15px; font-weight: 700; color: var(--ui-fg); }
+.ui-empty-line { font-size: 13px; color: var(--ui-muted); margin-top: 3px; line-height: 1.4; }
 .ui-report-row { display: flex; align-items: center; gap: 14px; width: 100%; padding: 14px 16px; text-align: left; }
 .ui-report-row + .ui-report-row { border-top: 1px solid var(--ui-line); }
 .ui-report-row .ui-place { font-size: 12.5px; color: var(--ui-muted); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
