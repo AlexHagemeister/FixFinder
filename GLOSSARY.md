@@ -115,8 +115,15 @@ _Avoid_: My reports (it holds rabbles and campaigns too)
 The page for one report the user sent, opened from Home's Your latest reports: its photo, its report status, the responsible party, and what the user sent. A report the shared demo data doesn't have, or any report while signed out, goes to My activity instead.
 
 **Settings**:
-FixFinder's own settings tab and screen: the account (Sign in with Google, or the account's name and Sign out) and the Privacy page. It has no rows that do nothing. The phone's settings are always "the Settings app" or "your phone's settings", never just "Settings".
+FixFinder's own settings tab and screen: the account (Sign in with Google, or the account's name and Sign out), the Add to Home Screen row, and the Privacy page. It has no rows that do nothing. The phone's settings are always "the Settings app" or "your phone's settings", never just "Settings".
 _Avoid_: preferences, options
+
+**Home Screen steps**:
+The sheet with the steps for adding FixFinder to the phone's Home Screen, written for the browser it is open in: Safari on iPhone, Chrome on iPhone, and Chrome on Android each get their own, a page inside another app (or another browser on iPhone) is told how to open it in one that can add it, and any other phone browser gets general steps. Where Chrome offers its own install prompt, an Install button opens it in one tap, with the written steps below as the fallback. Home opens it by itself once per device, the first time FixFinder opens in a phone browser, and never when FixFinder runs from the phone's Home Screen, during the report flow, or over a notice or another sheet. Home is FixFinder's first screen; the Home Screen is the phone's.
+_Avoid_: install prompt (that is Chrome's own), onboarding, Home steps
+
+**Add to Home Screen row**:
+The row in Settings that reopens the Home Screen steps. It is hidden when FixFinder runs from the phone's Home Screen. On a computer it opens nothing and says FixFinder is made for the phone.
 
 **Parts page**:
 The page at `/parts` that shows every part of the design system in `src/ui/`, each with its rule. It is for the team and its agents, not for users. See [DESIGN-SYSTEM.md](DESIGN-SYSTEM.md).

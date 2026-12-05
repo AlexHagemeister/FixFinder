@@ -306,7 +306,7 @@ export function PartsPage() {
         <Quote>{DRAFT}</Quote>
       </Part>
 
-      <Part name="Sheet and toast" rule="A sheet asks one question FixFinder can't answer itself. A toast confirms something that happened out of sight, then goes away.">
+      <Part name="Sheet and toast" rule="A sheet asks one question FixFinder can't answer itself, or shows steps the user takes outside FixFinder (the Home Screen steps); one tap closes it. A toast confirms something that happened out of sight, then goes away.">
         <ButtonPair>
           <Button variant="outline" wide onClick={() => setSheetOpen(true)}>Show the sheet</Button>
           <Button variant="outline" wide onClick={() => setToast("Report text copied")}>Show a toast</Button>

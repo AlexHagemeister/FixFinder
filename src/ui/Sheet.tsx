@@ -2,8 +2,9 @@ import { useEffect, useId, useRef, type ReactNode } from "react";
 import { Title } from "./Text.tsx";
 
 /**
- * A short sheet from the bottom for one question FixFinder can't answer itself, like "Did you send the email?". It
- * says why it asks, and its quieter choice ("Not yet") keeps everything as it was. Escape or a tap outside closes it.
+ * A short sheet from the bottom for one question FixFinder can't answer itself, like "Did you send the email?", or for
+ * steps the user takes outside FixFinder, like the Home Screen steps. It says why it asks, and its quieter choice
+ * ("Not yet") keeps everything as it was; a sheet of steps closes with one tap. Escape or a tap outside closes it.
  * Focus moves into the sheet when it opens and goes back where it was when it closes, so a key press can't reach the
  * button behind it.
  */

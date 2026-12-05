@@ -54,7 +54,7 @@ The older screens still use the classes in `src/styles.css`, but those classes' 
 | Text the user sent, shown back | `Quote` |
 | A label beside a field name | `Chip` (`sample`, `yours`, `ok`, `kind` for Rabble, Campaign, Problem) |
 | Something went wrong | `Notice`; `BigMark` at the top of a screen that stops the flow |
-| A question FixFinder can't answer | `Sheet` |
+| A question FixFinder can't answer, or steps the user takes outside FixFinder (the Home Screen steps, with `NumberedSteps` inside) | `Sheet` |
 | A quick confirmation | `Toast` |
 | Text entry | `TextInput` (one line), `TextArea` (grows with its text) |
 | An optional on/off choice in a form | `Checkbox` with a tappable label |
