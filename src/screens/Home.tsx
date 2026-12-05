@@ -54,8 +54,10 @@ export function Home() {
 
       <section className="ui-bleed" aria-label="Your latest reports">
         <SectionHead title="Your latest reports" end={sampleReports && <Chip tone="sample">Sample</Chip>} />
-        {/* Signed in with no reports yet: say so, instead of a lone See all card that leads to an empty list. */}
-        {ready && latestReports.length === 0 ? (
+        {/* Nothing until the data arrives: a carousel holding only See all would snap to it, and keep it in view (scrolled
+            to the end) once the cards load in front of it. Signed in with no reports yet: say so, instead of a lone See all
+            card that leads to an empty list. */}
+        {!ready ? null : latestReports.length === 0 ? (
           <EmptyState icon="camera" title="No reports yet">Tap the camera to report something broken.</EmptyState>
         ) : (
         <Carousel>
@@ -80,7 +82,7 @@ export function Home() {
       </section>
 
       <section id="near-you" ref={nearbySection} aria-label="Near you">
-        <SectionHead title="Near you" end={!live && <Chip tone="sample">Sample</Chip>} />
+        <SectionHead title="Near you" end={ready && !live && <Chip tone="sample">Sample</Chip>} />
         {/* A refused join or start shows here, by the cards it came from (Nielsen 1). */}
         {refusal && NEAR_YOU_ROUTES.has(refusal.route) && <Notice>{refusal.message}</Notice>}
         <Feed label="Nearby problems, rabbles, and campaigns">

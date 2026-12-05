@@ -180,7 +180,7 @@ export function ProblemUpdateHistory() {
   const events: Array<HistoryEntry & { at: string }> = [
     ...(updates[item.id] ?? []).map((update): HistoryEntry & { at: string } => ({
       id: update.id, at: update.updatedAt, title: update.kind === "fixed" ? "Reported fixed" : "Update",
-      icon: update.kind === "fixed" ? "check" : "inbox", detail: <UpdateNote entry={update} />,
+      icon: update.kind === "fixed" ? "check" : "message", detail: <UpdateNote entry={update} />,
     })),
     ...memberReports.map((report): HistoryEntry & { at: string } => ({
       id: `${report.when}-${report.text}`, at: report.when, title: "Report filed", icon: "send",

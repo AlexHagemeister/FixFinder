@@ -288,7 +288,7 @@ export function PartsPage() {
       <Part name="History timeline" rule="Every report and problem update about a problem, dated, oldest first, with the first report at the top (Problem updates).">
         <HistoryTimeline entries={[
           { id: "sent", title: "Report filed", icon: "send", detail: "Sent to Berkeley Public Works · Nov 12" },
-          { id: "update", title: "Update", icon: "inbox", detail: <>The streetlight is still out.<span className="ui-small">Maya R. · Nov 14</span></> },
+          { id: "update", title: "Update", icon: "message", detail: <>The streetlight is still out.<span className="ui-small">Maya R. · Nov 14</span></> },
         ]} />
       </Part>
 
