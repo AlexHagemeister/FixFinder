@@ -1,22 +1,25 @@
 import type { RouteObject } from "react-router";
 import { ReportFlow } from "./flow/ReportFlow.tsx";
+import { RabbleSession } from "./rabbles/RabbleSession.tsx";
 import { DescribeYourself } from "./screens/DescribeYourself.tsx";
 import { CheckReport } from "./screens/CheckReport.tsx";
 import { Home } from "./screens/Home.tsx";
 import { LocationNeeded } from "./screens/LocationNeeded.tsx";
 import { MyReports } from "./screens/MyReports.tsx";
+import { ProblemUpdateHistory } from "./screens/ProblemUpdates.tsx";
 import { CommunityPage } from "./screens/Rabble.tsx";
 import { ReportDetail } from "./screens/ReportDetail.tsx";
 import { Result } from "./screens/Result.tsx";
 import { Sent } from "./screens/Sent.tsx";
 import { Settings } from "./screens/Settings.tsx";
+import { StartCampaign } from "./screens/StartCampaign.tsx";
 import { TabScreens } from "./screens/TabBar.tsx";
 
 // One entry per screen. ReportFlow wraps them all and holds the report in progress. The main screens sit inside
 // TabScreens, which adds the tab bar. The report flow's screens sit outside it, so the tab bar hides during a report.
 export const routes: RouteObject[] = [
   {
-    element: <ReportFlow />,
+    element: <RabbleSession><ReportFlow /></RabbleSession>,
     children: [
       {
         element: <TabScreens />,
@@ -33,7 +36,9 @@ export const routes: RouteObject[] = [
       // A rabble's, campaign's, or problem's own page, with FixFinder's summary at the top (#44). Outside the tab bar.
       // One report the user sent, opened from Home's Your latest reports. Outside the tab bar, like the pages below.
       { path: "/reports/:id", element: <ReportDetail /> },
+      { path: "/updates/:id", element: <ProblemUpdateHistory /> },
       { path: "/rabble/:id", element: <CommunityPage kind="Rabble" /> },
+      { path: "/campaign/new", element: <StartCampaign /> },
       { path: "/campaign/:id", element: <CommunityPage kind="Campaign" /> },
       { path: "/problem/:id", element: <CommunityPage kind="Problem" /> },
       { path: "/sent", element: <Sent /> },

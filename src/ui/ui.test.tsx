@@ -20,36 +20,43 @@ describe("design system parts", () => {
     expect(joined).toHaveAttribute("aria-pressed", "true");
   });
 
-  it("says the report status in words, and turns green only once someone reported it fixed", () => {
+  it("says the report status in words, and turns green only once the newest update reported it fixed", () => {
     render(
       <>
-        <ReportStatus status="Submitted" people={4} line="4 people reported it." />
-        <ReportStatus status="Fixed" line="Dana M. reported it fixed." />
+        <ReportStatus status="Submitted" updated line="Still fills with water after rain." />
+        <ReportStatus status="Fixed" updated line="The street sign is back on its post." />
       </>,
     );
-    expect(screen.getByRole("img", { name: "Report status: 4 people reported" })).toBeInTheDocument();
-    expect(screen.getByText("4 people reported it.")).not.toHaveClass("is-ok");
-    expect(screen.getByText("Dana M. reported it fixed.")).toHaveClass("is-ok");
+    expect(screen.getByRole("img", { name: "Report status: Latest update" })).toBeInTheDocument();
+    expect(screen.getByRole("img", { name: "Report status: Reported fixed" })).toBeInTheDocument();
+    expect(screen.getByText("Still fills with water after rain.")).not.toHaveClass("is-ok");
+    expect(screen.getByText("The street sign is back on its post.")).toHaveClass("is-ok");
   });
 
-  it("counts people in the status timeline once more than one reported it, and leaves Fixed for someone to report", () => {
-    const { container } = render(<StatusTimeline status="Submitted" people={4} sent="Sent to Berkeley Public Works · Nov 12" lastReported="Last reported Nov 20" />);
+  it("shows Submitted, Latest update, and Reported fixed, and never says received", () => {
+    const { container } = render(<StatusTimeline submitted="Sent to Berkeley Public Works · Nov 12" update="The streetlight is still out." />);
     const steps = [...container.querySelectorAll("li")];
-    expect(steps.map((step) => step.querySelector(".ui-timeline-title")?.textContent)).toEqual(["Submitted", "4 people reported", "Fixed"]);
+    expect(steps.map((step) => step.querySelector(".ui-timeline-title")?.textContent)).toEqual(["Submitted", "Latest update", "Reported fixed"]);
     expect(steps.map((step) => step.classList.contains("is-todo"))).toEqual([false, false, true]);
-    // Every step has one small line under its title, so the rows sit evenly.
-    expect(steps.map((step) => step.querySelector(".ui-small")?.textContent)).toEqual([
-      "Sent to Berkeley Public Works · Nov 12",
-      "Last reported Nov 20",
-      "Nobody has reported it fixed yet",
-    ]);
+    expect(steps[1]).toHaveAttribute("aria-current", "step");
     expect(container).not.toHaveTextContent(/received/i);
   });
 
-  it("drops the people step from a report fixed before anyone else reported it", () => {
-    const { container } = render(<StatusTimeline status="Fixed" sent="Sent · Oct 28" fixed="Dana M. reported it fixed · Nov 6" />);
-    expect([...container.querySelectorAll(".ui-timeline-title")].map((title) => title.textContent)).toEqual(["Submitted", "Fixed"]);
-    expect(container).toHaveTextContent("Dana M. reported it fixed · Nov 6");
+  it("reaches Reported fixed, in green, only when given the newest update's fix", () => {
+    const { container } = render(<StatusTimeline submitted="Sent · Oct 28" update="Still missing." fixed="The street sign is back on its post." />);
+    const steps = [...container.querySelectorAll("li")];
+    expect(steps[2]).toHaveAttribute("aria-current", "step");
+    expect(steps[2].querySelector(".ui-dot")).toHaveClass("is-ok");
+  });
+
+  it("calls the update before the fix Earlier update, and leaves the step out when there is none", () => {
+    const titles = (container: HTMLElement) => [...container.querySelectorAll(".ui-timeline-title")].map((title) => title.textContent);
+    const withEarlier = render(<StatusTimeline submitted="Sent · Oct 28" update="Still missing." fixed="The street sign is back on its post." />);
+    expect(titles(withEarlier.container)).toEqual(["Submitted", "Earlier update", "Reported fixed"]);
+    withEarlier.unmount();
+    const fixedOnly = render(<StatusTimeline submitted="Sent · Oct 28" fixed="The street sign is back on its post." />);
+    expect(titles(fixedOnly.container)).toEqual(["Submitted", "Reported fixed"]);
+    expect(fixedOnly.container.querySelectorAll("li")[1]).toHaveAttribute("aria-current", "step");
   });
 
   it("puts the photo from whoever reported it fixed beside the first one, labeled Before and After", () => {

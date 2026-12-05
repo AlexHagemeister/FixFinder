@@ -64,7 +64,7 @@ const STEP_COPY: Record<StepId, { name: string; working: string; current: string
 
 // The photo whole, on its own, opened by tapping the photo on Result. Like Change location, it is a modal dialog behind
 // a search param, so the back gesture closes it instead of leaving Result (Nielsen 3).
-function PhotoViewer({ url, onClose }: { url: string; onClose: () => void }) {
+function PhotoViewer({ url, label, onClose }: { url: string; label: string; onClose: () => void }) {
   const dialog = useRef<HTMLDialogElement>(null);
 
   useEffect(() => {
@@ -81,13 +81,13 @@ function PhotoViewer({ url, onClose }: { url: string; onClose: () => void }) {
     <dialog
       className="photo-viewer"
       ref={dialog}
-      aria-label="Your photo"
+      aria-label={label}
       onCancel={(event) => {
         event.preventDefault();
         onClose();
       }}
     >
-      <img src={url} alt="Your photo, whole" />
+      <img src={url} alt={`${label}, whole`} />
       <div className="result-overlay">
         <PhotoOverlayButton icon="x" onClick={onClose} autoFocus>
           Close
@@ -125,6 +125,7 @@ export function Result() {
     steps,
     location,
     correctedLocation,
+    rabbleReport,
     description,
     photoProblem,
     result,
@@ -153,6 +154,15 @@ export function Result() {
   const editingLocation = searchParams.has("change-location");
   const viewingPhoto = searchParams.has("photo");
   const shownLocation = correctedLocation ?? location;
+  const photoLabel = rabbleReport?.usesRabblePhoto ? "Photo from the rabble" : "Your photo";
+
+  function retakePhoto(file: File) {
+    startReport(file, rabbleReport && {
+      ...rabbleReport,
+      description: description?.text ?? rabbleReport.description,
+      usesRabblePhoto: false,
+    });
+  }
 
   useEffect(() => {
     if (!editing && shouldRestoreFocusRef.current) {
@@ -278,16 +288,16 @@ export function Result() {
           </BackButton>
         </TopBar>
         {unshownUrl === photo.url ? (
-          <div className="ui-detail-photo" role="img" aria-label="Your photo" />
+          <div className="ui-detail-photo" role="img" aria-label={photoLabel} />
         ) : (
-          <ReportPhoto src={photo.url} alt="Your photo" scanning={!photoProblem} onError={() => setUnshownUrl(photo.url)} />
+          <ReportPhoto src={photo.url} alt={photoLabel} scanning={!photoProblem} onError={() => setUnshownUrl(photo.url)} />
         )}
         <Title>Working on your report</Title>
         <StepList
           label="Steps"
           steps={[
             {
-              title: STEP_COPY.photo.working,
+              title: rabbleReport ? "Using the rabble’s description" : STEP_COPY.photo.working,
               status: steps.photo,
               // What FixFinder read, with Your edit once the user changed it, and Edit beside it (Nielsen 3, 6).
               detail:
@@ -307,7 +317,7 @@ export function Result() {
                   : steps.photo === "failed" && photoProblem
                     ? PHOTO_PROBLEM_COPY[photoProblem].detail
                     : steps.photo === "current"
-                      ? STEP_COPY.photo.current
+                      ? (rabbleReport ? "Preparing the photo" : STEP_COPY.photo.current)
                       : "Waiting",
               action:
                 steps.photo === "done" && description && !editing ? (
@@ -334,7 +344,7 @@ export function Result() {
           ]}
         />
         {photoProblem && <Notice>{PHOTO_PROBLEM_COPY[photoProblem].notice}</Notice>}
-        <PhotoInput ref={photoInput} onPick={startReport} />
+        <PhotoInput ref={photoInput} onPick={retakePhoto} />
       </Screen>
     );
   }
@@ -364,10 +374,10 @@ export function Result() {
           report (Nielsen 3). Both step aside while the description editor, with its own Cancel, is open. */}
       <div className="ui-bleed result-hero">
         {unshownUrl === photo.url ? (
-          <div className="result-hero-photo" role="img" aria-label="Your photo" />
+          <div className="result-hero-photo" role="img" aria-label={photoLabel} />
         ) : (
           <>
-            <img className="result-hero-photo" src={photo.url} alt="Your photo" onError={() => setUnshownUrl(photo.url)} />
+            <img className="result-hero-photo" src={photo.url} alt={photoLabel} onError={() => setUnshownUrl(photo.url)} />
             <button type="button" className="result-photo-open" aria-label="Show the whole photo" onClick={openPhotoViewer} />
           </>
         )}
@@ -384,11 +394,11 @@ export function Result() {
             )}
           </span>
         )}
-        <PhotoInput ref={photoInput} onPick={startReport} />
+        <PhotoInput ref={photoInput} onPick={retakePhoto} />
       </div>
       <div className="ui-bleed result-sheet">
         <div className="result-grab" />
-        <p className="result-kicker">Here is what FixFinder found</p>
+        <p className="result-kicker">{rabbleReport ? "Check the problem from the rabble" : "Here is what FixFinder found"}</p>
         {description &&
           (editing ? (
             <div className="result-desc">{descriptionForm(true)}</div>
@@ -400,8 +410,7 @@ export function Result() {
                   Edit
                 </ActionButton>
               </div>
-              {/* "Here is what FixFinder found" already says the description is FixFinder's, so it carries no Sample
-                  chip; "Your edit" marks a description the user changed here. */}
+              {/* "Your edit" marks a description the user changed here. */}
               {description.edited && (
                 <Chip tone="yours" icon="pencil">
                   Your edit
@@ -427,6 +436,7 @@ export function Result() {
             }
           >
             <Value id="result-location">{shownLocation.location ?? "Location name unavailable"}</Value>
+            {rabbleReport && !correctedLocation && <Small>Location from the rabble</Small>}
             {!shownLocation.location && (
               <Small>
                 {correctedLocation
@@ -503,7 +513,7 @@ export function Result() {
           </Field>
         </div>
       </div>
-      {viewingPhoto && <PhotoViewer url={photo.url} onClose={() => navigate(-1)} />}
+      {viewingPhoto && <PhotoViewer url={photo.url} label={photoLabel} onClose={() => navigate(-1)} />}
       {editingLocation && shownLocation && (
         <ChangeLocation
           location={shownLocation}

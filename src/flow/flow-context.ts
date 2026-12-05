@@ -47,7 +47,16 @@ export interface PhotoDescription {
   edited?: boolean;
 }
 
+export interface RabbleReport {
+  rabbleId: string;
+  reportId: string;
+  location: FoundLocation;
+  description: string;
+  usesRabblePhoto?: boolean;
+}
+
 export interface FlowState {
+  rabbleReport?: RabbleReport;
   /**
    * The photo for the report in progress, held in memory. `url` is an object URL for showing it. While the Location
    * needed screen is open, a copy is also saved on the phone (see saved-photo.ts) so a reload can pick the report up.
@@ -84,8 +93,8 @@ export interface FlowState {
 }
 
 export interface FlowActions {
-  /** Starts a report from a photo the user just took. Opens Result and runs the steps. */
-  startReport: (file: File) => void;
+  /** Opens Result with a photo and optionally the problem and location from a rabble. */
+  startReport: (file: File, rabbleReport?: RabbleReport) => void;
   /**
    * Asks for location again after a denial. The report in progress carries on from the location step, same photo.
    * It saves the photo and reloads the page, since Safari keeps a denial for the life of the page.

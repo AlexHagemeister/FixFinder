@@ -65,10 +65,28 @@ A responsible party's own record of a report once it has been received, often wi
 _Avoid_: ticket, request, issue
 
 **Report status**:
-Where a report stands, in three steps: Submitted, how many people reported it (a campaign counts the people who joined), and Fixed. Responsible parties don't reply, so every step after Submitted comes from people: more of them reporting the same problem, and someone reporting it fixed. FixFinder never says a report was received.
-_Avoid_: hearing back, follow-up, updates, received, resolved, in progress
+Where a report stands, in three steps: Submitted, Latest update, and Reported fixed. Responsible parties don't reply, so every step after Submitted comes from people's problem updates. Reported fixed is active only while the newest problem update is marked fixed. How many people reported or joined shows as a count beside it, not as a step. FixFinder never says a report was received. Show more opens Problem updates.
+_Avoid_: hearing back, follow-up, received, resolved, in progress
+
+**Problem update**:
+A dated account of what someone saw about a problem. It can say the problem is still there, say it is gone, or describe what changed.
 
 ## Screens and flows
+
+**Problem updates**:
+The timeline opened by Show more on a Problem, Rabble, or Report detail page. It shows the original submission first, then reports and updates in date order. The same problem keeps its history when a rabble forms around it.
+
+**Near you**:
+The feed on Home for nearby problems, rabbles, and campaigns. A problem can become a rabble. A rabble or campaign can be joined from its feed card or detail page.
+
+**Start a campaign**:
+The flow opened from the action at the bottom of Home, after Is this still there?, for naming what people want at a location and adding an optional photo. The person who starts it is its first member.
+
+**Start a rabble**:
+The action on someone else's problem that brings the original reporter and the user into a rabble. It offers the same optional report prompt as Join the rabble.
+
+**File your own report**:
+The way into the report flow from a rabble. It starts with the rabble's description and location. The user chooses the rabble's photo or takes a new one, then checks and can edit the details before submitting.
 
 **Home**:
 The first screen and the first tab. Its headline asks "See something broken?", and the camera button below it starts a report.
@@ -127,7 +145,7 @@ What Check the report does when the reporting channel is an online portal, since
 _Avoid_: redirect, deep link, autofill
 
 **Sent**:
-The screen shown after the user confirms they sent the report by email or submitted it on the responsible party's online portal. It confirms who the report went to, says how it went, and shows a placeholder section previewing the photo, description, and location that will be saved to My reports once saving is built.
+The screen shown after the user confirms they sent the report by email or submitted it on the responsible party's online portal. It confirms who the report went to and how. A report filed from a rabble is saved in the rabble and My reports for the current session. Other reports show a preview of what saving would keep.
 
 **Sample chip**:
 The small grey "Sample" chip beside a field whose content is sample output, not FixFinder's real answer: on Result, the responsible party when it came from the stand-in. The description carries none, since "Here is what FixFinder found" already says whose it is. Rabble, campaign, and problem summaries use the same chip.
@@ -172,6 +190,9 @@ Everyone behind one problem: the people who reported it and the people who joine
 
 **Campaign**:
 A group of people behind something a place is missing, like public restrooms in a park. It involves no report. See #40.
+
+**Campaign comment**:
+A member’s entry in a campaign’s Comments section, where people discuss the goal, why they joined, and possible next steps.
 
 **Feed card**:
 How a problem, rabble, or campaign shows in a list (My reports, later Near you): a thumbnail, its kind, what it is, where, how many people are in it, and one action or status. Tapping it opens its page.

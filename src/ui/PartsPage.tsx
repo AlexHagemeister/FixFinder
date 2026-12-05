@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import {
-  ActionButton, BackButton, BigMark, BodyText, BrandRow, Button, ButtonPair, Carousel, Chip, Display, Dock,
-  ExternalLink, Fact, Feed, FeedCard, FeedStatus, Field, Group, GroupRow, Highlight, Icon, ICON_NAMES, Label, Notice, NumberedSteps,
+  ActionButton, BackButton, BigMark, BodyText, BrandRow, Button, ButtonPair, Carousel, Checkbox, Chip, Display, Dock,
+  ExternalLink, Fact, Feed, FeedCard, FeedStatus, Field, Group, GroupRow, Highlight, HistoryTimeline, Icon, ICON_NAMES, Label, Notice, NumberedSteps,
   PhotoOverlayButton, Quote, ReportCard, ReportPhoto, ReportRow, ReportStatus, Row, Rows, Screen, SeeAllCard, SectionHead, SectionTitle,
   Sheet, Small, StatusTimeline, StepList, SummaryRow, TextArea, TextInput, Title, TitleHead, Toast, TopBar, Value,
 } from "./index.ts";
@@ -87,7 +87,7 @@ export function PartsPage() {
       <Part name="Type" rule="One Display per screen, at the top. Muted text is for details, never for what the user came to read.">
         <Display>See something <Highlight>broken?</Highlight></Display>
         <Title as="h2">Working on your report</Title>
-        <SectionTitle>Problems near you</SectionTitle>
+        <SectionTitle>Near you</SectionTitle>
         <Value>2160 Shattuck Avenue, Berkeley</Value>
         <BodyText>Who fixes a problem depends on where it is.</BodyText>
         <Small>A few words is enough. FixFinder uses it to find who is responsible.</Small>
@@ -140,6 +140,10 @@ export function PartsPage() {
         <ExternalLink href="https://www.openstreetmap.org/copyright">Location names © OpenStreetMap contributors</ExternalLink>
       </Part>
 
+      <Part name="Undo button" rule="Use the light button to reverse the change the user just made.">
+        <Button variant="inverse">Undo</Button>
+      </Part>
+
       <Part name="Button on a photo" rule="Only on top of a photo. Frosted glass with a white edge, so it shows on any photo.">
         <div className="ui-photo-demo">
           <img src={pothole} alt="A pothole" />
@@ -160,6 +164,10 @@ export function PartsPage() {
         <Field first label="Report text" chip={text === DRAFT ? null : <Chip tone="yours" icon="pencil">Your edit</Chip>} action={text === DRAFT ? <Small>Drafted by FixFinder</Small> : null}>
           <TextArea value={text} onChange={(event) => setText(event.target.value)} aria-label="Report text" />
         </Field>
+      </Part>
+
+      <Part name="Checkbox" rule="The whole label is tappable. Use it for an optional on/off choice in a form.">
+        <Checkbox label="Mark as fixed" />
       </Part>
 
       <Part name="Chips" rule="Small labels beside a field name. Sample: not FixFinder's real answer. Your edit and Your pick: the user changed it, told apart by an outline, not a color.">
@@ -230,8 +238,9 @@ export function PartsPage() {
 
       <Part name="Report card" rule="One report on its own (Home). A card is something that opens: it gets an edge and a chevron.">
         <Carousel label="Your latest reports">
-          <ReportCard title="Pothole" place="2160 Shattuck Ave" photo={pothole} status="Submitted" people={4} line="4 people reported it." />
+          <ReportCard title="Pothole" place="2160 Shattuck Ave" photo={pothole} status="Submitted" updated line="Still fills with water after rain." />
           <ReportCard title="Broken streetlight" place="Telegraph Ave & Dwight Way" status="Submitted" line="Sent to Berkeley Public Works." />
+          <ReportCard title="Pothole" place="Shattuck Ave & Rose St" photo={pothole} line="The pothole has been filled." update={{ byline: "Sam P. · Nov 26", fixed: true }} />
           <SeeAllCard to="/reports">See all your reports</SeeAllCard>
         </Carousel>
       </Part>
@@ -246,7 +255,7 @@ export function PartsPage() {
         <div>
           <SectionHead title="Not fixed yet" end={1} />
           <Group label="Not fixed yet">
-            <ReportRow title="Pothole" place="2160 Shattuck Avenue, Berkeley" photo={pothole} status="Submitted" people={4} date="Nov 14" />
+            <ReportRow title="Pothole" place="2160 Shattuck Avenue, Berkeley" photo={pothole} status="Submitted" date="Nov 14" />
           </Group>
         </div>
         <div>
@@ -262,19 +271,30 @@ export function PartsPage() {
           <FeedCard kind="Rabble" title="Deep pothole in the bike lane" place="Shattuck & Center · 0.1 mi" thumb={pothole} photos={5} count="12 joined" end={<Button variant="outline">Join the rabble</Button>} />
           <FeedCard kind="Rabble" yours title="Streetlight out" place="Telegraph & Dwight" thumb="Streetlight" photos={7} count="7 joined" end={<FeedStatus status="Submitted" />} />
           <FeedCard kind="Campaign" title="Public restrooms open" place="Civic Center Park" thumb="pin" count="34 joined" end={<Chip tone="ok" icon="check">Joined</Chip>} />
-          <FeedCard kind="Problem" title="Bus shelter glass smashed" place="University & Milvia · 0.3 mi" thumb="Bus shelter" count="1 report" countIcon="list" end={<Button variant="outline">Start a rabble</Button>} />
+          <FeedCard kind="Problem" reportedFixed title="Bus shelter glass smashed" place="University & Milvia · 0.3 mi" thumb="Bus shelter" count="1 report" countIcon="list" end={<Button variant="outline">Start a rabble</Button>} />
         </Feed>
       </Part>
 
-      <Part name="Report status" rule="Three steps joined by a line: Submitted, how many people reported it, and Fixed. Responsible parties don't reply, so every step after Submitted comes from people. Done steps are white, the furthest one has a halo, the rest are dashed. Green only once someone reported it fixed. A line in words always sits under it.">
+      <Part name="Report status" rule="Three steps joined by a line: Submitted, Latest update, and Reported fixed. Responsible parties don't reply, so every step after Submitted comes from people's problem updates. Done steps are white, the furthest one has a halo, the rest are dashed. Green only while the newest update reports it fixed. A line in words always sits under it.">
         <ReportStatus status="Submitted" line="Sent to Caltrans." />
-        <ReportStatus status="Submitted" people={4} line="4 people reported it." />
-        <ReportStatus status="Fixed" people={4} line="Dana M. reported it fixed." />
+        <ReportStatus status="Submitted" updated line="Still fills with water after rain." />
+        <ReportStatus status="Fixed" updated line="The street sign is back on its post." />
       </Part>
 
-      <Part name="Status timeline" rule="The report status top to bottom on a report's own page. Every step has a title and one small line, so the rows sit evenly: when it was sent, when it was last reported, and who reported it fixed. A campaign counts the people who joined instead.">
-        <StatusTimeline status="Submitted" people={4} sent="Sent to Berkeley Public Works · Nov 12" lastReported="Last reported Nov 20" />
-        <StatusTimeline status="Fixed" sent="Sent to Berkeley Public Works · Oct 28" fixed="Dana M. reported it fixed · Nov 6" />
+      <Part name="Status timeline" rule="The report status top to bottom on its own page: when the report was sent, the latest problem update, and Reported fixed while the newest update says so. Show more opens the full timeline.">
+        <StatusTimeline
+          submitted="Sent to Berkeley Public Works · Nov 12"
+          update={<><span className="ui-body-text ui-status-message">The streetlight is still out.</span><span className="ui-small">Maya R. · Nov 14</span></>}
+          fixed={<><span className="ui-body-text ui-status-message">The light was on last night.</span><span className="ui-small">Daniel K. · Nov 20</span></>}
+          more={{ to: "/updates/telegraph-streetlight" }}
+        />
+      </Part>
+
+      <Part name="History timeline" rule="Show all reports and updates in date order, with the original submission at the top.">
+        <HistoryTimeline entries={[
+          { id: "sent", title: "Submitted", icon: "send", detail: "Sent to Berkeley Public Works · Nov 12" },
+          { id: "update", title: "Update", icon: "inbox", detail: <>The streetlight is still out.<span className="ui-small">Maya R. · Nov 14</span></> },
+        ]} />
       </Part>
 
       <Part name="Step list" rule="What FixFinder is doing, one row per step (the report flow's steps). Blue spinner on the current step; a done step shows what it found, and an action like Edit on its right when the user can correct it.">

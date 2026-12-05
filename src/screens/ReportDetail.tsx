@@ -1,8 +1,11 @@
 import { Navigate, useParams } from "react-router";
+import { useRabbleSession } from "../rabbles/RabbleSession.tsx";
+import { afterPhoto } from "../rabbles/updates.ts";
 import {
-  BackButton, ExternalLink, Field, Quote, ReportPhoto, Screen, SectionHead, Small, StatusTimeline, Title, TopBar, Value,
+  BackButton, ExternalLink, Field, Quote, ReportPhoto, Screen, Small, Title, TopBar, Value,
 } from "../ui/index.ts";
-import { findSampleReport } from "./samples.ts";
+import { findSampleReport, submittedLine } from "./samples.ts";
+import { ProblemUpdateStatus } from "./ProblemUpdates.tsx";
 import { useBack } from "./use-back.ts";
 
 // Report detail: one report the user sent, opened from Home's Your latest reports. Its photo, where it stands, who has
@@ -11,7 +14,8 @@ import { useBack } from "./use-back.ts";
 export function ReportDetail() {
   const { id } = useParams();
   const back = useBack("My reports", "/reports");
-  const report = findSampleReport(id);
+  const { filedReports, updates } = useRabbleSession();
+  const report = filedReports.find((entry) => entry.id === id) ?? findSampleReport(id);
   if (!report) return <Navigate to="/reports" replace />;
 
   return (
@@ -19,22 +23,14 @@ export function ReportDetail() {
       <TopBar>
         <BackButton onClick={back.go}>{back.label}</BackButton>
       </TopBar>
-      {report.photo && <ReportPhoto src={report.photo} after={report.fixed?.photo} />}
+      {report.photo && <ReportPhoto src={report.photo} after={afterPhoto(updates[report.problemId ?? report.id] ?? [])} />}
       <div className="ui-title-head">
         <Title>{report.category}</Title>
         <Small>
           {report.location} · sent {report.when}
         </Small>
       </div>
-      <section aria-label="Report status">
-        <SectionHead title="Report status" />
-        <StatusTimeline
-          status={report.status}
-          people={report.people}
-          sent={`Sent to ${report.responsibleParty} · ${report.when}`}
-          fixed={report.fixed && `${report.fixed.by} reported it fixed · ${report.fixed.when}`}
-        />
-      </section>
+      <ProblemUpdateStatus problemId={report.problemId ?? report.id} backLabel="Report detail" submitted={submittedLine(report)} />
       <div>
         <Field first label="Responsible party" icon="building">
           <Value>{report.responsibleParty}</Value>

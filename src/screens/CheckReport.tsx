@@ -4,6 +4,8 @@ import { buildReportMailto, MAIL_APP_PAUSE_MS, openMailto, savedPhotoName, testM
 import { buildDefaultReportText, useReportFlow } from "../flow/flow-context.ts";
 import { copyText, portalClipboardText, portalTestModeLine } from "../flow/portal-handoff.ts";
 import type { LookupChannel } from "../lookup/lookup.ts";
+import { formatDate } from "../rabbles/updates.ts";
+import { useRabbleSession } from "../rabbles/RabbleSession.tsx";
 import {
   ActionButton, BackButton, Button, Display, ExternalLink, Field, Icon, Notice, NumberedSteps, Rows, Screen, Sheet,
   Small, SummaryRow, TextArea, Toast, TopBar, Value,
@@ -26,7 +28,8 @@ const CHANNEL_KIND_WORDS: Record<LookupChannel["kind"], string> = {
 // (NumberedSteps, Toast, Sheet, ActionButton, Notice) come from src/ui. Moving the whole screen to src/ui is its own
 // piece of work.
 export function CheckReport() {
-  const { photo, location, correctedLocation, description, result, reportText, setReportText } = useReportFlow();
+  const { photo, location, correctedLocation, description, result, reportText, rabbleReport, setReportText } = useReportFlow();
+  const { recordRabbleReport } = useRabbleSession();
   const navigate = useNavigate();
   const [askSentOpen, setAskSentOpen] = useState(false);
   const [openingMail, setOpeningMail] = useState(false);
@@ -60,6 +63,25 @@ export function CheckReport() {
     reportText ?? buildDefaultReportText(description.text, shownLocation, { photoAttached: !isEmail && !isForm });
   const testMode = isEmail ? testModeLine("check", result.channel.value) : isForm ? portalTestModeLine("check") : null;
   const copyNow = () => copyText(portalClipboardText(shownText, shownLocation?.location ?? null));
+
+  function confirmFiled() {
+    if (rabbleReport && photo && result && description) {
+      const filedAt = new Date().toISOString();
+      recordRabbleReport({
+        id: rabbleReport.reportId,
+        problemId: rabbleReport.rabbleId,
+        filedAt,
+        usesRabblePhoto: Boolean(rabbleReport.usesRabblePhoto),
+        category: description.text,
+        location: shownLocation?.location ?? "Location name unavailable",
+        responsibleParty: result.responsibleParty,
+        source: result.source,
+        sent: shownText,
+        when: formatDate(filedAt),
+      }, photo.file);
+    }
+    navigate("/sent", { replace: true });
+  }
 
   function handleCopy() {
     void copyNow().then((copied) => {
@@ -171,11 +193,12 @@ export function CheckReport() {
         <Rows>
           <SummaryRow
             photo={photo.url}
-            alt="Your photo"
+            alt={rabbleReport?.usesRabblePhoto ? "Photo from the rabble" : "Your photo"}
             title={description.text}
             meta={
               <>
                 {shownLocation?.location ?? "Location name unavailable"}
+                {rabbleReport?.usesRabblePhoto && <span className="ui-block">Photo from the rabble</span>}
                 {!isEmail && !isForm && <span className="ui-block">Photo attached</span>}
               </>
             }
@@ -262,7 +285,7 @@ export function CheckReport() {
         actions={
           <>
             {/* Replace, so Back from Sent can't land on a live Submit for a report already sent (Nielsen 5). */}
-            <Button onClick={() => navigate("/sent", { replace: true })}>
+            <Button onClick={confirmFiled}>
               {isForm ? "Yes, I submitted it" : "Yes, I sent it"}
             </Button>
             <Button variant="text" onClick={() => setAskSentOpen(false)}>

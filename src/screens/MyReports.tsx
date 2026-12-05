@@ -1,5 +1,7 @@
 import { useNavigate } from "react-router";
+import { communityPhotoCount, useRabbleSession } from "../rabbles/RabbleSession.tsx";
 import { itemPath, SAMPLE_ITEMS } from "../rabbles/samples.ts";
+import { reportStatus } from "../rabbles/updates.ts";
 import { Chip, Display, Feed, FeedCard, FeedStatus, Screen } from "../ui/index.ts";
 
 // My reports: one list, newest first, of your reports and the rabbles and campaigns you've joined (issue #44's
@@ -9,6 +11,8 @@ import { Chip, Display, Feed, FeedCard, FeedStatus, Screen } from "../ui/index.t
 
 export function MyReports() {
   const navigate = useNavigate();
+  const { activity, filedReports, updates } = useRabbleSession();
+  const items = [...activity, ...SAMPLE_ITEMS.filter((item) => !activity.some((entry) => entry.id === item.id))];
   return (
     <Screen label="My reports">
       <div className="ui-title-row">
@@ -16,21 +20,24 @@ export function MyReports() {
         <Chip tone="sample">Sample</Chip>
       </div>
       <Feed label="Sample reports">
-        {SAMPLE_ITEMS.map((item) => (
+        {items.map((item) => {
+          const hasReport = item.posts.some((post) => post.yours) || filedReports.some((report) => report.problemId === item.id);
+          return (
           <FeedCard
             key={item.id}
             kind={item.kind}
-            yours={item.posts.some((post) => post.yours)}
+            yours={hasReport}
             title={item.title}
             place={item.place}
             thumb={item.thumb}
-            photos={item.photos}
+            photos={communityPhotoCount(item, filedReports)}
             count={item.joined === undefined ? `${item.posts.length} report` : `${item.joined} joined`}
             countIcon={item.joined === undefined ? "list" : "user"}
-            end={item.yourReportStatus ? <FeedStatus status={item.yourReportStatus} /> : item.joinedByYou ? <Chip tone="ok" icon="check">Joined</Chip> : undefined}
+            end={hasReport ? <FeedStatus status={reportStatus(updates[item.id] ?? [])} /> : item.joinedByYou ? <Chip tone="ok" icon="check">Joined</Chip> : undefined}
             onOpen={() => navigate(itemPath(item))}
           />
-        ))}
+          );
+        })}
       </Feed>
     </Screen>
   );

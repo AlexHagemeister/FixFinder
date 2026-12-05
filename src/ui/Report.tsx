@@ -3,112 +3,112 @@ import { Link } from "react-router";
 import { Icon, type IconName } from "./Icon.tsx";
 import { Thumb } from "./Lists.tsx";
 
-// Report status, as GLOSSARY.md names it. Responsible parties don't reply, so FixFinder never knows a report was
-// received or fixed by them. What it can know comes from people: how many reported the same problem (a rabble), and
-// whether someone reported it fixed. So there are three steps: Submitted, how many people reported it, and Fixed.
+// Report status, as GLOSSARY.md names it: Submitted, Latest update, and Reported fixed. Responsible parties don't
+// reply, so every step after Submitted comes from people's problem updates, and FixFinder never says a report was
+// received. Reported fixed is reached only while the newest update is marked fixed. A list or feed only needs to know
+// whether that is so, so a report's status there is Submitted or Fixed.
 export const REPORT_STATUSES = ["Submitted", "Fixed"] as const;
 export type ReportStatusName = (typeof REPORT_STATUSES)[number];
-/** How people count toward a status: a rabble's people reported it, a campaign's joined it. */
-export type PeopleVerb = "reported" | "joined";
 
-interface StatusStep {
-  icon: IconName;
-  title: string;
-  done: boolean;
+const STEPS = [
+  { title: "Submitted", icon: "send" },
+  { title: "Latest update", icon: "inbox" },
+  { title: "Reported fixed", icon: "check" },
+] as const;
+
+/** The status in a word, for a list or feed: Submitted, or Fixed once the newest update reported it fixed. */
+export function statusWords(status: ReportStatusName): string {
+  return status;
 }
 
-function statusSteps(status: ReportStatusName, people: number, verb: PeopleVerb): StatusStep[] {
-  const many = people > 1;
-  const fixed = status === "Fixed";
-  const steps: StatusStep[] = [{ icon: "send", title: "Submitted", done: true }];
-  // Reached once more than one person is in it. Until then it says what would reach it, unless it is already fixed:
-  // then there is nothing left to wait for, so the step drops out.
-  if (many || !fixed) {
-    steps.push({ icon: "users", title: many ? `${people} people ${verb}` : verb === "joined" ? "More people join" : "More people report it", done: many });
-  }
-  steps.push({ icon: "check", title: "Fixed", done: fixed });
-  return steps;
-}
-
-/** The furthest step reached, in a few words, for a list or feed: Submitted, 4 people reported, or Fixed. */
-export function statusWords(status: ReportStatusName, people = 1, verb: PeopleVerb = "reported"): string {
-  if (status === "Fixed") return "Fixed";
-  return people > 1 ? `${people} people ${verb}` : "Submitted";
-}
-
-export function statusIcon(status: ReportStatusName, people = 1): IconName {
-  return status === "Fixed" ? "check" : people > 1 ? "users" : "send";
-}
-
-function dotClass(steps: StatusStep[], i: number, fixed: boolean) {
-  if (!steps[i].done) return "is-todo";
-  if (steps[i].icon === "check" && fixed) return "is-ok";
-  const last = steps.map((step) => step.done).lastIndexOf(true);
-  return i === last ? "is-now" : "";
+export function statusIcon(status: ReportStatusName): IconName {
+  return status === "Fixed" ? "check" : "send";
 }
 
 /**
- * The report status as three icons joined by a line, with a line in words under it. Done steps are white, the
- * furthest one has a halo, the rest are dashed, and green appears only when someone reported it fixed. For one report
- * on its own (Home's latest reports); lists use ReportRow.
+ * The report status as three icons joined by a line (Submitted, Latest update, Reported fixed), with a line in words
+ * under it. Done steps are white, the furthest one has a halo, the rest are dashed, and green appears only once the
+ * newest update reported it fixed. `updated` says a problem update has come in. For one report on its own; lists use
+ * ReportRow.
  */
-export function ReportStatus({ status, people = 1, line }: { status: ReportStatusName; people?: number; line: ReactNode }) {
-  const steps = statusSteps(status, people, "reported");
+export function ReportStatus({ status, updated, line }: { status: ReportStatusName; updated?: boolean; line: ReactNode }) {
   const fixed = status === "Fixed";
+  const at = fixed ? 2 : updated ? 1 : 0;
   return (
     <div>
-      <div className="ui-stepper" role="img" aria-label={`Report status: ${statusWords(status, people)}`}>
-        {steps.map((step, i) => (
-          <Fragment key={step.icon}>
-            {i > 0 && <span className={step.done ? "ui-ln" : "ui-ln is-todo"} />}
-            <span className={`ui-dot ${dotClass(steps, i, fixed)}`}><Icon name={step.icon} size={13} strokeWidth={2} /></span>
-          </Fragment>
-        ))}
+      <div className="ui-stepper" role="img" aria-label={`Report status: ${STEPS[at].title}`}>
+        {STEPS.map((step, i) => {
+          const dot = i > at ? "is-todo" : i === 2 ? "is-ok" : i === at ? "is-now" : "";
+          return (
+            <Fragment key={step.title}>
+              {i > 0 && <span className={i > at ? "ui-ln is-todo" : "ui-ln"} />}
+              <span className={`ui-dot ${dot}`}><Icon name={step.icon} size={13} strokeWidth={2} /></span>
+            </Fragment>
+          );
+        })}
       </div>
       <div className={fixed ? "ui-status-line is-ok" : "ui-status-line"}>{line}</div>
     </div>
   );
 }
 
-/**
- * The report status top to bottom on a report's own page. Every step has a title and one small line under it, so the
- * three rows sit the same distance apart: `sent` under Submitted ("Sent to Berkeley Public Works · Nov 12"),
- * `lastReported` under the people step once more than one person is in it ("Last reported Nov 20"), and `fixed` under
- * Fixed once someone reported it ("Dana M. reported it fixed · Nov 6"). A step not reached yet says so in its line.
- */
-export function StatusTimeline({
-  status,
-  people = 1,
-  verb = "reported",
-  sent,
-  lastReported,
-  fixed,
-}: {
-  status: ReportStatusName;
-  people?: number;
-  verb?: PeopleVerb;
-  sent: ReactNode;
-  lastReported?: ReactNode;
-  fixed?: ReactNode;
+function TimelineEntry({ title, icon, detail, action, current, scheduled, fixed, dashed }: {
+  title: string; icon: IconName; detail?: ReactNode; action?: ReactNode; current?: boolean; scheduled?: boolean; fixed?: boolean; dashed?: boolean;
 }) {
-  const steps = statusSteps(status, people, verb);
-  const isFixed = status === "Fixed";
-  const lineFor = (step: StatusStep) => {
-    if (step.icon === "send") return sent;
-    if (step.icon === "users") return step.done ? lastReported : verb === "joined" ? "Only 1 person so far" : "Only 1 report so far";
-    return step.done ? fixed : "Nobody has reported it fixed yet";
-  };
+  const dot = scheduled ? "is-todo" : fixed ? "is-ok" : current ? "is-now" : "";
+  return (
+    <li aria-current={current ? "step" : undefined} className={[scheduled && "is-todo", dashed && "is-to-todo"].filter(Boolean).join(" ")}>
+      <span className={`ui-dot ${dot}`}><Icon name={icon} size={13} strokeWidth={2} /></span>
+      <span className="ui-timeline-content">
+        <span className="ui-timeline-title">{title}</span>
+        {detail && <span className="ui-small">{detail}</span>}
+        {action}
+      </span>
+    </li>
+  );
+}
+
+/**
+ * The report status top to bottom on a report's own page: the submission, the latest problem update, and the newest
+ * update when it reported the problem fixed (the update before it then reads as Earlier update). `more` links Show more to the full Problem updates.
+ */
+export function StatusTimeline({ submitted, update, fixed, more }: {
+  submitted: ReactNode; update?: ReactNode; fixed?: ReactNode; more?: { to: string; state?: unknown };
+}) {
+  // Once the newest update is the fix, the update before it is no longer the latest, so it says so (Nielsen 2). With no
+  // earlier update, the step is left out rather than shown empty.
+  const stages = STEPS.map((step, i) => ({
+    ...step, step: i, detail: [submitted, update, fixed][i], title: i === 1 && fixed ? "Earlier update" : step.title,
+  })).filter(({ step }) => !(step === 1 && fixed && !update));
+  const at = fixed ? 2 : update ? 1 : 0;
   return (
     <ol className="ui-timeline">
-      {steps.map((step, i) => (
-        <li key={step.icon} className={[!step.done && "is-todo", steps[i + 1] && !steps[i + 1].done && "is-to-todo"].filter(Boolean).join(" ")}>
-          <span className={`ui-dot ${dotClass(steps, i, isFixed)}`}><Icon name={step.icon} size={13} strokeWidth={2} /></span>
-          <div className="ui-timeline-body">
-            <span className="ui-timeline-title">{step.title}</span>
-            <span className="ui-small">{lineFor(step) ?? "\u00a0"}</span>
-          </div>
-        </li>
+      {stages.map(({ title, icon, detail, step: i }) => (
+        <TimelineEntry key={i} title={title} icon={icon} detail={detail} current={i === at} scheduled={i > at} fixed={i === 2 && i === at} dashed={i >= at}
+          action={i === 0 && more && (
+            <Link className="ui-timeline-more" to={more.to} state={more.state}>
+              <span aria-hidden="true">…</span>
+              Show more
+            </Link>
+          )}
+        />
       ))}
+    </ol>
+  );
+}
+
+export interface HistoryEntry {
+  id: string;
+  title: string;
+  icon: IconName;
+  detail: ReactNode;
+}
+
+/** The same timeline expanded to show every dated entry in order. */
+export function HistoryTimeline({ entries }: { entries: HistoryEntry[] }) {
+  return (
+    <ol className="ui-timeline">
+      {entries.map(({ id, ...entry }) => <TimelineEntry key={id} {...entry} fixed={entry.icon === "check"} />)}
     </ol>
   );
 }
@@ -178,9 +178,19 @@ export function ReportPhoto({
 }
 
 /** One report on its own, as a card that opens it (Home's Your latest reports). */
-export function ReportCard({ title, place, photo, status, people, line, onClick }: { title: ReactNode; place: ReactNode; photo?: string; status: ReportStatusName; people?: number; line: ReactNode; onClick?: () => void }) {
+export function ReportCard({ title, place, photo, status, updated, line, update, onClick }: {
+  title: ReactNode;
+  place: ReactNode;
+  photo?: string;
+  status?: ReportStatusName;
+  /** With `status`: a problem update has come in, so the stepper reaches Latest update. */
+  updated?: boolean;
+  line: ReactNode;
+  update?: { byline: ReactNode; fixed?: boolean };
+  onClick?: () => void;
+}) {
   return (
-    <button type="button" className="ui-card" onClick={onClick}>
+    <button type="button" className={update ? "ui-card has-update" : "ui-card"} onClick={onClick}>
       <span className="ui-card-top">
         <span>
           <span className="ui-row-title">{title}</span>
@@ -189,7 +199,15 @@ export function ReportCard({ title, place, photo, status, people, line, onClick 
         <span className="ui-chevron"><Icon name="chevron" /></span>
       </span>
       {photo ? <img className="ui-card-photo" src={photo} alt="Photo of the problem" /> : <span className="ui-card-gap" />}
-      <ReportStatus status={status} people={people} line={line} />
+      {update ? (
+        <span className="ui-card-update">
+          <span className={update.fixed ? "ui-status-line is-ok" : "ui-status-line"}>
+            {update.fixed && <span className="ui-fixed-check" role="img" aria-label="Reported fixed"><Icon name="check" size={12} strokeWidth={2} /></span>}
+            <span>{line}</span>
+          </span>
+          <span className="ui-small ui-status-byline">{update.byline}</span>
+        </span>
+      ) : status ? <ReportStatus status={status} updated={updated} line={line} /> : <span className="ui-status-line">{line}</span>}
     </button>
   );
 }
@@ -213,7 +231,7 @@ export function Carousel({ children, label }: { children: ReactNode; label?: str
  * A report in a list (My reports), inside a Group. Three lines only: what, where, and one status line. The full
  * status and the case number live on the report's own page.
  */
-export function ReportRow({ title, place, photo, status, people, date, onClick }: { title: ReactNode; place: ReactNode; photo?: string; status: ReportStatusName; people?: number; date: ReactNode; onClick?: () => void }) {
+export function ReportRow({ title, place, photo, status, date, onClick }: { title: ReactNode; place: ReactNode; photo?: string; status: ReportStatusName; date: ReactNode; onClick?: () => void }) {
   const fixed = status === "Fixed";
   return (
     <button type="button" className="ui-report-row" role="listitem" onClick={onClick}>
@@ -222,8 +240,8 @@ export function ReportRow({ title, place, photo, status, people, date, onClick }
         <span className="ui-row-title">{title}</span>
         <span className="ui-place">{place}</span>
         <span className={fixed ? "ui-rstatus is-ok" : "ui-rstatus"}>
-          <Icon name={statusIcon(status, people)} size={13} strokeWidth={2} />
-          {statusWords(status, people)} · {date}
+          <Icon name={statusIcon(status)} size={13} strokeWidth={2} />
+          {statusWords(status)} · {date}
         </span>
       </span>
       <span className="ui-chevron"><Icon name="chevron" /></span>

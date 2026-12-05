@@ -32,6 +32,7 @@ The older screens still use the classes in `src/styles.css`, but those classes' 
 | The step forward | `Button` (primary) |
 | The quieter choice under it | `Button variant="text"` |
 | An action next to what it acts on | `Button variant="outline"`, two side by side in `ButtonPair` |
+| Undo immediately after a change | `Button variant="inverse"` |
 | Edit, Change, Copy beside a field | `ActionButton` |
 | A link to another site | `ExternalLink` |
 | A button on a photo | `PhotoOverlayButton` |
@@ -40,13 +41,14 @@ The older screens still use the classes in `src/styles.css`, but those classes' 
 | Short facts in a list, like a summary's points | `Fact` (a large icon beside each) |
 | A list on the page, split by thin lines | `Rows` and `Row`; a row that opens its own page takes `onOpen` (title gets a chevron, its action stays beside it), and `photo` for a thumbnail at its left |
 | A list where each row opens | `Group` and `GroupRow` (without `onClick` it's a plain row with no chevron) |
-| A report on its own | `ReportCard` (in a `Carousel` on Home) |
+| A report on its own | `ReportCard` (in a `Carousel` on Home). The latest problem update sits below the photo, with the author and date on their own line. A fixed update gets a green check and green text. |
 | The way from a carousel to the full list | `SeeAllCard`, last in the `Carousel` |
 | A photo at the top of its own page (Report detail, rabble, campaign, problem) | `ReportPhoto` (`photos` for a count, no `src` for an empty box, `after` for Before and After side by side once fixed) |
 | A report in a list | `ReportRow` in a `Group` |
-| A problem, rabble, or campaign in a feed (Near you, My reports) | `FeedCard` in a `Feed`; `header` at the top of its own page; `FeedStatus` for your report's status |
+| A problem, rabble, or campaign in a feed (Near you, My reports) | `FeedCard` in a `Feed`; `header` at the top of its own page; `FeedStatus` for your report's status. Set `reportedFixed` to show the Fixed chip when the latest update marks a Near you problem or rabble fixed. |
 | One report summed up, not opening (Sent) | `SummaryRow` in `Rows` |
-| Where a report stands: Submitted, how many people reported it, Fixed | `ReportStatus` (card), `StatusTimeline` (a report's own page), `statusWords` for a list or feed |
+| Where a report stands: Submitted, Latest update (Earlier update once the newest update reports it fixed), Reported fixed | `StatusTimeline` (a report's own page), `ReportStatus` (compact card; `updated` once an update is in), `statusWords` for a list or feed (Submitted, or Fixed while the newest update says so) |
+| All reports and updates, in date order | `HistoryTimeline` |
 | What FixFinder is doing | `StepList` (a step's `action`, like Edit, sits on its right) |
 | Steps the user takes elsewhere | `NumberedSteps` |
 | Text the user sent, shown back | `Quote` |
@@ -55,6 +57,7 @@ The older screens still use the classes in `src/styles.css`, but those classes' 
 | A question FixFinder can't answer | `Sheet` |
 | A quick confirmation | `Toast` |
 | Text entry | `TextInput` (one line), `TextArea` (grows with its text) |
+| An optional on/off choice in a form | `Checkbox` with a tappable label |
 | A photo or its placeholder | `Thumb` |
 | An icon | `Icon name="..."` |
 

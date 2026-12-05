@@ -22,3 +22,13 @@ export function TextArea({ value, ...rest }: Omit<TextareaHTMLAttributes<HTMLTex
   }, [value]);
   return <textarea ref={ref} className="ui-input is-area" value={value} {...rest} />;
 }
+
+/** An optional on/off choice with a label that is part of the tap target. */
+export function Checkbox({ label, ...rest }: Omit<InputHTMLAttributes<HTMLInputElement>, "className" | "style" | "type"> & { label: ReactNode }) {
+  return (
+    <label className="ui-checkbox">
+      <input type="checkbox" {...rest} />
+      {label}
+    </label>
+  );
+}
