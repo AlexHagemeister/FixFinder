@@ -12,7 +12,7 @@ async function renderAt(path: string) {
   return router;
 }
 
-// The stand-in summarizer takes a moment, like a real model would.
+// The report flow takes a moment to reach its next screen.
 const WAIT = { timeout: 3000 };
 
 afterEach(() => vi.restoreAllMocks());
@@ -38,7 +38,7 @@ function takeReportPhoto() {
 }
 
 describe("Rabble, campaign, and problem pages", () => {
-  it("a rabble shows its photo, title, and report status, then FixFinder's summary labeled as drafted and as a sample", async () => {
+  it("a rabble shows its photo, title, report status, and reports, with no summary", async () => {
     await renderAt("/rabble/telegraph-streetlight");
     expect(screen.getByRole("heading", { level: 1, name: /Streetlight out/ })).toBeInTheDocument();
     expect(screen.getByRole("img", { name: "Photo of the problem" })).toBeInTheDocument();
@@ -47,17 +47,9 @@ describe("Rabble, campaign, and problem pages", () => {
     expect(status.getByText(/Marcus T. · Nov 20/)).toBeInTheDocument();
     expect(status.getByText("Sent to Berkeley Public Works · Nov 12")).toBeInTheDocument();
     expect(status.getByRole("link", { name: "Problem updates" })).toHaveAttribute("href", "/updates/telegraph-streetlight");
-    expect(screen.getByRole("list", { name: "Summarizing" })).toHaveTextContent("Reading 3 reports");
-
-    expect(await screen.findByText(/out for over a week/, undefined, WAIT)).toBeInTheDocument();
-    expect(screen.getByText(/Drafted by FixFinder from 3 reports/)).toBeInTheDocument();
-    expect(within(screen.getByRole("region", { name: "What people are reporting" })).getByText("Sample")).toBeInTheDocument();
-  });
-
-  it("a campaign sums up why people joined", async () => {
-    await renderAt("/campaign/civic-center-restrooms");
-    expect(screen.getByRole("heading", { name: "What people want" })).toBeInTheDocument();
-    expect(await screen.findByText(/Drafted by FixFinder from 4 comments/, undefined, WAIT)).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Reports" })).toBeInTheDocument();
+    expect(screen.queryByText(/Drafted by FixFinder/)).not.toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "What people are reporting" })).not.toBeInTheDocument();
   });
 
   it("adds a campaign comment and leaves the membership count alone", async () => {
@@ -98,32 +90,6 @@ describe("Rabble, campaign, and problem pages", () => {
     fireEvent.click(form.getByRole("button", { name: "Submit update" }));
     expect(screen.queryByRole("img", { name: "Photo after it was fixed" })).not.toBeInTheDocument();
     expect(screen.getByRole("img", { name: "Photo of the problem" })).toBeInTheDocument();
-  });
-
-  it("a problem sums up its report", async () => {
-    await renderAt("/problem/hearst-street-sign");
-    expect(await screen.findByText(/Drafted by FixFinder from 1 report\./, undefined, WAIT)).toBeInTheDocument();
-  });
-
-  it("leaves How long out of the summary once the newest update says it's fixed", async () => {
-    await renderAt("/problem/milvia-graffiti");
-    expect(await screen.findByText("How long", undefined, WAIT)).toBeInTheDocument();
-
-    fireEvent.click(screen.getByRole("button", { name: "Add update" }));
-    const form = within(screen.getByRole("dialog", { name: "Add update" }));
-    fireEvent.click(form.getByRole("button", { name: "It’s fixed" }));
-    fireEvent.click(form.getByRole("button", { name: "Submit update" }));
-    expect(screen.queryByText("How long")).not.toBeInTheDocument();
-    expect(screen.getByText(/Spray-painted tags cover the wall/)).toBeInTheDocument();
-  });
-
-  it("says when the summary failed, keeps the posts, and recovers on Try again", async () => {
-    await renderAt("/rabble/university-bus-shelter?summary=fail");
-    expect(await screen.findByRole("alert", undefined, WAIT)).toHaveTextContent("couldn't sum this up");
-    expect(screen.getByText(/Shards all over the bench/)).toBeInTheDocument();
-
-    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
-    expect(await screen.findByText(/shards are still on the bench/, undefined, WAIT)).toBeInTheDocument();
   });
 
   it("opens from My reports", async () => {

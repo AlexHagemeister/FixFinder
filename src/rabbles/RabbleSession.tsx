@@ -797,19 +797,6 @@ export function RabbleSession({ children }: { children: ReactNode }) {
     [derived.baseUpdates, addedUpdates, removedUpdates],
   );
 
-  // A page's item keeps its identity while its content is the same, so a refetch doesn't restart its summary.
-  const itemCache = useRef(new Map<string, { signature: string; item: SessionItem }>());
-  const findItem = useCallback((kind: FeedKind, id: string | undefined) => {
-    const item = derived.findItem(kind, id);
-    if (!item || item === "loading") return item;
-    const key = `${kind}/${item.id}`;
-    const signature = JSON.stringify(item);
-    const kept = itemCache.current.get(key);
-    if (kept?.signature === signature) return kept.item;
-    itemCache.current.set(key, { signature, item });
-    return item;
-  }, [derived]);
-
   return <RabbleSessionContext.Provider value={{
     activity, updates, campaignComments, filedReports: derived.filedReports, startRabble, join, startCampaign,
     addUpdate, undoUpdate, lastSavedUpdate, rememberSavedUpdate, historyOpenFor, setHistoryOpenFor, addCampaignComment, recordRabbleReport,
@@ -822,7 +809,7 @@ export function RabbleSession({ children }: { children: ReactNode }) {
     stillThere: derived.stillThere,
     myItems: derived.myItems,
     latestReports: derived.latestReports,
-    findItem,
+    findItem: derived.findItem,
     findReport: derived.findReport,
     needsSignIn,
     replayPending,

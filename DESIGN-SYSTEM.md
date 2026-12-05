@@ -38,7 +38,6 @@ The older screens still use the classes in `src/styles.css`, but those classes' 
 | A button on a photo | `PhotoOverlayButton` |
 | The tab bar and photo button | `Dock` (it contains `PhotoButton`) |
 | One fact with its name | `Field` with `Value` |
-| Short facts in a list, like a summary's points | `Fact` (a large icon beside each) |
 | A list on the page, split by thin lines | `Rows` and `Row`; a row that opens its own page takes `onOpen` (title gets a chevron, its action stays beside it), and `photo` for a thumbnail at its left |
 | A list where each row opens | `Group` and `GroupRow` (without `onClick` it's a plain row with no chevron) |
 | A report on its own | `ReportCard` (in a `Carousel` on Home). Its `ReportStatus` sits below the photo, compact: where it was sent and when, then the latest problem update. |

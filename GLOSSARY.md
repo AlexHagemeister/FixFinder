@@ -152,7 +152,7 @@ _Avoid_: redirect, deep link, autofill
 The screen shown after the user confirms they sent the report by email or submitted it on the responsible party's online portal. It confirms who the report went to and how. A report filed from a rabble is saved in the rabble and My reports for the current session. Other reports show a preview of what saving would keep.
 
 **Sample chip**:
-The small grey "Sample" chip beside a field whose content is sample output, not FixFinder's real answer: on Result, the responsible party when it came from the stand-in. The description carries none, since "Here is what FixFinder found" already says whose it is. Rabble, campaign, and problem summaries use the same chip.
+The small grey "Sample" chip beside a field whose content is sample output, not FixFinder's real answer: on Result, the responsible party when it came from the stand-in. The description carries none, since "Here is what FixFinder found" already says whose it is.
 _Avoid_: placeholder result (the note it replaced)
 
 **Your edit chip**:
@@ -200,7 +200,3 @@ A member’s entry in a campaign’s Comments section, where people discuss the 
 
 **Feed card**:
 How a problem, rabble, or campaign shows in a list (My reports, later Near you): a thumbnail, its kind, what it is, where, how many people are in it, and one action or status. Tapping it opens its page.
-
-**Summary**:
-FixFinder's short account, at the top of a rabble's, campaign's, or problem's page, of what members wrote: one sentence, then a few facts. Labeled Drafted by FixFinder, with the posts it came from listed below it. A stand-in writes it for now.
-_Avoid_: AI summary (on screen), recap, digest

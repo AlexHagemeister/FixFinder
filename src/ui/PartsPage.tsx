@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import {
   ActionButton, BackButton, BigMark, BodyText, BrandRow, Button, ButtonPair, Carousel, Checkbox, Chip, Display, Dock,
-  ExternalLink, Fact, Feed, FeedCard, Field, Group, GroupRow, Highlight, HistoryTimeline, Icon, ICON_NAMES, Label, Notice, NumberedSteps,
+  ExternalLink, Feed, FeedCard, Field, Group, GroupRow, Highlight, HistoryTimeline, Icon, ICON_NAMES, Label, Notice, NumberedSteps,
   PhotoOverlayButton, Quote, ReportCard, ReportPhoto, ReportRow, ReportStatus, Row, Rows, Screen, SeeAllCard, EmptyState, SectionHead, SectionTitle,
   Sheet, Small, StepList, SummaryRow, TextArea, TextInput, Title, TitleHead, Toast, TopBar, Value,
 } from "./index.ts";
@@ -185,11 +185,6 @@ export function PartsPage() {
 
       <Part name="Big mark" rule="Only at the top of a screen that stops the flow. A screen where things went well doesn't need one.">
         <BigMark icon="pinOff" />
-      </Part>
-
-      <Part name="Fact" rule="A short fact with a large icon beside it, for a list of them (a summary's points), so it isn't a wall of text.">
-        <Fact icon="alert" label="Why it matters">Two reports say walking home feels unsafe.</Fact>
-        <Fact icon="clock" label="How long">First reported Nov 12. Newest report Nov 20.</Fact>
       </Part>
 
       <Part name="Field" rule="One fact FixFinder found. Label with icon, chip after the label, action on the right, then the value.">

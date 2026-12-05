@@ -238,12 +238,6 @@ a.btn { text-decoration: none; }
 /* What a finished step on Result found, with its Sample or Your edit chip beside it. */
 .step-found { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; }
 
-/* A rabble, campaign, or problem page's summary: the headline as easy-reading body text, and who drafted it set apart
-   under the points. */
-.summary-headline { margin: 0; font-size: 16px; font-weight: 500; line-height: 1.6; color: var(--ui-fg); }
-.summary-points { display: flex; flex-direction: column; gap: 16px; margin-top: 20px; }
-.summary-drafted { margin-top: 16px; }
-
 /* A member's post on a rabble, campaign, or problem page: plain text with room under the name, and more room between
    posts than a plain row. */
 .post-text { margin: 8px 0 0; font-size: 15px; line-height: 1.55; color: var(--ui-fg); }
