@@ -52,7 +52,7 @@ describe("Placeholder screens", () => {
     await renderAt("/reports");
 
     const items = within(screen.getByRole("list", { name: "Sample reports" })).getAllByRole("listitem");
-    expect(screen.getByText("Sample")).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "Sample reports" })).toBeInTheDocument();
     expect(items).toHaveLength(5);
     // The user's own reports from Home are here too, each opening its report detail page.
     const pothole = items.find((item) => item.textContent?.includes("2160 Shattuck Ave"));

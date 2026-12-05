@@ -215,11 +215,12 @@ describe("Names, My reports, and Settings", () => {
     expect(await comments.findByText("Maya R.")).toBeInTheDocument();
   });
 
-  it("signed out, My reports shows samples marked Sample with Sign in below", async () => {
+  it("signed out, My reports says the list is samples, with Sign in above it", async () => {
     await renderAt("/reports");
     await waitFor(() => expect(calls("/api/data/me", "GET").length).toBeGreaterThan(0));
     expect(screen.getByRole("list", { name: "Sample reports" })).toBeInTheDocument();
-    expect(screen.getAllByText("Sample").length).toBeGreaterThan(0);
+    expect(screen.getByRole("heading", { name: "Sample reports" })).toBeInTheDocument();
+    expect(screen.getByText(/Below are sample reports/)).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Sign in with Google" }));
     await waitFor(() => expect(goTo).toHaveBeenCalled());
     expect(JSON.parse(String(calls("/api/auth/sign-in/social")[0]![1]!.body))).toMatchObject({ callbackURL: "/reports" });
@@ -232,6 +233,7 @@ describe("Names, My reports, and Settings", () => {
     const list = await screen.findByRole("list", { name: "Your reports" });
     expect(await within(list).findByText("A fountain at the park")).toBeInTheDocument();
     expect(screen.queryByText("Sample")).not.toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "Sample reports" })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Sign in with Google" })).not.toBeInTheDocument();
   });
 
