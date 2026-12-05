@@ -9,7 +9,7 @@ import { Button, Chip, Display, Feed, FeedCard, Notice, Screen, SectionHead, Sma
 // My reports: one list, newest first, of your reports and the rabbles and campaigns you've joined or started (issue
 // #44's mockup). Each card opens its page, with FixFinder's summary at the top. A report of yours that became a rabble
 // shows as the rabble, tagged Your report. A card says nothing about where a report stands unless the newest problem
-// update marks it fixed, when it gets the same Fixed chip as Near you; FixFinder can't see the city's case (issue #78).
+// update marks it fixed, when it gets the same Fixed chip as on Near you; FixFinder can't see the city's case (#78).
 // Signed in, the list is the user's own (issue #74). Signed out, a line says the list below is samples, with Sign in with
 // Google under it, then the list under a Sample reports heading. That sign-in has no action waiting, so the user simply
 // comes back here.
@@ -55,7 +55,7 @@ export function MyReports() {
             key={item.id}
             kind={item.kind}
             yours={hasReport}
-            reportedFixed={hasReport && reportedFixed(updates[item.id] ?? [])}
+            reportedFixed={item.kind !== "Campaign" && reportedFixed(updates[item.id] ?? [])}
             title={item.title}
             place={item.place}
             thumb={item.thumb}

@@ -243,7 +243,7 @@ describe("Home", () => {
     expect(message.closest(".ui-status-item")).toHaveClass("is-ok");
     expect(message.nextElementSibling).toHaveTextContent("Lena O. · Nov 6");
     // The card tells the same story as the report's page: where it was sent, then the latest update.
-    expect(fixed.getByText(/^Sent to Berkeley Public Works · /)).toBeInTheDocument();
+    expect(fixed.getByText("Sent to Berkeley Public Works").nextElementSibling).toHaveTextContent(/^[A-Z][a-z]{2} \d{1,2}$/);
     const pothole = within(reports.getByRole("button", { name: /Pothole/ }));
     expect(pothole.queryByRole("img", { name: "Reported fixed" })).not.toBeInTheDocument();
     expect(pothole.getByText(/^Sent to /)).toBeInTheDocument();

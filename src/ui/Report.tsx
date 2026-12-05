@@ -21,14 +21,35 @@ export interface LatestUpdate {
  * same part sits on Home's report card and on a report's own page, so the two tell the same story. No steps and no
  * progress line: FixFinder can't see the city's case, so it shows only what it knows (Nielsen 2). `sent` is left out
  * when FixFinder doesn't know where the first report went.
+ *
+ * On a page, `action` (Add update) and `history` (the Problem updates link) sit in a row under it, with `children`
+ * (a confirmation) below them. A card opens as a whole, so it passes neither.
  */
-export function ReportStatus({ sent, update, compact }: { sent?: ReactNode; update?: LatestUpdate; compact?: boolean }) {
+export function ReportStatus({ sent, sentOn, update, compact, action, history, children }: {
+  /** "Sent to Berkeley Public Works". */
+  sent?: ReactNode;
+  /** The date it was sent. On a page it follows the sent line; on a compact card it gets its own line, like a byline. */
+  sentOn?: ReactNode;
+  update?: LatestUpdate;
+  compact?: boolean;
+  action?: ReactNode;
+  history?: { to: string; state?: unknown };
+  children?: ReactNode;
+}) {
+  const Root = compact ? "span" : "div";
   return (
-    <span className={compact ? "ui-report-status is-compact" : "ui-report-status"}>
+    <Root className={compact ? "ui-report-status is-compact" : "ui-report-status"}>
       {sent && (
         <span className="ui-status-item">
           <span className="ui-status-mark"><Icon name="send" size={compact ? 14 : 16} /></span>
-          <span className="ui-sent-line">{sent}</span>
+          {compact && sentOn ? (
+            <span className="ui-latest-update">
+              <span className="ui-sent-line">{sent}</span>
+              <span className="ui-latest-update-byline">{sentOn}</span>
+            </span>
+          ) : (
+            <span className="ui-sent-line">{sent}{sentOn && <> · {sentOn}</>}</span>
+          )}
         </span>
       )}
       {update && (
@@ -44,7 +65,19 @@ export function ReportStatus({ sent, update, compact }: { sent?: ReactNode; upda
           </span>
         </span>
       )}
-    </span>
+      {(action || history) && (
+        <div className="ui-status-actions">
+          {action}
+          {history && (
+            <Link className="ui-link ui-status-history" to={history.to} state={history.state}>
+              Problem updates
+              <Icon name="chevron" size={16} />
+            </Link>
+          )}
+          {children}
+        </div>
+      )}
+    </Root>
   );
 }
 
@@ -141,12 +174,14 @@ export function ReportPhoto({
 }
 
 /** One report on its own, as a card that opens it (Home's Your latest reports), with its Report status under the photo. */
-export function ReportCard({ title, place, photo, sent, update, onClick }: {
+export function ReportCard({ title, place, photo, sent, sentOn, update, onClick }: {
   title: ReactNode;
   place: ReactNode;
   photo?: string;
-  /** Where the report went and when, like "Sent to Berkeley Public Works · Nov 26". */
+  /** Where the report went, like "Sent to Berkeley Public Works". */
   sent: ReactNode;
+  /** When it was sent, on its own line under `sent`. */
+  sentOn?: ReactNode;
   /** The problem's latest update, when anyone has added one. */
   update?: LatestUpdate;
   onClick?: () => void;
@@ -161,7 +196,7 @@ export function ReportCard({ title, place, photo, sent, update, onClick }: {
         <span className="ui-chevron"><Icon name="chevron" /></span>
       </span>
       {photo ? <img className="ui-card-photo" src={photo} alt="Photo of the problem" /> : <span className="ui-card-gap" />}
-      <ReportStatus compact sent={sent} update={update} />
+      <ReportStatus compact sent={sent} sentOn={sentOn} update={update} />
     </button>
   );
 }

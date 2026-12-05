@@ -238,9 +238,9 @@ export function PartsPage() {
 
       <Part name="Report card" rule="One report on its own (Home). A card is something that opens: it gets an edge and a chevron. Under the photo, its Report status, the same as on the report's own page.">
         <Carousel label="Your latest reports">
-          <ReportCard title="Pothole" place="2160 Shattuck Ave" photo={pothole} sent="Sent to Berkeley Public Works · Nov 12" update={{ text: "Still fills with water after rain.", byline: "Nov 16" }} />
-          <ReportCard title="Broken streetlight" place="Telegraph Ave & Dwight Way" sent="Sent to Berkeley Public Works · Nov 12" />
-          <ReportCard title="Pothole" place="Shattuck Ave & Rose St" photo={pothole} sent="Sent to Berkeley Public Works · Nov 20" update={{ text: "The pothole has been filled.", byline: "Sam P. · Nov 26", fixed: true }} />
+          <ReportCard title="Pothole" place="2160 Shattuck Ave" photo={pothole} sent="Sent to Berkeley Public Works" sentOn="Nov 12" update={{ text: "Still fills with water after rain.", byline: "Nov 16" }} />
+          <ReportCard title="Broken streetlight" place="Telegraph Ave & Dwight Way" sent="Sent to Berkeley Public Works" sentOn="Nov 12" />
+          <ReportCard title="Pothole" place="Shattuck Ave & Rose St" photo={pothole} sent="Sent to Berkeley Public Works" sentOn="Nov 20" update={{ text: "The pothole has been filled.", byline: "Sam P. · Nov 26", fixed: true }} />
           <SeeAllCard to="/reports">See all your reports</SeeAllCard>
         </Carousel>
       </Part>
@@ -272,15 +272,17 @@ export function PartsPage() {
         </Feed>
       </Part>
 
-      <Part name="Report status" rule="Only what FixFinder knows: where the report was sent and when, then the latest problem update under it with its byline. No steps: responsible parties don't reply, so nothing here claims the city's progress. A fixed update gets a green check and green text (Reported fixed). The page shows it full size; Home's card uses compact.">
+      <Part name="Report status" rule="Only what FixFinder knows: where the report was sent and when, then the latest problem update under it with its byline. No steps: responsible parties don't reply, so nothing here claims the city's progress. A fixed update gets a green check and green text (Reported fixed). The page shows it full size, with Add update and a Problem updates link under it; Home's card uses compact, with the date on its own line.">
         <Label>No update yet</Label>
         <ReportStatus sent="Sent to Caltrans · Nov 30" />
         <Label>With the latest update</Label>
         <ReportStatus sent="Sent to Berkeley Public Works · Nov 12" update={{ text: "The streetlight is still out.", byline: <><span>Maya R. · Nov 14</span><Chip tone="sample">Sample</Chip></> }} />
         <Label>Reported fixed</Label>
         <ReportStatus sent="Sent to Berkeley Public Works · Oct 28" update={{ text: "The street sign is back on its post.", byline: "Nov 6", fixed: true }} />
+        <Label>On a page, with Add update and the way to Problem updates</Label>
+        <ReportStatus sent="Sent to Berkeley Public Works · Nov 12" action={<Button variant="outline">Add update</Button>} history={{ to: "/updates/telegraph-streetlight" }} />
         <Label>Compact, on a card</Label>
-        <ReportStatus compact sent="Sent to Berkeley Public Works · Nov 12" update={{ text: "Still fills with water after rain.", byline: "Nov 16" }} />
+        <ReportStatus compact sent="Sent to Berkeley Public Works" sentOn="Nov 12" update={{ text: "Still fills with water after rain.", byline: "Nov 16" }} />
       </Part>
 
       <Part name="History timeline" rule="Every report and problem update about a problem, dated, oldest first, with the first report at the top (Problem updates).">

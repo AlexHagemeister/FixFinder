@@ -45,10 +45,29 @@ describe("design system parts", () => {
   });
 
   it("puts the same Report status on a report card: the sent line, then the latest update", () => {
-    render(<ReportCard title="Pothole" place="2160 Shattuck Ave" sent="Sent to Berkeley Public Works · Nov 12" update={{ text: "Still fills with water after rain.", byline: "Nov 16" }} />);
+    render(<ReportCard title="Pothole" place="2160 Shattuck Ave" sent="Sent to Berkeley Public Works" sentOn="Nov 12" update={{ text: "Still fills with water after rain.", byline: "Nov 16" }} />);
     const card = screen.getByRole("button");
     expect(card.querySelector(".ui-report-status")).toHaveClass("is-compact");
-    expect(card).toHaveTextContent("Sent to Berkeley Public Works · Nov 12Still fills with water after rain.Nov 16");
+    // The date gets its own line on a card, so a narrow card never breaks the sent line before it.
+    expect(screen.getByText("Sent to Berkeley Public Works").nextElementSibling).toHaveTextContent(/^Nov 12$/);
+    expect(card).toHaveTextContent("Sent to Berkeley Public WorksNov 12Still fills with water after rain.Nov 16");
+    expect(card.querySelector("a")).toBeNull();
+  });
+
+  it("puts the sent date after the sent line on a page, with Add update and the Problem updates link under it", () => {
+    render(
+      <MemoryRouter>
+        <ReportStatus sent="Sent to Caltrans" sentOn="Nov 30" action={<Button variant="outline">Add update</Button>} history={{ to: "/updates/x" }} />
+      </MemoryRouter>,
+    );
+    expect(screen.getByText(/^Sent to Caltrans · Nov 30$/)).toHaveClass("ui-sent-line");
+    expect(screen.getByRole("link", { name: "Problem updates" })).toHaveAttribute("href", "/updates/x");
+    expect(screen.getByRole("button", { name: "Add update" })).toBeInTheDocument();
+  });
+
+  it("draws no divider above the latest update when FixFinder doesn't know where the report went", () => {
+    const { container } = render(<ReportStatus update={{ text: "Still there", byline: "Nov 16" }} />);
+    expect(container.querySelectorAll(".ui-status-item")).toHaveLength(1);
   });
 
   it("puts the photo from whoever reported it fixed beside the first one, labeled Before and After", () => {

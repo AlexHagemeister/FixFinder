@@ -170,7 +170,7 @@
 /* ---------- Report status: where the report went, then the latest problem update ---------- */
 .ui-report-status { display: grid; }
 .ui-status-item { display: grid; grid-template-columns: 22px 1fr; gap: 10px; align-items: start; font-size: 15px; line-height: 1.45; }
-.ui-status-item.is-update { margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--ui-line); }
+.ui-status-item + .ui-status-item { margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--ui-line); }
 .ui-status-mark { display: grid; place-items: center; height: 1.45em; color: var(--ui-muted); }
 .ui-status-mark .ui-fixed-check { width: 18px; height: 18px; }
 .ui-sent-line { color: var(--ui-fg); font-weight: 500; overflow-wrap: anywhere; }
@@ -179,12 +179,12 @@
 .ui-status-item.is-ok .ui-latest-update-text { color: var(--ui-success); }
 .ui-latest-update-byline { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 13px; color: var(--ui-muted); }
 .ui-report-status.is-compact .ui-status-item { grid-template-columns: 16px 1fr; gap: 8px; font-size: 13px; line-height: 1.4; }
-.ui-report-status.is-compact .ui-status-item.is-update { margin-top: 10px; padding-top: 10px; }
+.ui-report-status.is-compact .ui-status-item + .ui-status-item { margin-top: 10px; padding-top: 10px; }
 .ui-report-status.is-compact .ui-status-mark .ui-fixed-check { width: 15px; height: 15px; }
-.ui-report-status.is-compact .ui-sent-line { color: var(--ui-muted); }
 .ui-report-status.is-compact .ui-latest-update-byline { font-size: 12px; }
 .ui-status-actions { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-top: 20px; }
 .ui-status-actions .ui-update-confirmation { flex-basis: 100%; }
+.ui-status-history { min-height: 40px; }
 
 /* ---------- History timeline (Problem updates) ---------- */
 .ui-dot { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; background: var(--ui-fg); color: var(--ui-ink); flex-shrink: 0; }

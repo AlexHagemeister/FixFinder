@@ -1,9 +1,9 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState, type FormEvent } from "react";
-import { Link, Navigate, useParams } from "react-router";
+import { Navigate, useParams } from "react-router";
 import { formatDate, updateText, type ProblemUpdate } from "../rabbles/updates.ts";
 import { useRabbleSession } from "../rabbles/RabbleSession.tsx";
 import {
-  Button, ButtonPair, Checkbox, Chip, HistoryTimeline, Icon, Notice, ReportStatus, Screen, SectionHead, Sheet, Small, TextArea, Title,
+  Button, ButtonPair, Checkbox, Chip, HistoryTimeline, Notice, ReportStatus, Screen, SectionHead, Sheet, Small, TextArea, Title,
   type HistoryEntry, type LatestUpdate,
 } from "../ui/index.ts";
 import { useBack } from "./use-back.ts";
@@ -149,15 +149,14 @@ export function ProblemUpdateStatus({ problemId, backLabel, sent }: { problemId:
   return (
     <section aria-label="Report status">
       <SectionHead title="Report status" />
-      <ReportStatus sent={sent} update={newest && latestUpdate(newest)} />
-      <div className="ui-status-actions">
-        <UpdateAction saved={confirmation.saved} onAdd={() => setAdding(true)} onUndo={confirmation.undo} />
-        <Link className="ui-link" to={`/updates/${problemId}`} state={{ backLabel }}>
-          Problem updates
-          <Icon name="chevron" size={16} />
-        </Link>
+      <ReportStatus
+        sent={sent}
+        update={newest && latestUpdate(newest)}
+        action={<UpdateAction saved={confirmation.saved} onAdd={() => setAdding(true)} onUndo={confirmation.undo} />}
+        history={{ to: `/updates/${problemId}`, state: { backLabel } }}
+      >
         {confirmation.saved && <UpdateConfirmation />}
-      </div>
+      </ReportStatus>
       {refusal && (refusal.route === "addUpdate" || refusal.route === "undoUpdate") && <Notice>{refusal.message}</Notice>}
       {adding && <ProblemUpdateEditor problemId={problemId} onSave={confirmation.onSave} onClose={() => setAdding(false)} />}
     </section>
