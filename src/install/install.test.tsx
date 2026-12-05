@@ -227,6 +227,8 @@ describe("the Home Screen steps on Home", () => {
       const address = within(sheet).getByRole("textbox", { name: "Copy this address" });
       expect(address).toHaveValue(window.location.origin + "/");
       expect(address).toHaveAttribute("readonly");
+      expect(address).toHaveFocus();
+      expect(within(sheet).getByText(/copy the link below/)).toBeInTheDocument();
       expect(within(sheet).queryByRole("button", { name: "Copy link" })).not.toBeInTheDocument();
     } finally {
       delete (window.navigator as { clipboard?: unknown }).clipboard;

@@ -303,6 +303,15 @@ describe("Leaving a rabble or campaign (#82)", () => {
     expect(screen.getByRole("button", { name: "Join the rabble" })).toBeInTheDocument();
   });
 
+  it("offers Leave once a join is saved, even when the reload after it fails (#88)", async () => {
+    await renderAt("/rabble/shattuck-rose-pothole");
+    worker.setReadsDown(true);
+    fireEvent.click(screen.getByRole("button", { name: "Join the rabble" }));
+    await waitFor(() => expect(worker.calls).toContain("POST /api/data/joins"));
+    fireEvent.click(await screen.findByRole("button", { name: "Joined" }));
+    expect(screen.getByRole("dialog", { name: "Leave this rabble?" })).toBeInTheDocument();
+  });
+
   it("a refused leave says so on the page and keeps the join", async () => {
     await renderAt("/campaign/civic-center-restrooms");
     expect(screen.getByText(/6 joined/)).toBeInTheDocument();

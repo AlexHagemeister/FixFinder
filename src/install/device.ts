@@ -112,7 +112,7 @@ export const BROWSER_STEPS: Record<BrowserKind, (ios: boolean) => BrowserSteps> 
   "ios-other": () => ({
     kind: "open-elsewhere",
     intro: "To add FixFinder to your Home Screen, open this page in Safari.",
-    steps: ["Tap Copy link below.", "Open Safari and paste the link into the address bar.", "FixFinder shows the steps there. They’re also in Settings."],
+    steps: ["Copy the link below.", "Open Safari and paste the link into the address bar.", "FixFinder shows the steps there. They’re also in Settings."],
   }),
   "in-app": (ios) => {
     const browser = ios ? "Safari" : "Chrome";
@@ -121,7 +121,7 @@ export const BROWSER_STEPS: Record<BrowserKind, (ios: boolean) => BrowserSteps> 
       intro: `This page is open inside another app. To add FixFinder to your Home Screen, open it in ${browser}.`,
       steps: [
         `Open this app’s menu (often ••• or ⋮) and tap Open in ${browser} or Open in browser, if it has one.`,
-        `If it doesn’t, tap Copy link below and paste it into ${browser}’s address bar.`,
+        `If it doesn’t, copy the link below and paste it into ${browser}’s address bar.`,
         "FixFinder shows the steps there. They’re also in Settings.",
       ],
     };

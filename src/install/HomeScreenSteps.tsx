@@ -30,7 +30,8 @@ export function markHomeScreenStepsSeen() {
 
 export function HomeScreenSteps({ open, onClose, device }: { open: boolean; onClose: () => void; device: Device }) {
   const canInstall = useInstallPrompt();
-  // "failed" when the clipboard refused (in-app browsers often block it): the address shows as text to copy by hand.
+  // "failed" when the clipboard refused (in-app browsers often block it): the address shows as text to copy by hand,
+  // and takes the focus the Copy link button had, selected. The steps say "copy the link below" so they fit either way.
   const [copy, setCopy] = useState<"idle" | "copied" | "failed">("idle");
   const address = window.location.origin + "/";
   const content = stepsFor(device);
@@ -71,7 +72,7 @@ export function HomeScreenSteps({ open, onClose, device }: { open: boolean; onCl
           <Small>Once it’s added, FixFinder opens from your Home Screen like any other app.</Small>
           {content.kind === "open-elsewhere" && (copy === "failed" ? (
             <TextInput id="home-screen-steps-address" label="Copy this address" hint="Couldn’t copy it. Press and hold the address to copy it."
-              value={address} readOnly onFocus={(event) => event.currentTarget.select()} />
+              value={address} readOnly autoFocus onFocus={(event) => event.currentTarget.select()} />
           ) : (
             <ActionButton icon={copy === "copied" ? "check" : "copy"} onClick={() => void copyLink()}>{copy === "copied" ? "Link copied" : "Copy link"}</ActionButton>
           ))}

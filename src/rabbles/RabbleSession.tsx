@@ -500,13 +500,20 @@ export function RabbleSession({ children }: { children: ReactNode }) {
     if (item.kind === "Problem") return;
     const body = { kind: item.kind, id: item.id };
     const targets = item.kind === "Campaign" ? { campaign: item.id } : { problem: item.id };
+    const saved = () => setJoining((current) => {
+      const next = { ...current };
+      delete next[item.id];
+      return next;
+    });
     setJoining((current) => ({ ...current, [item.id]: true }));
-    void send({ route: "join", body }, () => client.join(body), targets, () => {
-      setJoining((current) => {
-        const next = { ...current };
-        delete next[item.id];
-        return next;
-      });
+    // Saved as soon as the Worker has the join, so Leave is offered even if the reload after it fails (#88).
+    const call = async () => {
+      const result = await client.join(body);
+      if (result.ok) saved();
+      return result;
+    };
+    void send({ route: "join", body }, call, targets, () => {
+      saved();
       drop(item.id);
     });
   }
