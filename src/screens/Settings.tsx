@@ -33,7 +33,13 @@ export function Settings() {
   const [deleting, setDeleting] = useState(false);
   const device = currentDevice();
   const standalone = isStandalone();
-  usePageRestored(() => setBusy(false));
+  // Back from the page this one left for (Google, or Home after deleting), the browser can restore this screen as it
+  // was: put the buttons and the sheet back, so nothing stays stuck on "Deleting…".
+  usePageRestored(() => {
+    setBusy(false);
+    setDeleting(false);
+    setAskingDelete(false);
+  });
 
   async function signIn() {
     setBusy(true);

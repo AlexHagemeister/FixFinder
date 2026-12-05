@@ -80,6 +80,16 @@ describe("Delete account", () => {
     expect(deletes()).toHaveLength(1);
   });
 
+  it("restored from the back-forward cache after deleting, nothing stays stuck on Deleting…", async () => {
+    await openSettings();
+    fireEvent.click(openSheet().getByRole("button", { name: "Delete account" }));
+    await waitFor(() => expect(goTo).toHaveBeenCalledWith("/"));
+    const restored = new Event("pageshow") as PageTransitionEvent;
+    Object.defineProperty(restored, "persisted", { value: true });
+    fireEvent(window, restored);
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+  });
+
   it("when deleting fails, says so and keeps the account", async () => {
     await openSettings();
     const sheet = openSheet();
