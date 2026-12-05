@@ -66,7 +66,8 @@ export function isStandalone(win: Window = window): boolean {
   const nav = win.navigator as Navigator & { standalone?: boolean };
   if (nav?.standalone === true) return true;
   if (typeof win.matchMedia !== "function") return false;
-  return ["standalone", "fullscreen", "minimal-ui"].some((mode) => win.matchMedia(`(display-mode: ${mode})`).matches);
+  // The manifest asks for standalone. Not fullscreen: an ordinary tab in browser fullscreen can match that.
+  return win.matchMedia("(display-mode: standalone)").matches;
 }
 
 export function currentDevice(win: Window = window): Device {
