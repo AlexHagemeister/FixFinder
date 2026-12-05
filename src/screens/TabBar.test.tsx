@@ -71,17 +71,14 @@ describe("Placeholder screens", () => {
     expect(await screen.findByRole("heading", { level: 1, name: "Pothole" })).toBeInTheDocument();
   });
 
-  it("Settings shows sample rows that are not controls", async () => {
+  it("Settings has only rows that do something: the account and Privacy", async () => {
     await renderAt("/settings");
 
-    const settings = screen.getByRole("list", { name: "Sample settings" });
-    expect(settings).toHaveTextContent("Reports are sent from");
-    expect(settings).toHaveTextContent("Location");
-    expect(settings).toHaveTextContent("Appearance");
-    // A sample row that looked tappable would be a false signifier.
-    expect(within(settings).queryAllByRole("button")).toHaveLength(0);
-    expect(within(screen.getByRole("main")).queryAllByRole("link")).toHaveLength(0);
     // Signed out, the account section offers sign-in (issue #74).
     expect(await screen.findByRole("button", { name: "Sign in with Google" })).toBeInTheDocument();
+    expect(screen.queryByRole("list", { name: "Sample settings" })).not.toBeInTheDocument();
+    expect(screen.queryByText("Reports are sent from")).not.toBeInTheDocument();
+    expect(screen.queryByText("Appearance")).not.toBeInTheDocument();
+    expect(within(screen.getByRole("list", { name: "About" })).getByText("Privacy").closest("button")).toBeInTheDocument();
   });
 });

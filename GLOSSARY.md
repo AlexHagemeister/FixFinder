@@ -114,7 +114,7 @@ The tab and screen that will list the reports the user has sent. A card shows no
 The page for one report the user sent, opened from Home's Your latest reports: its photo, its report status, the responsible party, and what the user sent. Sample reports for now.
 
 **Settings**:
-FixFinder's own settings tab and screen. For now it is a placeholder screen with sample rows that do nothing, so they have no chevron. The phone's settings are always "the Settings app" or "your phone's settings", never just "Settings".
+FixFinder's own settings tab and screen: the account (Sign in with Google, or the account's name and Sign out) and the Privacy page. It has no rows that do nothing. The phone's settings are always "the Settings app" or "your phone's settings", never just "Settings".
 _Avoid_: preferences, options
 
 **Placeholder screen**:
