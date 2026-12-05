@@ -80,7 +80,7 @@ The timeline opened by the Problem updates link under Report status on a Problem
 The feed on Home for nearby problems, rabbles, and campaigns. A problem can become a rabble. A rabble or campaign can be joined from its feed card or detail page.
 
 **Start a campaign**:
-The flow opened from the action at the bottom of Home, after Is this still there?, for naming what people want at a location and adding an optional photo. The person who starts it is its first member.
+The flow opened from the Start a campaign row near the top of Home, under Your latest reports and above Near you, for naming what people want at a location and adding an optional photo. The person who starts it is its first member.
 
 **Start a rabble**:
 The action on someone else's problem that brings the original reporter and the user into a rabble. It offers the same optional report prompt as Join the rabble.

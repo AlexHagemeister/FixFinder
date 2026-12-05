@@ -9,8 +9,8 @@ import { joinAction, startRabbleAction } from "../signin/actions.ts";
 import { useSignIn } from "../signin/SignIn.tsx";
 import { SignInButton } from "../signin/SignInButton.tsx";
 import {
-  BrandRow, Button, Carousel, Chip, Display, Feed, FeedCard, Highlight, Notice, ReportCard, Row, Rows, Screen, SectionHead,
-  SeeAllCard, EmptyState,
+  BrandRow, Button, Carousel, Chip, Display, Feed, FeedCard, Group, GroupRow, Highlight, Notice, ReportCard, Row, Rows, Screen,
+  SectionHead, SeeAllCard, EmptyState,
 } from "../ui/index.ts";
 import { latestUpdate, ProblemUpdateEditor, UpdateAction, UpdateConfirmation, useUpdateConfirmation } from "./ProblemUpdates.tsx";
 import { Unreachable } from "./Unreachable.tsx";
@@ -89,12 +89,20 @@ export function Home() {
         )}
       </section>
 
+      {/* A main action, so it sits with the fixed-size sections at the top, above the long Near you feed (#79). */}
+      <section aria-label="Start a campaign">
+        <Group>
+          <GroupRow icon="users" title="Start a campaign" value="Gather neighbors around something your area needs"
+            onClick={() => navigate("/campaign/new", { state: FROM_HOME })} />
+        </Group>
+      </section>
+
       <section id="near-you" ref={nearbySection} aria-label="Near you">
         <SectionHead title="Near you" />
         {/* A refused join or start shows here, by the cards it came from (Nielsen 1). */}
         {refusal && NEAR_YOU_ROUTES.has(refusal.route) && <Notice>{refusal.message}</Notice>}
         {nearby.length === 0 && (
-          <EmptyState icon="pin" title="Nothing near you yet">Report something broken, or start a campaign below.</EmptyState>
+          <EmptyState icon="pin" title="Nothing near you yet">Report something broken, or start a campaign above.</EmptyState>
         )}
         <Feed label="Nearby problems, rabbles, and campaigns">
           {nearby.map((item) => {
@@ -151,9 +159,6 @@ export function Home() {
         </Rows>
       </section>}
       {addingUpdate && stillThere && <ProblemUpdateEditor problemId={stillThere.id} onSave={confirmation.onSave} onClose={() => setAddingUpdate(false)} />}
-      <section aria-label="Start a campaign">
-        <Button variant="text" onClick={() => navigate("/campaign/new", { state: FROM_HOME })}>Start a campaign</Button>
-      </section>
       </>}
     </Screen>
   );
