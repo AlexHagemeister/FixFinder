@@ -232,16 +232,17 @@ async function load(targets: Targets, known: LiveData): Promise<{ live: boolean;
   ]);
   if (!feed.ok) return { live: false, patch: {} };
   const patch: LivePatch = { feed: feed.data };
+  // A request that fails with nothing kept resolves anyway, so no screen waits on it for good.
   if (me.ok) patch.me = me.data;
-  else if (me.reason === "sign-in") patch.me = null;
+  else if (me.reason === "sign-in" || known.me === undefined) patch.me = null;
   const missing = (result: DataResult<unknown>) => !result.ok && result.reason === "error" && result.error === "not-found";
   if (targets.problem && problem) {
     if (problem.ok) patch.problems = { [targets.problem]: problem.data };
-    else if (missing(problem)) patch.problems = { [targets.problem]: "missing" };
+    else if (missing(problem) || !known.problems[targets.problem]) patch.problems = { [targets.problem]: "missing" };
   }
   if (targets.campaign && campaign) {
     if (campaign.ok) patch.campaigns = { [targets.campaign]: campaign.data };
-    else if (missing(campaign)) patch.campaigns = { [targets.campaign]: "missing" };
+    else if (missing(campaign) || !known.campaigns[targets.campaign]) patch.campaigns = { [targets.campaign]: "missing" };
   }
   // Report detail shows its problem's updates, so it needs the problem too.
   if (targets.report) {
@@ -300,8 +301,11 @@ const RabbleSessionContext = createContext<{
   findReport: (id: string | undefined) => ReportEntry | FiledRabbleReport | "loading" | undefined;
   /** The last action the Worker refused for want of sign-in. */
   needsSignIn: PendingAction | null;
-  /** Sends the pending action again (after sign-in) and reloads. Resolves to whether it went through. */
-  replayPending: () => Promise<boolean>;
+  /**
+   * Sends a refused action again after sign-in, and reloads. Defaults to needsSignIn; pass the one stored across the
+   * Google round trip, since the page load clears needsSignIn. Resolves to whether it went through.
+   */
+  replayPending: (action?: PendingAction) => Promise<boolean>;
   clearNeedsSignIn: () => void;
 } | null>(null);
 
@@ -551,8 +555,8 @@ export function RabbleSession({ children }: { children: ReactNode }) {
     }
   }
 
-  async function replayPending() {
-    const pending = needsSignIn;
+  async function replayPending(action?: PendingAction) {
+    const pending = action ?? needsSignIn;
     if (!pending) return false;
     let body = pending.body;
     if (pending.photo) {
@@ -653,16 +657,19 @@ export function RabbleSession({ children }: { children: ReactNode }) {
       findItem: (kind: FeedKind, id: string | undefined): SessionItem | "loading" | undefined => {
         if (!id) return undefined;
         const entry = activity.find((item) => item.id === id);
-        if (entry && (entry.kind === kind || (kind === "Problem" && entry.kind === "Rabble"))) return entry;
         const detail = kind === "Campaign" ? campaigns[id] : problems[id];
-        if (detail === undefined) return "loading";
-        if (detail === "missing") {
+        if (detail === undefined || detail === "missing") {
+          if (entry && (entry.kind === kind || (kind === "Problem" && entry.kind === "Rabble"))) return entry;
+          if (detail === undefined) return "loading";
           // The samples in My reports still open while signed out.
           const sample = findSampleItem(kind, id);
           return sample && sampleItem(sample);
         }
         const item = detail.item.kind === "Campaign" ? fromCampaign(detail as CampaignDetail) : fromProblem(detail as ProblemDetail);
-        return item.kind === kind || (kind === "Problem" && item.kind === "Rabble") ? item : undefined;
+        // The problem route serves both a problem and its rabble, so either page opens it, as whatever it is now.
+        if ((kind === "Campaign") !== (item.kind === "Campaign")) return undefined;
+        // A join or start the Worker hasn't confirmed yet shows over the loaded page, keeping its reports and location.
+        return entry ? { ...item, kind: entry.kind, joined: entry.joined, joinedByYou: entry.joinedByYou } : item;
       },
       findReport: (id: string | undefined) => {
         const report = allReports.find((entry) => entry.id === id) ?? allReports.find((entry) => entry.problemId === id);

@@ -60,6 +60,9 @@ beforeEach(() => {
       return json({ undone: true });
     }
     if (url === "/api/data/joins") return json({ error: "sign-in-required" }, 401);
+    if (url === "/api/data/problems/broken" && method === "GET") return json({ error: "invalid" }, 500);
+    if (url === "/api/data/photos" && method === "POST") return json({ photoId: "new-photo", url: "/api/data/photos/new-photo" });
+    if (url === "/api/data/campaigns" && method === "POST") return json({ error: "invalid" }, 400);
     return json({ error: "not-found" }, 404);
   });
 });
@@ -115,5 +118,33 @@ describe("RabbleSession with the Worker's data", () => {
     expect(nearby.getByText("9 joined")).toBeInTheDocument();
     await waitFor(() => expect(nearby.getByText("8 joined")).toBeInTheDocument());
     expect(calls("/api/data/joins")).toHaveLength(1);
+  });
+
+  it("leaves a page whose detail failed to load, instead of waiting on it", async () => {
+    const router = await renderAt("/rabble/broken");
+    await waitFor(() => expect(router.state.location.pathname).toBe("/reports"));
+  });
+
+  it("uploads a new campaign's photo and starts the campaign with its id", async () => {
+    vi.stubGlobal("URL", class extends URL {
+      static createObjectURL = vi.fn(() => "blob:campaign-photo");
+      static revokeObjectURL = vi.fn();
+    });
+    await renderAt("/");
+    await within(await screen.findByRole("region", { name: "Near you" })).findByText("Broken bench");
+    fireEvent.click(screen.getByRole("button", { name: "Start a campaign" }));
+    fireEvent.change(screen.getByRole("textbox", { name: "What do you want here?" }), { target: { value: "A bench" } });
+    fireEvent.change(screen.getByRole("textbox", { name: "Location" }), { target: { value: "Cedar Rose Park" } });
+    const photo = new File(["jpeg"], "bench.jpg", { type: "image/jpeg" });
+    fireEvent.change(screen.getByRole("main").querySelector('input[type="file"]')!, { target: { files: [photo] } });
+    fireEvent.click(screen.getByRole("button", { name: "Start a campaign" }));
+    await waitFor(() => expect(calls("/api/data/campaigns")).toHaveLength(1));
+    expect(calls("/api/data/photos")).toHaveLength(1);
+    const body = JSON.parse(String(calls("/api/data/campaigns")[0]![1]!.body)) as Record<string, unknown>;
+    expect(body).toMatchObject({ goal: "A bench", location: "Cedar Rose Park", photoId: "new-photo" });
+    expect(typeof body.id).toBe("string");
+    // The Worker refused it here, so it is taken back off Near you.
+    const nearby = within(screen.getByRole("region", { name: "Near you" }));
+    await waitFor(() => expect(nearby.queryByText("A bench")).not.toBeInTheDocument());
   });
 });
