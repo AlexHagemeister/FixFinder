@@ -18,6 +18,7 @@
     "@fontsource/plus-jakarta-sans": "^5.3.0",
     "@openrouter/ai-sdk-provider": "^3.1.0",
     "ai": "^7.0.181",
+    "better-auth": "1.7.29",
     "heic-to": "1.6.7",
     "leaflet": "1.9.4",
     "react": "^19.3.1",
