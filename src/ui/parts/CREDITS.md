@@ -1,6 +1,6 @@
 # Photo credits
 
-The photos in this folder are shown on `/parts` and loaded into the demo data by `scripts/seed-demo.ts` (listed in `scripts/seed-data.ts`). Each is shrunk to 480 pixels wide or less and saved as WebP. Photos from Wikimedia Commons were downloaded from upload.wikimedia.org; their file pages give the full license.
+The photos in this folder are loaded into the demo data by `scripts/seed-demo.ts` (listed in `scripts/seed-data.ts`). Each is shrunk to 480 pixels wide or less and saved as WebP. Photos from Wikimedia Commons were downloaded from upload.wikimedia.org; their file pages give the full license.
 
 | File | Title | Source | Author | License | Seeded on |
 | --- | --- | --- | --- | --- | --- |

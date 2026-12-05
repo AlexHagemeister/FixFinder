@@ -43,7 +43,6 @@ The older screens still use the classes in `src/styles.css`, but those classes' 
 | A report on its own | `ReportCard` (in a `Carousel` on Home). Its `ReportStatus` sits below the photo, compact: where it was sent and when, then the latest problem update. |
 | The way from a carousel to the full list | `SeeAllCard`, last in the `Carousel` |
 | A section with nothing in it yet | `EmptyState` (`icon`, `title`, and the next step as its children), in place of the section's list. Signed out, the next step is Sign in with Google; never sample content in its place |
-| The shared demo data can't be reached (Can't reach FixFinder) | `Unreachable` in `src/screens/` (an `EmptyState` with an outline Try again `Button`), in place of the screen's sections; `UnreachableScreen` on a page of its own |
 | A photo at the top of its own page (Report detail, rabble, campaign, problem) | `ReportPhoto` (`photos` for a count, no `src` for an empty box, `after` for Before and After side by side once fixed) |
 | A report in a list | `ReportRow` in a `Group` (one status line: Sent and the date, or Reported fixed with `fixed`) |
 | A problem, rabble, or campaign in a feed (Near you, My reports) | `FeedCard` in a `Feed`; `header` at the top of its own page. Set `reportedFixed` to show the green Fixed chip while the newest problem update marks it fixed; there is no other status. |
