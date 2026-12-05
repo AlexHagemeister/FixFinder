@@ -29,7 +29,7 @@
   --ui-notice-soft: rgba(233, 196, 106, 0.12);
   --ui-success: #6ccb8e;                   /* a step worked, or a problem was fixed */
   --ui-success-soft: rgba(108, 203, 142, 0.12);
-  --ui-sample: #a1a3aa;                    /* sample content, not FixFinder's real answer */
+  --ui-sample: #a1a3aa;                    /* the stand-in's answer, not FixFinder's real one */
   --ui-sample-bg: #26272b;
 
   /* Shape and space */
@@ -157,7 +157,7 @@
 .ui-chevron { color: var(--ui-faint); }
 .ui-section-head { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; }
 .ui-section-head .ui-section { flex: 1; }
-/* A one-line note right under a section heading (a placeholder section's note), before the section's content. */
+/* A one-line note right under a section heading, before the section's content. */
 .ui-section-head + .ui-small { margin: -4px 0 12px; }
 .ui-count { font-size: 13px; font-weight: 700; color: var(--ui-faint); }
 

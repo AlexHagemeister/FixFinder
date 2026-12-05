@@ -108,27 +108,24 @@ The bar at the bottom of the main screens (Home, My reports, and Settings), with
 _Avoid_: nav bar, menu, bottom bar
 
 **My reports**:
-The tab and screen that will list the reports the user has sent. A card shows no status of its own; a report whose newest problem update is marked fixed gets the Fixed chip. For now it is a placeholder screen with sample reports.
+The tab and screen that lists the problems the signed-in user reported and the rabbles and campaigns they joined or started, from the shared demo data. A card shows no status of its own; a report whose newest problem update is marked fixed gets the Fixed chip. Signed out, it asks the user to sign in; signed in with nothing yet, it says "No reports yet".
 
 **Report detail**:
-The page for one report the user sent, opened from Home's Your latest reports: its photo, its report status, the responsible party, and what the user sent. Sample reports for now.
+The page for one report the user sent, opened from Home's Your latest reports: its photo, its report status, the responsible party, and what the user sent. A report the shared demo data doesn't have, or any report while signed out, goes to My reports instead.
 
 **Settings**:
 FixFinder's own settings tab and screen: the account (Sign in with Google, or the account's name and Sign out) and the Privacy page. It has no rows that do nothing. The phone's settings are always "the Settings app" or "your phone's settings", never just "Settings".
 _Avoid_: preferences, options
 
-**Placeholder screen**:
-A screen whose real content is not built yet. It shows sample content that gives a feel for what will go there. My reports and Settings are placeholder screens for now.
-
-**Placeholder section**:
-A section of a real screen that shows sample content. Home's sections now come from the shared demo data; Your latest reports shows sample reports while signed out, and Near you shows samples while the shared data can't be reached. Either way the section carries a Sample chip.
+**Can't reach FixFinder**:
+What Home, My reports, and the pages for a report, rabble, campaign, or problem show when the Worker doesn't answer for the shared demo data: a notice that FixFinder can't reach its data, and Try again. No screen shows made-up content in its place. Not the same as "can't reach the photo reader", which is about the AI step on Result.
 
 **Parts page**:
 The page at `/parts` that shows every part of the design system in `src/ui/`, each with its rule. It is for the team and its agents, not for users. See [DESIGN-SYSTEM.md](DESIGN-SYSTEM.md).
 _Avoid_: storybook, style guide, component gallery
 
 **Try again**:
-Result's main next step when FixFinder couldn't reach the photo reader. It reads the same photo again. When a lookup of the responsible party fails, Try again in that row looks it up again.
+Result's main next step when FixFinder couldn't reach the photo reader. It reads the same photo again. When a lookup of the responsible party fails, Try again in that row looks it up again. On Can't reach FixFinder, it asks the Worker for the shared demo data again.
 _Avoid_: retry, reload
 
 **Describe it yourself**:
@@ -149,10 +146,10 @@ What Check the report does when the reporting channel is an online portal, since
 _Avoid_: redirect, deep link, autofill
 
 **Sent**:
-The screen shown after the user confirms they sent the report by email or submitted it on the responsible party's online portal. It confirms who the report went to and how. A report filed from a rabble is saved in the rabble and My reports for the current session. Other reports show a preview of what saving would keep.
+The screen shown after the user confirms they sent the report by email or submitted it on the responsible party's online portal. It confirms who the report went to and how, and saves the report to My reports: signed in, it is already saved; signed out, Save to My reports opens the sign-in prompt. A report filed from a rabble also shows in the rabble's Reports. When FixFinder can't reach its data, Sent says the report went out but couldn't be saved.
 
 **Sample chip**:
-The small grey "Sample" chip beside a field whose content is sample output, not FixFinder's real answer: on Result, the responsible party when it came from the stand-in. The description carries none, since "Here is what FixFinder found" already says whose it is.
+The small grey "Sample" chip beside an answer that came from the stand-in (`bun run dev` only), not from FixFinder's real AI step: the responsible party on Result, and the "Sent to" heading on Sent. The description carries none, since "Here is what FixFinder found" already says whose it is. It is the only Sample chip: everything from the shared demo data is real data and carries none.
 _Avoid_: placeholder result (the note it replaced)
 
 **Your edit chip**:

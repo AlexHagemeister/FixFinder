@@ -26,7 +26,7 @@ const SWATCHES = [
   ["accent", "Accent", "Things you can tap"],
   ["notice", "Notice", "Needs your attention"],
   ["success", "Success", "Worked, or fixed"],
-  ["sample", "Sample", "Not FixFinder's real answer"],
+  ["sample", "Sample", "The stand-in's answer"],
   ["bg", "Background", "The page"],
   ["surface", "Surface", "Cards, inputs, tab bar"],
   ["edge", "Edge", "Card edges, can be faint"],
@@ -72,7 +72,7 @@ export function PartsPage() {
         when to use each are under its name and in DESIGN-SYSTEM.md.
       </BodyText>
 
-      <Part name="Color roles" rule="Each color has one job. Blue means you can tap it. Amber asks for attention. Green means something worked or got fixed. Grey marks sample content. Everything else is greys.">
+      <Part name="Color roles" rule="Each color has one job. Blue means you can tap it. Amber asks for attention. Green means something worked or got fixed. Grey marks the stand-in's answer. Everything else is greys.">
         <div className="ui-swatches">
           {SWATCHES.map(([key, name, role]) => (
             <div key={key} className="ui-swatch">
@@ -94,7 +94,7 @@ export function PartsPage() {
         <Label icon="pin">Location</Label>
       </Part>
 
-      <Part name="Title head" rule="The top of a report-flow screen: the Title, a Sample chip beside it when the content is sample, and the screen's one line under it.">
+      <Part name="Title head" rule="The top of a report-flow screen: the Title, a Sample chip beside it when the answer came from the stand-in, and the screen's one line under it.">
         <TitleHead title="Sent to Berkeley Public Works" chip={<Chip tone="sample">Sample</Chip>}>
           <BodyText>It went by email, from your own address.</BodyText>
         </TitleHead>
@@ -240,7 +240,7 @@ export function PartsPage() {
         </Carousel>
       </Part>
 
-      <Part name="Empty state" rule="What a section shows when it has nothing yet (Home's Your latest reports, signed in with no reports): a grey icon, a short title, and the next step. No edge or chevron, since it doesn't open.">
+      <Part name="Empty state" rule="What a section shows when it has nothing yet (Home's Your latest reports, signed in with no reports): a grey icon, a short title, and the next step. Signed out, the next step is Sign in with Google, never sample content. No edge or chevron, since it doesn't open.">
         <EmptyState icon="camera" title="No reports yet">Tap the camera to report something broken.</EmptyState>
       </Part>
 
