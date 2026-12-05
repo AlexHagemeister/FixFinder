@@ -19,6 +19,9 @@ export default defineConfig({
         clientsClaim: true,
         // The HEIC decoder (about 3 MB) loads only when a photo needs it, so it is not downloaded ahead of time.
         globIgnores: ["**/heic-to-*.js"],
+        // Page loads under /api/ go to the Worker, never to the app shell. Without this, the phone coming back from
+        // Google to /api/auth/callback/google would get index.html and never finish signing in (issue #74).
+        navigateFallbackDenylist: [/^\/api\//],
       },
       includeAssets: ["favicon.svg", "apple-touch-icon.png"],
       manifest: {

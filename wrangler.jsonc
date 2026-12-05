@@ -17,6 +17,14 @@
       "binding": "MODEL_CALLS_DB",
       "database_name": "fixfinder-model-calls",
       "database_id": "9ee75724-b668-4c84-ae42-b936abdbc05a"
+    },
+    // The demo's shared data: problems, rabbles, campaigns, joins, updates, comments, filed reports, photos, and
+    // sign-in (issue #74). Kept apart from the model-call record, so a reset or reseed can never touch the spend cap.
+    {
+      "binding": "DEMO_DB",
+      "database_name": "fixfinder-demo",
+      "database_id": "626e7571-f2cd-4f36-acc3-49236794ce3d",
+      "migrations_dir": "migrations-demo"
     }
   ],
   // The photo reader's per-minute limit (issue #25), counted across everyone, in each Cloudflare location. The live
@@ -31,6 +39,14 @@
         "binding": "MODEL_CALLS_DB",
         "database_name": "fixfinder-model-calls",
         "database_id": "9ee75724-b668-4c84-ae42-b936abdbc05a"
+      },
+      // The demo's shared data: problems, rabbles, campaigns, joins, updates, comments, filed reports, photos, and
+      // sign-in (issue #74). Kept apart from the model-call record, so a reset or reseed can never touch the spend cap.
+      {
+        "binding": "DEMO_DB",
+        "database_name": "fixfinder-demo",
+        "database_id": "626e7571-f2cd-4f36-acc3-49236794ce3d",
+        "migrations_dir": "migrations-demo"
       }
     ],
     "ratelimits": [{ "name": "DESCRIBE_PHOTO_LIMITER", "namespace_id": "2501", "simple": { "limit": 20, "period": 60 } }]
