@@ -99,17 +99,20 @@ function SentNow() {
     guard({ action, after: "/sent", sent: snapshot }, () => undefined);
   }
 
+  const refusedSave = refusal?.route === "recordReport" ? refusal.message : null;
   const heading = saved
     ? (rabbleReport ? "Added to the rabble and My reports" : "Added to My reports")
-    : canSave ? "Save to My reports" : "Will be saved to My reports";
+    : canSave ? "Save to My reports"
+    : live ? (refusedSave ? "Not saved to My reports" : "Saving to My reports")
+    : "Will be saved to My reports";
   return (
     <Screen label="Sent" actions={<Button onClick={() => navigate("/")}>Done</Button>}>
       <SentHead snapshot={snapshot} />
-      <section aria-label={saved ? "Saved report" : canSave ? "Save your report" : "Placeholder section"}>
-        <SectionHead title={heading} end={!saved && !canSave && <Chip tone="sample">Sample</Chip>} />
+      <section aria-label={saved || live ? (canSave ? "Save your report" : "Saved report") : "Placeholder section"}>
+        <SectionHead title={heading} end={!saved && !live && <Chip tone="sample">Sample</Chip>} />
         {saved && !live && <Small>Available for this session.</Small>}
         {canSave && <Small>Keep it in My reports to follow what happens to it.</Small>}
-        {!saved && !canSave && <Small>Saving isn't built yet.</Small>}
+        {!saved && !live && <Small>Saving isn't built yet.</Small>}
         <Rows>
           <SummaryRow
             photo={photo.url}
@@ -118,7 +121,7 @@ function SentNow() {
             meta={snapshot.location}
           />
         </Rows>
-        {refusal && <Notice>{refusal}</Notice>}
+        {refusedSave && <Notice>{refusedSave}</Notice>}
         {canSave && <Button variant="outline" icon="plus" onClick={save}>Save to My reports</Button>}
       </section>
     </Screen>
@@ -156,7 +159,7 @@ function SentAfterSignIn({ returned, snapshot }: { returned: SignInReturn; snaps
           />
         </Rows>
         {status === "signed-out" && <Notice>You aren’t signed in, so FixFinder didn’t save it.</Notice>}
-        {status === "failed" && <Notice>{refusal ?? "FixFinder couldn’t save it. Try again later."}</Notice>}
+        {status === "failed" && <Notice>{refusal?.message ?? "FixFinder couldn’t save it. Try again later."}</Notice>}
       </section>
     </Screen>
   );

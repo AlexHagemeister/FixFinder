@@ -122,6 +122,24 @@ describe("Sign-in prompts", () => {
     expect(goTo).not.toHaveBeenCalled();
   });
 
+  it("works again when the browser brings the page back from Google with Back", async () => {
+    await renderAt("/");
+    const nearby = within(await screen.findByRole("region", { name: "Near you" }));
+    fireEvent.click(await nearby.findByRole("button", { name: "Join campaign: A fountain at the park" }));
+    const prompt = within(screen.getByRole("dialog", { name: "Sign in to join the campaign" }));
+    fireEvent.click(prompt.getByRole("button", { name: "Sign in with Google" }));
+    await waitFor(() => expect(goTo).toHaveBeenCalled());
+    expect(prompt.getByRole("button", { name: "Opening Google…" })).toBeDisabled();
+
+    const restored = new Event("pageshow") as PageTransitionEvent;
+    Object.defineProperty(restored, "persisted", { value: true });
+    window.dispatchEvent(restored);
+    expect(await prompt.findByRole("button", { name: "Sign in with Google" })).toBeEnabled();
+    fireEvent.click(prompt.getByRole("button", { name: "Not now" }));
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(clearPendingSignIn).toHaveBeenCalled();
+  });
+
   it("completes the join after Google and lands back in Near you", async () => {
     signedIn = true;
     const record: PendingSignIn = { action: { route: "join", body: { kind: "Campaign", id: "fountain" } }, after: "/#near-you", savedAt: Date.now() };
@@ -185,7 +203,8 @@ describe("Visible feedback", () => {
     fireEvent.click(editor.getByRole("button", { name: "Submit update" }));
     // Problem updates need no sign-in.
     expect(screen.queryByRole("dialog", { name: /Sign in/ })).not.toBeInTheDocument();
-    expect(await screen.findByText("Your update wasn’t saved. Too many in a short time. Try again in a few minutes.")).toBeInTheDocument();
+    // In Report status, beside the Add update it came from, so it is on screen when it arrives.
+    expect(await status.findByText("Your update wasn’t saved. Too many in a short time. Try again in a few minutes.")).toBeInTheDocument();
   });
 });
 

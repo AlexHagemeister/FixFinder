@@ -3,7 +3,7 @@ import { useNavigate } from "react-router";
 import { communityPhotoCount, useRabbleSession } from "../rabbles/RabbleSession.tsx";
 import { itemPath } from "../rabbles/samples.ts";
 import { reportStatus } from "../rabbles/updates.ts";
-import { useSignIn } from "../signin/SignIn.tsx";
+import { usePageRestored, useSignIn } from "../signin/SignIn.tsx";
 import { Button, Chip, Display, Feed, FeedCard, FeedStatus, Notice, Screen, Small } from "../ui/index.ts";
 
 // My reports: one list, newest first, of your reports and the rabbles and campaigns you've joined or started (issue
@@ -14,10 +14,13 @@ import { Button, Chip, Display, Feed, FeedCard, FeedStatus, Notice, Screen, Smal
 
 export function MyReports() {
   const navigate = useNavigate();
-  const { myItems: items, filedReports, updates, user } = useRabbleSession();
+  const { myItems: items, filedReports, updates, user, ready } = useRabbleSession();
   const { signInFrom } = useSignIn();
   const [opening, setOpening] = useState(false);
   const [couldNotOpen, setCouldNotOpen] = useState(false);
+  usePageRestored(() => setOpening(false));
+  // Until the Worker says who is signed in, neither the Sample chip nor Sign in shows, so a signed-in user never sees them flash.
+  const signedOut = ready && !user;
 
   async function signIn() {
     setOpening(true);
@@ -31,7 +34,7 @@ export function MyReports() {
     <Screen label="My reports">
       <div className="ui-title-row">
         <Display>My reports</Display>
-        {!user && <Chip tone="sample">Sample</Chip>}
+        {signedOut && <Chip tone="sample">Sample</Chip>}
       </div>
       {user && items.length === 0 && <Small>Your reports, and the rabbles and campaigns you join or start, show here.</Small>}
       <Feed label={user ? "Your reports" : "Sample reports"}>
@@ -54,7 +57,7 @@ export function MyReports() {
           );
         })}
       </Feed>
-      {!user && (
+      {signedOut && (
         <section aria-label="Sign in" className="ui-title-head">
           <Small>Sign in to see your own reports, and the rabbles and campaigns you join or start.</Small>
           {couldNotOpen && <Notice>FixFinder couldn’t open Google sign-in. Try again in a moment.</Notice>}

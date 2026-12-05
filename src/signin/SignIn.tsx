@@ -100,7 +100,8 @@ export function SignIn({ children }: { children: ReactNode }) {
     }
     void (async () => {
       const record = await loadPendingSignIn();
-      await clearPendingSignIn();
+      // Not awaited: a hung IndexedDB must not keep the page waiting. The record is in memory from here on.
+      void clearPendingSignIn();
       if (record) {
         setReturned({ record, status: "waiting" });
         navigate(record.after, { replace: true });
@@ -149,6 +150,13 @@ export function SignIn({ children }: { children: ReactNode }) {
     const timer = setTimeout(() => setToast(null), TOAST_MS);
     return () => clearTimeout(timer);
   }, [toast]);
+
+  // Back from Google with the browser's back button, the page can come back from its back-forward cache exactly as it
+  // was left: "Opening Google…" and a record waiting. Start over, so the prompt works again and nothing is sent later.
+  usePageRestored(() => {
+    setOpening(false);
+    void clearPendingSignIn();
+  });
 
   // An action the Worker refused for want of sign-in anyway (a session that ran out) asks the same way.
   useEffect(() => {
@@ -204,6 +212,19 @@ export function SignIn({ children }: { children: ReactNode }) {
       {toast && <Toast>{toast}</Toast>}
     </SignInContext.Provider>
   );
+}
+
+/** Runs `reset` when the browser shows this page again from its back-forward cache (back from Google). */
+export function usePageRestored(reset: () => void) {
+  const latest = useRef(reset);
+  latest.current = reset;
+  useEffect(() => {
+    const onShow = (event: PageTransitionEvent) => {
+      if (event.persisted) latest.current();
+    };
+    window.addEventListener("pageshow", onShow);
+    return () => window.removeEventListener("pageshow", onShow);
+  }, []);
 }
 
 export function useSignIn() {

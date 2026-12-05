@@ -96,6 +96,8 @@ describe("RabbleSession with the Worker's data", () => {
     await renderAt("/rabble/bench");
     expect(await screen.findByRole("heading", { level: 1, name: "Broken bench" })).toBeInTheDocument();
     expect(screen.getByText("The bench slats are snapped in half.")).toBeInTheDocument();
+    // A filed report shows the poster's name as the Worker sends it.
+    expect(screen.getByText("Maya R.")).toBeInTheDocument();
     expect(screen.getByText(/Sent to Berkeley Parks/)).toBeInTheDocument();
 
     const status = within(screen.getByRole("region", { name: "Report status" }));

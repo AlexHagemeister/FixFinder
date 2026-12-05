@@ -219,8 +219,12 @@ function CommunityDetail({ item }: { item: SampleItem }) {
     })}>Start a rabble</Button>;
   }
 
+  // A refused join, start, or comment shows right above the button it came from (Nielsen 1).
+  const refusedHere = refusal && refusal.route !== "addUpdate" && refusal.route !== "undoUpdate" ? refusal.message : null;
+  const actions = action || refusedHere ? <>{refusedHere && <Notice>{refusedHere}</Notice>}{action}</> : undefined;
+
   return (
-    <Screen label={item.kind} actions={action ?? undefined}>
+    <Screen label={item.kind} actions={actions}>
       <TopBar>
         <BackButton onClick={back.go}>{back.label}</BackButton>
       </TopBar>
@@ -246,7 +250,6 @@ function CommunityDetail({ item }: { item: SampleItem }) {
         <Small>
           {item.place} · {item.joined === undefined ? `${item.posts.length} report` : `${item.joined} joined`}
         </Small>
-        {refusal && <Notice>{refusal}</Notice>}
       </div>
       {item.kind !== "Campaign" && (
         <ProblemUpdateStatus problemId={item.id} backLabel={item.kind} submitted={ownReports[0] ? submittedLine(ownReports[0]) : item.submitted} />

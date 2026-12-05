@@ -69,6 +69,15 @@ export interface PendingAction {
 
 type Mode = "loading" | "live" | "samples";
 
+export interface Refusal {
+  route: DataRouteName;
+  message: string;
+}
+
+function refused(route: DataRouteName, result: DataResult<unknown>): Refusal {
+  return { route, message: refusalMessage(route, result) };
+}
+
 // What an action was, for the notice when the Worker refuses it (Nielsen 1 and 9: never taken back silently).
 const NOT_DONE: Partial<Record<DataRouteName, string>> = {
   addUpdate: "Your update wasn’t saved.",
@@ -321,8 +330,11 @@ const RabbleSessionContext = createContext<{
   live: boolean;
   /** True once the first load has settled, so `live` and `user` say what they will say (not "not asked yet"). */
   ready: boolean;
-  /** Why the Worker refused the last action, for any reason but sign-in, as a sentence for a Notice. Cleared on the next screen. */
-  refusal: string | null;
+  /**
+   * The last action the Worker refused for any reason but sign-in: its route, so the section that owns the action shows
+   * it, and why, as a sentence for a Notice. Cleared on the next screen.
+   */
+  refusal: Refusal | null;
   clearRefusal: () => void;
   /** The signed-in user. Null when signed out, or before the Worker has said. */
   user: { id: string; name: string } | null;
@@ -367,7 +379,7 @@ export function RabbleSession({ children }: { children: ReactNode }) {
   const [historyOpenFor, setHistoryOpenFor] = useState<string>();
   const [needsSignIn, setNeedsSignIn] = useState<PendingAction | null>(null);
   const [ready, setReady] = useState(false);
-  const [refusal, setRefusal] = useState<string | null>(null);
+  const [refusal, setRefusal] = useState<Refusal | null>(null);
 
   const modeRef = useRef(mode);
   modeRef.current = mode;
@@ -445,7 +457,7 @@ export function RabbleSession({ children }: { children: ReactNode }) {
       return result;
     }
     if (result.reason === "sign-in") setNeedsSignIn(pending);
-    else setRefusal(refusalMessage(pending.route, result));
+    else setRefusal(refused(pending.route, result));
     settle(false);
     return result;
   }
@@ -456,7 +468,7 @@ export function RabbleSession({ children }: { children: ReactNode }) {
       const uploaded = await upload(photo);
       if (!uploaded.ok) {
         if (uploaded.reason === "sign-in") setNeedsSignIn({ ...pending, photo });
-        else setRefusal(refusalMessage(pending.route, uploaded));
+        else setRefusal(refused(pending.route, uploaded));
         settle(false);
         return;
       }
@@ -510,7 +522,7 @@ export function RabbleSession({ children }: { children: ReactNode }) {
     }));
     const added = client.addUpdate(problemId, { kind, ...(text ? { text } : {}) }).then(async (result) => {
       if (!result.ok) {
-        setRefusal(refusalMessage("addUpdate", result));
+        setRefusal(refused("addUpdate", result));
         return takeBack();
       }
       // The screens keep the id they were given: the Worker's copy shows under it, and Undo finds its token.
@@ -537,7 +549,7 @@ export function RabbleSession({ children }: { children: ReactNode }) {
       if (!saved) return;
       const result = await client.undoUpdate(saved.serverId, { undoToken: saved.token });
       if (!result.ok) {
-        setRefusal(refusalMessage("undoUpdate", result));
+        setRefusal(refused("undoUpdate", result));
         return restore();
       }
       undoTokens.current.delete(updateId);
@@ -615,14 +627,14 @@ export function RabbleSession({ children }: { children: ReactNode }) {
     if (pending.photo) {
       const uploaded = await upload(pending.photo);
       if (!uploaded.ok) {
-        if (uploaded.reason !== "sign-in") setRefusal(refusalMessage(pending.route, uploaded));
+        if (uploaded.reason !== "sign-in") setRefusal(refused(pending.route, uploaded));
         return false;
       }
       body = { ...(body as object), photoId: uploaded.data.photoId };
     }
     const result = await client.request(pending.route, { params: pending.params, body });
     if (!result.ok) {
-      if (result.reason !== "sign-in") setRefusal(refusalMessage(pending.route, result));
+      if (result.reason !== "sign-in") setRefusal(refused(pending.route, result));
       return false;
     }
     setNeedsSignIn(null);

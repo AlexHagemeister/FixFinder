@@ -3,7 +3,7 @@ import { useNavigate } from "react-router";
 import { useRabbleSession } from "../rabbles/RabbleSession.tsx";
 import { goTo } from "../signin/go-to.ts";
 import { signOut } from "../signin/google.ts";
-import { useSignIn } from "../signin/SignIn.tsx";
+import { usePageRestored, useSignIn } from "../signin/SignIn.tsx";
 import { Button, Display, Group, GroupRow, Notice, Screen } from "../ui/index.ts";
 
 // Settings: FixFinder's own settings screen (the phone's settings are "the Settings app"). Account is real (issue
@@ -23,6 +23,7 @@ export function Settings() {
   const { signInFrom } = useSignIn();
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState<"sign-in" | "sign-out" | null>(null);
+  usePageRestored(() => setBusy(false));
 
   async function signIn() {
     setBusy(true);
