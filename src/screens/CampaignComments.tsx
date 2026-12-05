@@ -16,7 +16,7 @@ export function CampaignComments({ item }: { item: SampleItem }) {
         {comments.map((comment) => (
           <Row key={comment.id ?? `${comment.when}-${comment.text}`} title={comment.yours ? "You" : comment.name ?? "A member"}
             meta={formatDate(comment.when)}
-            action={!comment.yours && <Chip tone="sample">Sample</Chip>}
+            action={comment.sample && <Chip tone="sample">Sample</Chip>}
           >
             <p className="post-text">{comment.text}</p>
           </Row>
