@@ -15,7 +15,6 @@ export interface ReportEntry {
   responsibleParty: string;
   /** Where FixFinder found the responsible party. */
   source: { name: string; url: string };
-  caseNumber?: string;
   /** The report text the user sent. */
   sent: string;
   when: string;
@@ -31,7 +30,6 @@ export const SAMPLE_REPORTS: ReportEntry[] = [
     location: "2160 Shattuck Ave",
     responsibleParty: "Berkeley Public Works",
     source: PUBLIC_WORKS_SOURCE,
-    caseNumber: "311-482917",
     sent: "There is a deep pothole in the right lane in front of 2160 Shattuck Ave, about two feet across. Cars swerve around it, and it fills with water when it rains.",
     when: "Nov 12",
   },
@@ -42,7 +40,6 @@ export const SAMPLE_REPORTS: ReportEntry[] = [
     location: "Hearst Ave & Oxford St",
     responsibleParty: "Berkeley Public Works",
     source: PUBLIC_WORKS_SOURCE,
-    caseNumber: "311-479305",
     sent: "The Hearst Ave street sign has fallen off its post on the northeast corner of Oxford St and is lying on the ground. The street is hard to find at night without it.",
     when: "Oct 28",
   },

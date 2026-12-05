@@ -255,7 +255,7 @@ describe("Home", () => {
     fireEvent.click(screen.getByRole("button", { name: /Missing street sign/ }));
     expect(await screen.findByRole("heading", { level: 1, name: "Missing street sign" })).toBeInTheDocument();
     expect(router.state.location.pathname).toBe("/reports/hearst-street-sign");
-    expect(screen.getByText("311-479305")).toBeInTheDocument();
+    expect(screen.queryByText(/Case number/)).not.toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: "Home" }));
     expect(await screen.findByRole("heading", { level: 1, name: "See something broken?" })).toBeInTheDocument();

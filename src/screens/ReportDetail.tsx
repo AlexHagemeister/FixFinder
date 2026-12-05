@@ -38,11 +38,6 @@ export function ReportDetail() {
           <Value>{report.responsibleParty}</Value>
           <ExternalLink href={report.source.url}>Source: {report.source.name}</ExternalLink>
         </Field>
-        {report.caseNumber && (
-          <Field label="Case number" icon="hash">
-            <Value>{report.caseNumber}</Value>
-          </Field>
-        )}
         <Field label="What you sent" icon="mail">
           <Quote>{report.sent}</Quote>
         </Field>

@@ -83,7 +83,6 @@ interface SeedReport {
   by: UserId;
   text: string;
   at: string;
-  caseNumber?: string;
   /** Its own photo; omitted means it reused the rabble's. */
   photo?: PhotoName;
 }
@@ -150,7 +149,6 @@ const PROBLEMS: SeedProblem[] = [
         by: "seed-sam",
         text: "There is a deep pothole in the right lane in front of 2160 Shattuck Ave, about two feet across. Cars swerve around it, and it fills with water when it rains.",
         at: "2026-11-12T20:00:00Z",
-        caseNumber: "311-482917",
         photo: "pothole",
       },
     ],
@@ -169,7 +167,6 @@ const PROBLEMS: SeedProblem[] = [
         by: "seed-sam",
         text: "The Hearst Ave street sign has fallen off its post on the northeast corner of Oxford St and is lying on the ground. The street is hard to find at night without it.",
         at: "2026-10-28T20:00:00Z",
-        caseNumber: "311-479305",
         photo: "street-sign",
       },
     ],
@@ -374,7 +371,7 @@ function seedStatements(db: Database): Statement[] {
         problem.party.responsibleParty,
         problem.party.source.name,
         problem.party.source.url,
-        report.caseNumber ?? null,
+        null,
         report.text,
         photoId(report.photo ?? problem.photo),
         report.photo ? 0 : 1,

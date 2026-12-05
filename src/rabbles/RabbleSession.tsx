@@ -193,7 +193,6 @@ function fromReport(report: FiledReport): FiledRabbleReport {
     location: report.location,
     responsibleParty: report.responsibleParty,
     source: report.source,
-    ...(report.caseNumber ? { caseNumber: report.caseNumber } : {}),
     sent: report.reportText,
     when: formatDate(report.filedAt),
     filedAt: report.filedAt,
@@ -615,7 +614,6 @@ export function RabbleSession({ children }: { children: ReactNode }) {
       location: report.location,
       responsibleParty: report.responsibleParty,
       source: report.source,
-      ...(report.caseNumber ? { caseNumber: report.caseNumber } : {}),
       reportText: report.sent,
       usesRabblePhoto: report.usesRabblePhoto,
     };

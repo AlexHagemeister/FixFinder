@@ -111,7 +111,7 @@ _Avoid_: nav bar, menu, bottom bar
 The tab and screen that will list the reports the user has sent. A card shows no status of its own; a report whose newest problem update is marked fixed gets the Fixed chip. For now it is a placeholder screen with sample reports.
 
 **Report detail**:
-The page for one report the user sent, opened from Home's Your latest reports: its photo, its report status, the responsible party, the case number, and what the user sent. Sample reports for now.
+The page for one report the user sent, opened from Home's Your latest reports: its photo, its report status, the responsible party, and what the user sent. Sample reports for now.
 
 **Settings**:
 FixFinder's own settings tab and screen. For now it is a placeholder screen with sample rows that do nothing, so they have no chevron. The phone's settings are always "the Settings app" or "your phone's settings", never just "Settings".

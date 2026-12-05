@@ -60,7 +60,7 @@ export function Privacy() {
       <Section title="Who can see it">
         <BodyText>
           Anyone using FixFinder. A report you save shows on its problem’s page with its photo, location, report text,
-          case number, and your first name and last initial. Campaign comments show the same name. Problem updates show
+          and your first name and last initial. Campaign comments show the same name. Problem updates show
           no name. Who joined a rabble or campaign shows only as a count.
         </BodyText>
       </Section>
