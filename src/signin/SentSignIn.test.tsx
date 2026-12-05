@@ -119,8 +119,11 @@ describe("Saving a report on Sent", () => {
     expect(calls("/api/data/photos")).toHaveLength(0);
 
     const save = within(screen.getByRole("region", { name: "Save your report" }));
+    // Saving also makes the report public, and both Sent and the prompt say so.
+    expect(save.getByText(/where anyone can see them/)).toBeInTheDocument();
     fireEvent.click(save.getByRole("button", { name: "Save to My reports" }));
     const prompt = within(screen.getByRole("dialog", { name: "Sign in to save your report" }));
+    expect(prompt.getByText(/show on the problem’s page, where anyone can see them/)).toBeInTheDocument();
     fireEvent.click(prompt.getByRole("button", { name: "Sign in with Google" }));
     await vi.waitFor(() => expect(goTo).toHaveBeenCalled());
 

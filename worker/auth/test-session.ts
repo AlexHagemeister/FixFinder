@@ -2,7 +2,7 @@
 // agents can check signed-in screens without Google. Open it in the app's own tab:
 //
 //   http://localhost:5173/api/auth/test-session                       signs in as seed-sam, then opens /
-//   http://localhost:5173/api/auth/test-session?user=seed-maya&redirect=/my-reports
+//   http://localhost:5173/api/auth/test-session?user=seed-maya&redirect=/reports
 //
 // It must never work on a preview or the live site, so it fails closed: every check below has to pass, and anything
 // missing or unexpected answers a plain 404, as if the route didn't exist.

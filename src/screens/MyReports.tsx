@@ -36,6 +36,7 @@ export function MyReports() {
         <Display>My reports</Display>
         {signedOut && <Chip tone="sample">Sample</Chip>}
       </div>
+      {!ready && <Small><span role="status">Loading your reports…</span></Small>}
       {user && items.length === 0 && <Small>Your reports, and the rabbles and campaigns you join or start, show here.</Small>}
       <Feed label={user ? "Your reports" : "Sample reports"}>
         {items.map((item) => {

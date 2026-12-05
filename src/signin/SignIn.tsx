@@ -207,6 +207,7 @@ export function SignIn({ children }: { children: ReactNode }) {
         </>
       )}>
         <Small>You’ll come back here once you’re signed in. Reports and comments you post show your first name and last initial.</Small>
+        {asking?.action.route === "recordReport" && <Small>Your saved report, photo, and case number show on the problem’s page, where anyone can see them.</Small>}
         {couldNotOpen && <Notice>FixFinder couldn’t open Google sign-in. Try again in a moment.</Notice>}
       </Sheet>
       {toast && <Toast>{toast}</Toast>}

@@ -127,7 +127,7 @@ export function CommunityPage({ kind }: { kind: FeedKind }) {
   const { findItem } = useRabbleSession();
   // An earlier link to a problem still opens its detail after the problem becomes a rabble.
   const item = findItem(kind, id);
-  if (item === "loading") return null;
+  if (item === "loading") return <Screen label="Loading"><Small><span role="status">Loading…</span></Small></Screen>;
   if (!item) return <Navigate to="/reports" replace />;
   return <CommunityDetail key={`${kind}/${item.id}`} item={item} />;
 }

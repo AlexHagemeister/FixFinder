@@ -112,6 +112,7 @@ function SentNow() {
         <SectionHead title={heading} end={!saved && !live && <Chip tone="sample">Sample</Chip>} />
         {saved && !live && <Small>Available for this session.</Small>}
         {canSave && <Small>Keep it in My reports to follow what happens to it.</Small>}
+        {live && !refusedSave && <Small>Saved reports show on the problem’s page, where anyone can see them, with your first name and last initial.</Small>}
         {!saved && !live && <Small>Saving isn't built yet.</Small>}
         <Rows>
           <SummaryRow
