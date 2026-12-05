@@ -1,99 +1,62 @@
-import { Fragment, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import { Link } from "react-router";
 import { Icon, type IconName } from "./Icon.tsx";
 import { Thumb } from "./Lists.tsx";
 
-// Report status, as GLOSSARY.md names it: Submitted, Latest update, and Reported fixed. Responsible parties don't
-// reply, so every step after Submitted comes from people's problem updates, and FixFinder never says a report was
-// received. Reported fixed is reached only while the newest update is marked fixed. A list or feed only needs to know
-// whether that is so, so a report's status there is Submitted or Fixed.
-export const REPORT_STATUSES = ["Submitted", "Fixed"] as const;
-export type ReportStatusName = (typeof REPORT_STATUSES)[number];
+// Report status, as GLOSSARY.md names it, has two states: the report was sent (to whom, on what date), and Reported
+// fixed while the newest problem update is marked fixed. Responsible parties don't reply, so FixFinder knows nothing
+// about the city's case; only people's problem updates say anything after the report went out, and FixFinder never
+// says a report was received.
 
-const STEPS = [
-  { title: "Submitted", icon: "send" },
-  { title: "Latest update", icon: "inbox" },
-  { title: "Reported fixed", icon: "check" },
-] as const;
-
-/** The status in a word, for a list or feed: Submitted, or Fixed once the newest update reported it fixed. */
-export function statusWords(status: ReportStatusName): string {
-  return status;
-}
-
-export function statusIcon(status: ReportStatusName): IconName {
-  return status === "Fixed" ? "check" : "send";
+/** One problem update as Report status shows it: what was seen, and a byline with its date. */
+export interface LatestUpdate {
+  text: ReactNode;
+  byline: ReactNode;
+  /** The update is marked fixed, so the problem is Reported fixed: a green check and green text. */
+  fixed?: boolean;
 }
 
 /**
- * The report status as three icons joined by a line (Submitted, Latest update, Reported fixed), with a line in words
- * under it. Done steps are white, the furthest one has a halo, the rest are dashed, and green appears only once the
- * newest update reported it fixed. `updated` says a problem update has come in. For one report on its own; lists use
- * ReportRow.
+ * Report status: where the report was sent and when, and under it the latest problem update when there is one. The
+ * same part sits on Home's report card and on a report's own page, so the two tell the same story. No steps and no
+ * progress line: FixFinder can't see the city's case, so it shows only what it knows (Nielsen 2). `sent` is left out
+ * when FixFinder doesn't know where the first report went.
  */
-export function ReportStatus({ status, updated, line }: { status: ReportStatusName; updated?: boolean; line: ReactNode }) {
-  const fixed = status === "Fixed";
-  const at = fixed ? 2 : updated ? 1 : 0;
+export function ReportStatus({ sent, update, compact }: { sent?: ReactNode; update?: LatestUpdate; compact?: boolean }) {
   return (
-    <div>
-      <div className="ui-stepper" role="img" aria-label={`Report status: ${STEPS[at].title}`}>
-        {STEPS.map((step, i) => {
-          const dot = i > at ? "is-todo" : i === 2 ? "is-ok" : i === at ? "is-now" : "";
-          return (
-            <Fragment key={step.title}>
-              {i > 0 && <span className={i > at ? "ui-ln is-todo" : "ui-ln"} />}
-              <span className={`ui-dot ${dot}`}><Icon name={step.icon} size={13} strokeWidth={2} /></span>
-            </Fragment>
-          );
-        })}
-      </div>
-      <div className={fixed ? "ui-status-line is-ok" : "ui-status-line"}>{line}</div>
-    </div>
+    <span className={compact ? "ui-report-status is-compact" : "ui-report-status"}>
+      {sent && (
+        <span className="ui-status-item">
+          <span className="ui-status-mark"><Icon name="send" size={compact ? 14 : 16} /></span>
+          <span className="ui-sent-line">{sent}</span>
+        </span>
+      )}
+      {update && (
+        <span className={update.fixed ? "ui-status-item is-update is-ok" : "ui-status-item is-update"}>
+          <span className="ui-status-mark">
+            {update.fixed
+              ? <span className="ui-fixed-check" role="img" aria-label="Reported fixed"><Icon name="check" size={compact ? 10 : 12} strokeWidth={2.4} /></span>
+              : <Icon name="message" size={compact ? 14 : 16} />}
+          </span>
+          <span className="ui-latest-update">
+            <span className="ui-latest-update-text">{update.text}</span>
+            <span className="ui-latest-update-byline">{update.byline}</span>
+          </span>
+        </span>
+      )}
+    </span>
   );
 }
 
-function TimelineEntry({ title, icon, detail, action, current, scheduled, fixed, dashed }: {
-  title: string; icon: IconName; detail?: ReactNode; action?: ReactNode; current?: boolean; scheduled?: boolean; fixed?: boolean; dashed?: boolean;
-}) {
-  const dot = scheduled ? "is-todo" : fixed ? "is-ok" : current ? "is-now" : "";
+function TimelineEntry({ title, icon, detail, fixed }: { title: string; icon: IconName; detail?: ReactNode; fixed?: boolean }) {
   return (
-    <li aria-current={current ? "step" : undefined} className={[scheduled && "is-todo", dashed && "is-to-todo"].filter(Boolean).join(" ")}>
-      <span className={`ui-dot ${dot}`}><Icon name={icon} size={13} strokeWidth={2} /></span>
+    <li>
+      <span className={fixed ? "ui-dot is-ok" : "ui-dot"}><Icon name={icon} size={13} strokeWidth={2} /></span>
       <span className="ui-timeline-content">
         <span className="ui-timeline-title">{title}</span>
         {detail && <span className="ui-small">{detail}</span>}
-        {action}
       </span>
     </li>
-  );
-}
-
-/**
- * The report status top to bottom on a report's own page: the submission, the latest problem update, and the newest
- * update when it reported the problem fixed (the update before it then reads as Earlier update). `more` links Show more to the full Problem updates.
- */
-export function StatusTimeline({ submitted, update, fixed, more }: {
-  submitted: ReactNode; update?: ReactNode; fixed?: ReactNode; more?: { to: string; state?: unknown };
-}) {
-  // Once the newest update is the fix, the update before it is no longer the latest, so it says so (Nielsen 2). With no
-  // earlier update, the step is left out rather than shown empty.
-  const stages = STEPS.map((step, i) => ({
-    ...step, step: i, detail: [submitted, update, fixed][i], title: i === 1 && fixed ? "Earlier update" : step.title,
-  })).filter(({ step }) => !(step === 1 && fixed && !update));
-  const at = fixed ? 2 : update ? 1 : 0;
-  return (
-    <ol className="ui-timeline">
-      {stages.map(({ title, icon, detail, step: i }) => (
-        <TimelineEntry key={i} title={title} icon={icon} detail={detail} current={i === at} scheduled={i > at} fixed={i === 2 && i === at} dashed={i >= at}
-          action={i === 0 && more && (
-            <Link className="ui-timeline-more" to={more.to} state={more.state}>
-              <span aria-hidden="true">…</span>
-              Show more
-            </Link>
-          )}
-        />
-      ))}
-    </ol>
   );
 }
 
@@ -104,7 +67,7 @@ export interface HistoryEntry {
   detail: ReactNode;
 }
 
-/** The same timeline expanded to show every dated entry in order. */
+/** Every report and problem update about a problem, dated, oldest first (Problem updates). */
 export function HistoryTimeline({ entries }: { entries: HistoryEntry[] }) {
   return (
     <ol className="ui-timeline">
@@ -177,20 +140,19 @@ export function ReportPhoto({
   );
 }
 
-/** One report on its own, as a card that opens it (Home's Your latest reports). */
-export function ReportCard({ title, place, photo, status, updated, line, update, onClick }: {
+/** One report on its own, as a card that opens it (Home's Your latest reports), with its Report status under the photo. */
+export function ReportCard({ title, place, photo, sent, update, onClick }: {
   title: ReactNode;
   place: ReactNode;
   photo?: string;
-  status?: ReportStatusName;
-  /** With `status`: a problem update has come in, so the stepper reaches Latest update. */
-  updated?: boolean;
-  line: ReactNode;
-  update?: { byline: ReactNode; fixed?: boolean };
+  /** Where the report went and when, like "Sent to Berkeley Public Works · Nov 26". */
+  sent: ReactNode;
+  /** The problem's latest update, when anyone has added one. */
+  update?: LatestUpdate;
   onClick?: () => void;
 }) {
   return (
-    <button type="button" className={update ? "ui-card has-update" : "ui-card"} onClick={onClick}>
+    <button type="button" className="ui-card" onClick={onClick}>
       <span className="ui-card-top">
         <span>
           <span className="ui-row-title">{title}</span>
@@ -199,15 +161,7 @@ export function ReportCard({ title, place, photo, status, updated, line, update,
         <span className="ui-chevron"><Icon name="chevron" /></span>
       </span>
       {photo ? <img className="ui-card-photo" src={photo} alt="Photo of the problem" /> : <span className="ui-card-gap" />}
-      {update ? (
-        <span className="ui-card-update">
-          <span className={update.fixed ? "ui-status-line is-ok" : "ui-status-line"}>
-            {update.fixed && <span className="ui-fixed-check" role="img" aria-label="Reported fixed"><Icon name="check" size={12} strokeWidth={2} /></span>}
-            <span>{line}</span>
-          </span>
-          <span className="ui-small ui-status-byline">{update.byline}</span>
-        </span>
-      ) : status ? <ReportStatus status={status} updated={updated} line={line} /> : <span className="ui-status-line">{line}</span>}
+      <ReportStatus compact sent={sent} update={update} />
     </button>
   );
 }
@@ -242,11 +196,10 @@ export function Carousel({ children, label }: { children: ReactNode; label?: str
 }
 
 /**
- * A report in a list (My reports), inside a Group. Three lines only: what, where, and one status line. The full
- * status and the case number live on the report's own page.
+ * A report in a list, inside a Group. Three lines only: what, where, and one line of its Report status: Sent and the
+ * date, or Reported fixed and the date of that update. The full Report status lives on the report's own page.
  */
-export function ReportRow({ title, place, photo, status, date, onClick }: { title: ReactNode; place: ReactNode; photo?: string; status: ReportStatusName; date: ReactNode; onClick?: () => void }) {
-  const fixed = status === "Fixed";
+export function ReportRow({ title, place, photo, fixed, date, onClick }: { title: ReactNode; place: ReactNode; photo?: string; fixed?: boolean; date: ReactNode; onClick?: () => void }) {
   return (
     <button type="button" className="ui-report-row" role="listitem" onClick={onClick}>
       <Thumb src={photo} />
@@ -254,8 +207,8 @@ export function ReportRow({ title, place, photo, status, date, onClick }: { titl
         <span className="ui-row-title">{title}</span>
         <span className="ui-place">{place}</span>
         <span className={fixed ? "ui-rstatus is-ok" : "ui-rstatus"}>
-          <Icon name={statusIcon(status)} size={13} strokeWidth={2} />
-          {statusWords(status)} · {date}
+          <Icon name={fixed ? "check" : "send"} size={13} strokeWidth={2} />
+          {fixed ? "Reported fixed" : "Sent"} · {date}
         </span>
       </span>
       <span className="ui-chevron"><Icon name="chevron" /></span>

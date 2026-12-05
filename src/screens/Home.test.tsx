@@ -158,19 +158,21 @@ describe("Home", () => {
     fireEvent.click(editor.getByRole("button", { name: "Submit update" }));
     fireEvent.click(prompt.getByRole("button", { name: /^Graffiti/ }));
     const status = within(await screen.findByRole("region", { name: "Report status" }));
-    expect(status.getAllByRole("listitem")).toHaveLength(3);
-    expect(status.getByRole("link", { name: "Show more" }).closest("li")).toHaveTextContent("Submitted");
+    // Only what FixFinder knows: where the report went, then the newest problem update. No steps.
+    expect(status.queryAllByRole("listitem")).toHaveLength(0);
+    expect(status.getByText(/^Sent to /)).toBeInTheDocument();
     expect(status.getByText("The wall was cleaned this morning.")).toBeInTheDocument();
+    expect(status.queryByText("Someone washed part of the wall.")).not.toBeInTheDocument();
     // Problem updates carry no author (issue #74): the byline is the date alone.
     expect(status.getByText("The wall was cleaned this morning.").nextElementSibling).toHaveTextContent(/^[A-Z][a-z]{2} \d{1,2}\s*$/);
     fireEvent.click(screen.getByRole("button", { name: "Start a rabble" }));
     fireEvent.click(within(await screen.findByRole("dialog", { name: "File your own report?" })).getByRole("button", { name: "Not now" }));
     expect(screen.queryByRole("heading", { name: "Spot a new change?" })).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Add update" })).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("link", { name: "Show more" }));
+    fireEvent.click(screen.getByRole("link", { name: "Problem updates" }));
     expect(await screen.findByRole("heading", { name: "Problem updates" })).toBeInTheDocument();
     const entries = screen.getAllByRole("listitem");
-    expect(entries[0]).toHaveTextContent("Submitted");
+    expect(entries[0]).toHaveTextContent("Report filed");
     expect(entries[1]).toHaveTextContent("Someone washed part of the wall.");
     expect(entries.at(-1)).toHaveTextContent("The wall was cleaned this morning.");
     expect(screen.getByText("The wall was cleaned this morning.")).toBeInTheDocument();
@@ -181,20 +183,21 @@ describe("Home", () => {
     expect(await screen.findByRole("region", { name: "Report status" })).toBeInTheDocument();
   });
 
-  it("uses the fix checkbox to determine the last timeline step", async () => {
+  it("shows Reported fixed only while the newest update is marked fixed", async () => {
     await renderHome();
     const openProblem = () => {
       const check = within(screen.getByRole("region", { name: "Is this still there?" }));
       fireEvent.click(check.getByRole("button", { name: /^Graffiti/ }));
     };
+    const item = (status: ReturnType<typeof within>, text: string) => status.getByText(text).closest(".ui-status-item");
     fireEvent.click(screen.getByRole("button", { name: "Add update" }));
     const check = within(screen.getByRole("dialog", { name: "Add update" }));
     fireEvent.click(check.getByRole("button", { name: "Still broken" }));
     fireEvent.click(check.getByRole("button", { name: "Submit update" }));
     openProblem();
     let status = within(await screen.findByRole("region", { name: "Report status" }));
-    expect(status.getByText("Still broken").closest("li")).toHaveAttribute("aria-current", "step");
-    expect(status.getByText("Reported fixed").closest("li")).not.toHaveAttribute("aria-current");
+    expect(item(status, "Still broken")).not.toHaveClass("is-ok");
+    expect(status.queryByRole("img", { name: "Reported fixed" })).not.toBeInTheDocument();
 
     fireEvent.click(status.getByRole("button", { name: "Add update" }));
     const editor = within(screen.getByRole("dialog", { name: "Add update" }));
@@ -202,10 +205,9 @@ describe("Home", () => {
     fireEvent.change(editor.getByRole("textbox", { name: "What did you see?" }), { target: { value: "The wall has been repainted." } });
     fireEvent.click(editor.getByRole("checkbox", { name: "Mark as fixed" }));
     fireEvent.click(editor.getByRole("button", { name: "Submit update" }));
-    const fix = status.getByText("The wall has been repainted.").closest("li");
-    expect(fix).toHaveTextContent("Reported fixed");
-    expect(fix).toHaveAttribute("aria-current", "step");
-    expect(fix?.querySelector(".ui-dot")).toHaveClass("is-ok");
+    expect(item(status, "The wall has been repainted.")).toHaveClass("is-ok");
+    expect(status.getByRole("img", { name: "Reported fixed" })).toBeInTheDocument();
+    expect(status.queryByText("Still broken")).not.toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: "Home" }));
     openProblem();
@@ -216,8 +218,8 @@ describe("Home", () => {
     expect(nextUpdate.getByRole("checkbox", { name: "Mark as fixed" })).not.toBeChecked();
     fireEvent.change(nextUpdate.getByRole("textbox", { name: "What did you see?" }), { target: { value: "New tags appeared on the wall." } });
     fireEvent.click(nextUpdate.getByRole("button", { name: "Submit update" }));
-    expect(status.getByText("New tags appeared on the wall.").closest("li")).toHaveAttribute("aria-current", "step");
-    expect(status.getByText("Reported fixed").closest("li")?.querySelector(".ui-dot")).not.toHaveClass("is-ok");
+    expect(item(status, "New tags appeared on the wall.")).not.toHaveClass("is-ok");
+    expect(status.queryByRole("img", { name: "Reported fixed" })).not.toBeInTheDocument();
     const undo = status.getByRole("button", { name: "Undo" });
     const confirmation = status.getByRole("status");
     expect(undo).toHaveClass("is-inverse");
@@ -225,9 +227,9 @@ describe("Home", () => {
     fireEvent.click(undo);
     expect(status.getByRole("button", { name: "Add update" })).toBeInTheDocument();
     expect(status.queryByRole("status")).not.toBeInTheDocument();
-    expect(status.getByText("The wall has been repainted.").closest("li")).toHaveAttribute("aria-current", "step");
+    expect(item(status, "The wall has been repainted.")).toHaveClass("is-ok");
 
-    fireEvent.click(status.getByRole("link", { name: "Show more" }));
+    fireEvent.click(status.getByRole("link", { name: "Problem updates" }));
     expect(await screen.findByText("The wall has been repainted.")).toBeInTheDocument();
     expect(screen.queryByText("New tags appeared on the wall.")).not.toBeInTheDocument();
   });
@@ -238,10 +240,13 @@ describe("Home", () => {
     const fixed = within(reports.getByRole("button", { name: /Missing street sign/ }));
     const message = fixed.getByText("The street sign is back on its post.");
     expect(fixed.getByRole("img", { name: "Reported fixed" })).toBeInTheDocument();
-    expect(message.parentElement).toHaveClass("is-ok");
-    expect(message.parentElement?.nextElementSibling).toHaveTextContent("Lena O. · Nov 6");
+    expect(message.closest(".ui-status-item")).toHaveClass("is-ok");
+    expect(message.nextElementSibling).toHaveTextContent("Lena O. · Nov 6");
+    // The card tells the same story as the report's page: where it was sent, then the latest update.
+    expect(fixed.getByText(/^Sent to Berkeley Public Works · /)).toBeInTheDocument();
     const pothole = within(reports.getByRole("button", { name: /Pothole/ }));
     expect(pothole.queryByRole("img", { name: "Reported fixed" })).not.toBeInTheDocument();
+    expect(pothole.getByText(/^Sent to /)).toBeInTheDocument();
   });
 
   it("opens a latest report on its own page, and Back returns to Home", async () => {
@@ -364,7 +369,7 @@ describe("Home", () => {
     expect(feed.getByRole("button", { name: "Join the rabble: Sidewalk lifted by roots" })).toBeInTheDocument();
   });
 
-  it("keeps Undo on a problem's page after Show more and Done, but not after leaving it", async () => {
+  it("keeps Undo on a problem's page after Problem updates and Done, but not after leaving it", async () => {
     await renderHome();
     const openProblem = async () => {
       fireEvent.click(within(screen.getByRole("region", { name: "Is this still there?" })).getByRole("button", { name: /^Graffiti/ }));
@@ -377,7 +382,7 @@ describe("Home", () => {
     fireEvent.click(editor.getByRole("button", { name: "Submit update" }));
     expect(status.getByRole("button", { name: "Undo" })).toBeInTheDocument();
 
-    fireEvent.click(status.getByRole("link", { name: "Show more" }));
+    fireEvent.click(status.getByRole("link", { name: "Problem updates" }));
     fireEvent.click(await screen.findByRole("button", { name: "Done" }));
     status = within(await screen.findByRole("region", { name: "Report status" }));
     expect(status.getByRole("button", { name: "Undo" })).toBeInTheDocument();

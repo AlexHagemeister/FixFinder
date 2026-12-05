@@ -11,7 +11,7 @@ import {
   BrandRow, Button, Carousel, Chip, Display, Feed, FeedCard, Highlight, Notice, ReportCard, Row, Rows, Screen, SectionHead,
   SeeAllCard, EmptyState,
 } from "../ui/index.ts";
-import { ProblemUpdateEditor, UpdateAction, UpdateConfirmation, updatePreview, useUpdateConfirmation } from "./ProblemUpdates.tsx";
+import { latestUpdate, ProblemUpdateEditor, UpdateAction, UpdateConfirmation, useUpdateConfirmation } from "./ProblemUpdates.tsx";
 import { submittedLine } from "./samples.ts";
 import type { OpenedFrom } from "./use-back.ts";
 
@@ -64,11 +64,8 @@ export function Home() {
                 title={report.category}
                 place={report.location}
                 photo={report.photo}
-                line={update ? updatePreview(update) : submittedLine(report)}
-                update={update && {
-                  byline: `${update.author ? `${update.author} · ` : ""}${formatDate(update.updatedAt)}`,
-                  fixed: update.kind === "fixed",
-                }}
+                sent={submittedLine(report)}
+                update={update && latestUpdate(update, { preview: true })}
                 onClick={() => navigate(`/reports/${report.id}`, { state: FROM_HOME })}
               />
             );

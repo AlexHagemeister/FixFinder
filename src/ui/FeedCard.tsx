@@ -1,13 +1,12 @@
 import type { ReactNode } from "react";
 import { Chip } from "./Feedback.tsx";
 import { Icon, type IconName } from "./Icon.tsx";
-import { statusIcon, statusWords, type ReportStatusName } from "./Report.tsx";
 
 export type FeedKind = "Rabble" | "Campaign" | "Problem";
 
 /**
  * A problem, rabble, or campaign in a feed (Near you, My reports). The top opens its page, so it carries the chevron;
- * the bottom row holds how many people are in it and one action or status. `thumb` is a photo's URL, a short word
+ * the bottom row holds how many people are in it and one action or chip. `thumb` is a photo's URL, a short word
  * for a photo placeholder, or "pin" for a campaign with no photo.
  */
 export function FeedCard({
@@ -26,7 +25,7 @@ export function FeedCard({
   kind: FeedKind;
   /** The user's own report is part of it. */
   yours?: boolean;
-  /** The latest community update marks the problem as fixed. */
+  /** The newest problem update marks it fixed (Report status: Reported fixed), so a green Fixed chip shows. */
   reportedFixed?: boolean;
   title: ReactNode;
   place: ReactNode;
@@ -99,16 +98,6 @@ function FeedThumb({ thumb, photos }: { thumb?: string; photos?: number }) {
       <Icon name="camera" size={18} />
       {thumb && <span className="ui-feed-thumb-word">{thumb}</span>}
       {badge}
-    </span>
-  );
-}
-
-/** The user's own report's status in a feed card's bottom row. Green only once someone reported it fixed. */
-export function FeedStatus({ status }: { status: ReportStatusName }) {
-  return (
-    <span className={status === "Fixed" ? "ui-feed-status is-ok" : "ui-feed-status"}>
-      <Icon name={statusIcon(status)} size={13} strokeWidth={2} />
-      {statusWords(status)}
     </span>
   );
 }

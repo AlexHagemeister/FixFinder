@@ -219,7 +219,7 @@ export interface ProblemDetail {
   item: FeedItem & { kind: "Problem" | "Rabble" };
   /** File your own report starts from it. Null when the first report had none, and File your own report is not offered. */
   locationDetail: LocationDetailData | null;
-  /** Every report filed on the problem, oldest first: the first is the original report, which Report status's Submitted step names. */
+  /** Every report filed on the problem, oldest first: the first is the original report, whose sent line Report status shows. */
   reports: FiledReport[];
   /** Every problem update, newest first. */
   updates: ProblemUpdate[];

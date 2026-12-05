@@ -8,8 +8,8 @@ import { submittedLine } from "./samples.ts";
 import { ProblemUpdateStatus } from "./ProblemUpdates.tsx";
 import { useBack } from "./use-back.ts";
 
-// Report detail: one report the user sent, opened from Home's Your latest reports. Its photo, where it stands, who has
-// it, and the words the user sent, so they can check on it without remembering what they wrote (Nielsen 6). Sample
+// Report detail: one report the user sent, opened from Home's Your latest reports. Its photo, its report status, who it
+// went to, and the words the user sent, so they can check on it without remembering what they wrote (Nielsen 6). Sample
 // reports for now, until sent reports are saved. Layout from the design-system prototype (design/system/prototype.html).
 export function ReportDetail() {
   const { id } = useParams();
@@ -28,10 +28,10 @@ export function ReportDetail() {
       <div className="ui-title-head">
         <Title>{report.category}</Title>
         <Small>
-          {report.location} · sent {report.when}
+          {report.location}
         </Small>
       </div>
-      <ProblemUpdateStatus problemId={report.problemId ?? report.id} backLabel="Report detail" submitted={submittedLine(report)} />
+      <ProblemUpdateStatus problemId={report.problemId ?? report.id} backLabel="Report detail" sent={submittedLine(report)} />
       <div>
         <Field first label="Responsible party" icon="building">
           <Value>{report.responsibleParty}</Value>

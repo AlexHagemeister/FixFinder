@@ -2,13 +2,14 @@ import { useState } from "react";
 import { useNavigate } from "react-router";
 import { communityPhotoCount, useRabbleSession } from "../rabbles/RabbleSession.tsx";
 import { itemPath } from "../rabbles/samples.ts";
-import { reportStatus } from "../rabbles/updates.ts";
+import { reportedFixed } from "../rabbles/updates.ts";
 import { usePageRestored, useSignIn } from "../signin/SignIn.tsx";
-import { Button, Chip, Display, Feed, FeedCard, FeedStatus, Notice, Screen, SectionHead, Small } from "../ui/index.ts";
+import { Button, Chip, Display, Feed, FeedCard, Notice, Screen, SectionHead, Small } from "../ui/index.ts";
 
 // My reports: one list, newest first, of your reports and the rabbles and campaigns you've joined or started (issue
 // #44's mockup). Each card opens its page, with FixFinder's summary at the top. A report of yours that became a rabble
-// shows as the rabble, tagged Your report, with its report status.
+// shows as the rabble, tagged Your report. A card says nothing about where a report stands unless the newest problem
+// update marks it fixed, when it gets the same Fixed chip as Near you; FixFinder can't see the city's case (issue #78).
 // Signed in, the list is the user's own (issue #74). Signed out, a line says the list below is samples, with Sign in with
 // Google under it, then the list under a Sample reports heading. That sign-in has no action waiting, so the user simply
 // comes back here.
@@ -54,13 +55,14 @@ export function MyReports() {
             key={item.id}
             kind={item.kind}
             yours={hasReport}
+            reportedFixed={hasReport && reportedFixed(updates[item.id] ?? [])}
             title={item.title}
             place={item.place}
             thumb={item.thumb}
             photos={communityPhotoCount(item, filedReports)}
             count={item.joined === undefined ? `${item.reportCount ?? item.posts.length} report` : `${item.joined} joined`}
             countIcon={item.joined === undefined ? "list" : "user"}
-            end={hasReport ? <FeedStatus status={reportStatus(updates[item.id] ?? [])} /> : item.joinedByYou ? <Chip tone="ok" icon="check">Joined</Chip> : undefined}
+            end={!hasReport && item.joinedByYou ? <Chip tone="ok" icon="check">Joined</Chip> : undefined}
             onOpen={() => navigate(itemPath(item))}
           />
           );

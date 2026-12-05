@@ -1,4 +1,3 @@
-import type { ReportStatusName } from "../ui/index.ts";
 import streetSignFixedPhoto from "../ui/parts/street-sign-fixed.webp";
 
 export type ProblemUpdateKind = "still-there" | "gone" | "note" | "fixed";
@@ -43,18 +42,12 @@ export function updateText(update: ProblemUpdate) {
   return update.kind === "fixed" ? "Reported fixed" : "";
 }
 
-export function updateStages(history: ProblemUpdate[]) {
-  const update = history.find((entry) => entry.kind !== "fixed");
-  const latest = history[0];
-  return { update, fixed: latest?.kind === "fixed" ? latest : undefined };
-}
-
-/** Fixed while the newest update reports it fixed, Submitted otherwise (GLOSSARY.md, Report status). */
-export function reportStatus(history: ProblemUpdate[]): ReportStatusName {
-  return updateStages(history).fixed ? "Fixed" : "Submitted";
+/** Report status is Reported fixed while the newest problem update is marked fixed (GLOSSARY.md, Report status). */
+export function reportedFixed(history: ProblemUpdate[]): boolean {
+  return history[0]?.kind === "fixed";
 }
 
 /** The after photo to show beside the first one, while the newest update reports the problem fixed with a photo. */
 export function afterPhoto(history: ProblemUpdate[]): string | undefined {
-  return updateStages(history).fixed?.photo;
+  return reportedFixed(history) ? history[0].photo : undefined;
 }

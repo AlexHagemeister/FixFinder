@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import {
   ActionButton, BackButton, BigMark, BodyText, BrandRow, Button, ButtonPair, Carousel, Checkbox, Chip, Display, Dock,
-  ExternalLink, Fact, Feed, FeedCard, FeedStatus, Field, Group, GroupRow, Highlight, HistoryTimeline, Icon, ICON_NAMES, Label, Notice, NumberedSteps,
+  ExternalLink, Fact, Feed, FeedCard, Field, Group, GroupRow, Highlight, HistoryTimeline, Icon, ICON_NAMES, Label, Notice, NumberedSteps,
   PhotoOverlayButton, Quote, ReportCard, ReportPhoto, ReportRow, ReportStatus, Row, Rows, Screen, SeeAllCard, EmptyState, SectionHead, SectionTitle,
-  Sheet, Small, StatusTimeline, StepList, SummaryRow, TextArea, TextInput, Title, TitleHead, Toast, TopBar, Value,
+  Sheet, Small, StepList, SummaryRow, TextArea, TextInput, Title, TitleHead, Toast, TopBar, Value,
 } from "./index.ts";
 import pothole from "./parts/pothole.webp";
 import streetSign from "./parts/street-sign.webp";
@@ -236,11 +236,11 @@ export function PartsPage() {
         </Group>
       </Part>
 
-      <Part name="Report card" rule="One report on its own (Home). A card is something that opens: it gets an edge and a chevron.">
+      <Part name="Report card" rule="One report on its own (Home). A card is something that opens: it gets an edge and a chevron. Under the photo, its Report status, the same as on the report's own page.">
         <Carousel label="Your latest reports">
-          <ReportCard title="Pothole" place="2160 Shattuck Ave" photo={pothole} status="Submitted" updated line="Still fills with water after rain." />
-          <ReportCard title="Broken streetlight" place="Telegraph Ave & Dwight Way" status="Submitted" line="Sent to Berkeley Public Works." />
-          <ReportCard title="Pothole" place="Shattuck Ave & Rose St" photo={pothole} line="The pothole has been filled." update={{ byline: "Sam P. · Nov 26", fixed: true }} />
+          <ReportCard title="Pothole" place="2160 Shattuck Ave" photo={pothole} sent="Sent to Berkeley Public Works · Nov 12" update={{ text: "Still fills with water after rain.", byline: "Nov 16" }} />
+          <ReportCard title="Broken streetlight" place="Telegraph Ave & Dwight Way" sent="Sent to Berkeley Public Works · Nov 12" />
+          <ReportCard title="Pothole" place="Shattuck Ave & Rose St" photo={pothole} sent="Sent to Berkeley Public Works · Nov 20" update={{ text: "The pothole has been filled.", byline: "Sam P. · Nov 26", fixed: true }} />
           <SeeAllCard to="/reports">See all your reports</SeeAllCard>
         </Carousel>
       </Part>
@@ -255,48 +255,37 @@ export function PartsPage() {
         <ReportPhoto src={streetSign} after={streetSignFixed} />
       </Part>
 
-      <Part name="Report row" rule="A report in a list (My reports). Three lines only: what, where, one status line. Rows sit in a Group under a status heading.">
-        <div>
-          <SectionHead title="Not fixed yet" end={1} />
-          <Group label="Not fixed yet">
-            <ReportRow title="Pothole" place="2160 Shattuck Avenue, Berkeley" photo={pothole} status="Submitted" date="Nov 14" />
-          </Group>
-        </div>
-        <div>
-          <SectionHead title="Fixed" end={1} />
-          <Group label="Fixed">
-            <ReportRow title="Missing street sign" place="Hearst Ave & Oxford St" status="Fixed" date="Nov 6" />
-          </Group>
-        </div>
+      <Part name="Report row" rule="A report in a list, in a Group. Three lines only: what, where, and one line of its Report status: Sent and the date, or Reported fixed (green) and the date of that update.">
+        <Group label="Reports">
+          <ReportRow title="Pothole" place="2160 Shattuck Avenue, Berkeley" photo={pothole} date="Nov 14" />
+          <ReportRow title="Missing street sign" place="Hearst Ave & Oxford St" photo={streetSign} fixed date="Nov 6" />
+        </Group>
       </Part>
 
-      <Part name="Feed card" rule="A problem, rabble, or campaign in a feed (Near you, My reports). The top opens its page; the bottom row holds how many are in it and one action or status. Its kind is a grey chip. At the top of its own page it loses its edge and chevron.">
+      <Part name="Feed card" rule="A problem, rabble, or campaign in a feed (Near you, My reports). The top opens its page; the bottom row holds how many are in it and one action. Its kind is a grey chip; a green Fixed chip joins it while the newest problem update marks it fixed (Near you and My reports alike). At the top of its own page it loses its edge and chevron.">
         <Feed label="Feed card examples">
           <FeedCard kind="Rabble" title="Deep pothole in the bike lane" place="Shattuck & Center · 0.1 mi" thumb={pothole} photos={5} count="12 joined" end={<Button variant="outline">Join the rabble</Button>} />
-          <FeedCard kind="Rabble" yours title="Streetlight out" place="Telegraph & Dwight" thumb="Streetlight" photos={7} count="7 joined" end={<FeedStatus status="Submitted" />} />
+          <FeedCard kind="Rabble" yours title="Streetlight out" place="Telegraph & Dwight" thumb="Streetlight" photos={7} count="7 joined" />
+          <FeedCard kind="Problem" yours reportedFixed title="Missing street sign" place="Hearst Ave & Oxford St" thumb={streetSign} count="1 report" countIcon="list" />
           <FeedCard kind="Campaign" title="Public restrooms open" place="Civic Center Park" thumb="pin" count="34 joined" end={<Chip tone="ok" icon="check">Joined</Chip>} />
           <FeedCard kind="Problem" reportedFixed title="Bus shelter glass smashed" place="University & Milvia · 0.3 mi" thumb="Bus shelter" count="1 report" countIcon="list" end={<Button variant="outline">Start a rabble</Button>} />
         </Feed>
       </Part>
 
-      <Part name="Report status" rule="Three steps joined by a line: Submitted, Latest update, and Reported fixed. Responsible parties don't reply, so every step after Submitted comes from people's problem updates. Done steps are white, the furthest one has a halo, the rest are dashed. Green only while the newest update reports it fixed. A line in words always sits under it.">
-        <ReportStatus status="Submitted" line="Sent to Caltrans." />
-        <ReportStatus status="Submitted" updated line="Still fills with water after rain." />
-        <ReportStatus status="Fixed" updated line="The street sign is back on its post." />
+      <Part name="Report status" rule="Only what FixFinder knows: where the report was sent and when, then the latest problem update under it with its byline. No steps: responsible parties don't reply, so nothing here claims the city's progress. A fixed update gets a green check and green text (Reported fixed). The page shows it full size; Home's card uses compact.">
+        <Label>No update yet</Label>
+        <ReportStatus sent="Sent to Caltrans · Nov 30" />
+        <Label>With the latest update</Label>
+        <ReportStatus sent="Sent to Berkeley Public Works · Nov 12" update={{ text: "The streetlight is still out.", byline: <><span>Maya R. · Nov 14</span><Chip tone="sample">Sample</Chip></> }} />
+        <Label>Reported fixed</Label>
+        <ReportStatus sent="Sent to Berkeley Public Works · Oct 28" update={{ text: "The street sign is back on its post.", byline: "Nov 6", fixed: true }} />
+        <Label>Compact, on a card</Label>
+        <ReportStatus compact sent="Sent to Berkeley Public Works · Nov 12" update={{ text: "Still fills with water after rain.", byline: "Nov 16" }} />
       </Part>
 
-      <Part name="Status timeline" rule="The report status top to bottom on its own page: when the report was sent, the latest problem update, and Reported fixed while the newest update says so. Show more opens the full timeline.">
-        <StatusTimeline
-          submitted="Sent to Berkeley Public Works · Nov 12"
-          update={<><span className="ui-body-text ui-status-message">The streetlight is still out.</span><span className="ui-small">Maya R. · Nov 14</span></>}
-          fixed={<><span className="ui-body-text ui-status-message">The light was on last night.</span><span className="ui-small">Daniel K. · Nov 20</span></>}
-          more={{ to: "/updates/telegraph-streetlight" }}
-        />
-      </Part>
-
-      <Part name="History timeline" rule="Show all reports and updates in date order, with the original submission at the top.">
+      <Part name="History timeline" rule="Every report and problem update about a problem, dated, oldest first, with the first report at the top (Problem updates).">
         <HistoryTimeline entries={[
-          { id: "sent", title: "Submitted", icon: "send", detail: "Sent to Berkeley Public Works · Nov 12" },
+          { id: "sent", title: "Report filed", icon: "send", detail: "Sent to Berkeley Public Works · Nov 12" },
           { id: "update", title: "Update", icon: "inbox", detail: <>The streetlight is still out.<span className="ui-small">Maya R. · Nov 14</span></> },
         ]} />
       </Part>

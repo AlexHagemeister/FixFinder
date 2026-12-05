@@ -1,9 +1,30 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState, type FormEvent } from "react";
-import { Navigate, useParams } from "react-router";
-import { formatDate, updateStages, updateText, type ProblemUpdate } from "../rabbles/updates.ts";
+import { Link, Navigate, useParams } from "react-router";
+import { formatDate, updateText, type ProblemUpdate } from "../rabbles/updates.ts";
 import { useRabbleSession } from "../rabbles/RabbleSession.tsx";
-import { Button, ButtonPair, Checkbox, Chip, HistoryTimeline, Notice, Screen, SectionHead, Sheet, Small, StatusTimeline, TextArea, Title, type HistoryEntry } from "../ui/index.ts";
+import {
+  Button, ButtonPair, Checkbox, Chip, HistoryTimeline, Icon, Notice, ReportStatus, Screen, SectionHead, Sheet, Small, TextArea, Title,
+  type HistoryEntry, type LatestUpdate,
+} from "../ui/index.ts";
 import { useBack } from "./use-back.ts";
+
+/**
+ * A problem update as Report status shows it. Its byline names the author only where updates have one (the samples;
+ * live updates carry none), then the date. On a report's own page the full text shows, with the Sample chip on a
+ * sample; Home's card shows the first line or so.
+ */
+export function latestUpdate(update: ProblemUpdate, { preview }: { preview?: boolean } = {}): LatestUpdate {
+  return {
+    text: preview ? updatePreview(update) : updateText(update),
+    byline: (
+      <>
+        <span>{update.author && `${update.author} · `}{formatDate(update.updatedAt)}</span>
+        {!preview && update.sample && <Chip tone="sample">Sample</Chip>}
+      </>
+    ),
+    fixed: update.kind === "fixed",
+  };
+}
 
 export function updatePreview(update: ProblemUpdate) {
   const text = updateText(update).replace(/\s+/g, " ");
@@ -33,7 +54,7 @@ const UPDATE_CHOICES = [
 ] as const;
 
 /**
- * Undo replaces Add update right after a save. On a problem's page it also survives a trip to Show more and back
+ * Undo replaces Add update right after a save. On a problem's page it also survives a trip to Problem updates and back
  * (Nielsen 3); leaving for anywhere else ends it, so Add update is there again for the next visit.
  */
 export function useUpdateConfirmation(problemId: string, surface: "home" | "page") {
@@ -114,23 +135,27 @@ export function ProblemUpdateEditor({ problemId, onClose, onSave }: {
   );
 }
 
-export function ProblemUpdateStatus({ problemId, backLabel, submitted }: { problemId: string; backLabel: string; submitted?: string }) {
+/**
+ * Report status on a report's, problem's, or rabble's own page: where the report was sent and when, the latest problem
+ * update under it, then Add update and the way to the full history. `sent` is left out when FixFinder doesn't know where
+ * the first report went, rather than filling the line with a guess.
+ */
+export function ProblemUpdateStatus({ problemId, backLabel, sent }: { problemId: string; backLabel: string; sent?: string }) {
   const { updates, refusal } = useRabbleSession();
   const [adding, setAdding] = useState(false);
   const confirmation = useUpdateConfirmation(problemId, "page");
-  const { update, fixed } = updateStages(updates[problemId] ?? []);
+  const newest = updates[problemId]?.[0];
 
   return (
     <section aria-label="Report status">
       <SectionHead title="Report status" />
-      <StatusTimeline
-        submitted={submitted ?? "Report submitted"}
-        update={update && <UpdateNote entry={update} />}
-        fixed={fixed && <UpdateNote entry={fixed} />}
-        more={{ to: `/updates/${problemId}`, state: { backLabel } }}
-      />
-      <div className="ui-timeline-action">
+      <ReportStatus sent={sent} update={newest && latestUpdate(newest)} />
+      <div className="ui-status-actions">
         <UpdateAction saved={confirmation.saved} onAdd={() => setAdding(true)} onUndo={confirmation.undo} />
+        <Link className="ui-link" to={`/updates/${problemId}`} state={{ backLabel }}>
+          Problem updates
+          <Icon name="chevron" size={16} />
+        </Link>
         {confirmation.saved && <UpdateConfirmation />}
       </div>
       {refusal && (refusal.route === "addUpdate" || refusal.route === "undoUpdate") && <Notice>{refusal.message}</Notice>}
@@ -173,7 +198,7 @@ export function ProblemUpdateHistory() {
       <div className="ui-title-head"><Title>Problem updates</Title><Small>{item.title} · {item.place}</Small></div>
       <HistoryTimeline entries={[
         {
-          id: "submission", title: "Submitted", icon: "send", detail: (
+          id: "submission", title: "Report filed", icon: "send", detail: (
             <>
               {item.submitted}
               {original && <TimelineNote text={original.text} author={original.yours ? "You" : original.name ?? "A member"} at={original.when} sample={original.sample} />}
