@@ -103,9 +103,9 @@ export function Privacy() {
           can’t be undone.
         </BodyText>
         <BodyText>
-          A problem you reported first stays if others reported it too, with their reports. It keeps its description and
-          location, and your photo only if their reports used it and none has a photo of its own. Problem updates
-          aren’t tied to you, so they stay.
+          A problem you reported first stays if others reported it too, with their reports. It takes the next report’s
+          description and location, and FixFinder forgets where you were standing. It keeps your photo only if their
+          reports used it and none has a photo of its own. Problem updates aren’t tied to you, so they stay.
         </BodyText>
         <BodyText>
           You can also email{" "}

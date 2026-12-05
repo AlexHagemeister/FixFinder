@@ -46,15 +46,15 @@ async function seedFixture() {
   const problem = (id: string, photoId: string, by: string, day: number) =>
     db.prepare(
       `INSERT INTO problems (id, description, location, location_detail, latitude, longitude, photo_id, reported_by, created_at)
-       VALUES (?, 'Something broken', 'Shattuck & Rose', NULL, NULL, NULL, ?, ?, ?)`,
-    ).bind(id, photoId, by, t(day));
+       VALUES (?, ?, ?, '{"place":"exact"}', 37.86499, -122.25836, ?, ?, ?)`,
+    ).bind(id, `Written by ${by}`, `Where ${by} stood`, photoId, by, t(day));
   const report = (id: string, problemId: string, by: string, photoId: string, reused: number, day: number) =>
     db.prepare(
       `INSERT INTO reports (id, problem_id, user_id, description, location, responsible_party, source_name, source_url,
          case_number, report_text, photo_id, uses_rabble_photo, filed_at)
-       VALUES (?, ?, ?, 'Something broken', 'Shattuck & Rose', 'Berkeley Public Works', 'City of Berkeley',
+       VALUES (?, ?, ?, ?, ?, 'Berkeley Public Works', 'City of Berkeley',
          'https://berkeleyca.gov', NULL, 'It is broken.', ?, ?, ?)`,
-    ).bind(id, problemId, by, photoId, reused, t(day));
+    ).bind(id, problemId, by, `Written by ${by}`, `Where ${by} stood`, photoId, reused, t(day));
   const member = (table: "rabble_members" | "campaign_members", groupId: string, by: string, day: number) =>
     db.prepare(`INSERT INTO ${table} VALUES (?, ?, ?)`).bind(groupId, by, t(day));
   const update = (id: string, problemId: string, day: number) =>
@@ -185,10 +185,16 @@ describe("DELETE /api/data/account", () => {
     expect(await ids("SELECT problem_id AS id FROM rabbles WHERE started_by = 'u-alice'")).toEqual([]);
   });
 
-  it("passes a rabble whose first report was theirs to the next report: its reporter and its photo", async () => {
+  it("passes a rabble whose first report was theirs to the next report: its reporter, photo, description, and location", async () => {
     await deleteAs("alice");
     const shelter = await db.prepare("SELECT reported_by, photo_id FROM problems WHERE id = 'shelter'").first();
     expect(shelter).toEqual({ reported_by: "u-bob", photo_id: "ph-b-shelter" });
+    // Nothing Alice wrote or where she stood stays under Bob's name: her phone position and location detail are cleared.
+    expect(await db.prepare("SELECT description, location, location_detail, latitude, longitude FROM problems WHERE id = 'shelter'").first())
+      .toEqual({ description: "Written by u-bob", location: "Where u-bob stood", location_detail: null, latitude: null, longitude: null });
+    // A problem that wasn't Alice's keeps its own.
+    expect(await db.prepare("SELECT description, latitude FROM problems WHERE id = 'graffiti'").first())
+      .toEqual({ description: "Written by u-carol", latitude: 37.86499 });
     // The rabble keeps going with everyone else's reports, joins, and its update; Alice's started_by passes to Bob.
     expect(await ids("SELECT id FROM reports WHERE problem_id = 'shelter'")).toEqual(["r-b-shelter", "r-c-shelter"]);
     expect(await ids("SELECT user_id AS id FROM rabble_members WHERE rabble_id = 'shelter'")).toEqual(["u-bob", "u-carol"]);

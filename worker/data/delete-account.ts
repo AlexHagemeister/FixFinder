@@ -7,7 +7,8 @@
 // It is all SQL, with no read first: each statement sees what the ones before it did, so the handover of a rabble
 // and the choice of what to delete happen inside the transaction, and nothing can change between a read and the
 // writes. Order matters, because several of the app's columns point at "user" with ON DELETE CASCADE:
-//   1. Problems the user reported first, that someone else also reported, pass to the next earliest report. Done
+//   1. Problems the user reported first, that someone else also reported, pass to the next earliest report, with
+//      that report's description and location (the user's location detail and phone position are cleared). Done
 //      first, since problems.reported_by cascades: deleting the user would otherwise take the whole problem, other
 //      people's reports included. The same goes for rabbles.started_by.
 //   2. Problems left with no one else's report go, with their joins, rabble, and problem updates.
@@ -37,10 +38,15 @@ const PROBLEMS_THAT_GO = `SELECT id FROM problems WHERE ${PROBLEM_GOES}`;
 
 export function deleteAccountStatements(db: D1Database, userId: string): D1PreparedStatement[] {
   const sql = [
-    // 1. The rabble passes to the next earliest report: its reporter becomes the one who reported it first.
+    // 1. The rabble passes to the next earliest report: its reporter becomes the one who reported it first, and the
+    // problem's description and location become that report's, so nothing the user wrote stays under someone else's
+    // name. Reports don't keep a location detail or a phone position, so those are cleared rather than left as the
+    // user's.
     `UPDATE problems
-     SET reported_by = (SELECT r.user_id FROM reports r WHERE r.problem_id = problems.id AND r.user_id <> ?1
-                        ORDER BY r.filed_at, r.id LIMIT 1)
+     SET (reported_by, description, location) = (
+           SELECT r.user_id, r.description, r.location FROM reports r WHERE r.problem_id = problems.id AND r.user_id <> ?1
+           ORDER BY r.filed_at, r.id LIMIT 1),
+         location_detail = NULL, latitude = NULL, longitude = NULL
      WHERE reported_by = ?1 AND EXISTS (SELECT 1 FROM reports r WHERE r.problem_id = problems.id AND r.user_id <> ?1)`,
     // A problem showing the user's photo takes the photo of the next earliest report that has one of its own. If every
     // remaining report reused the user's photo, there is no other photo to show, so it keeps that one.

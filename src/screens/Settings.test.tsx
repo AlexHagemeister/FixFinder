@@ -90,6 +90,21 @@ describe("Delete account", () => {
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
   });
 
+  it("when the answer is lost but the account is gone, carries on to Home instead of saying nothing changed", async () => {
+    await openSettings();
+    const sheet = openSheet();
+    const answer = vi.mocked(fetch).getMockImplementation()!;
+    vi.mocked(fetch).mockImplementation(async (input, init) => {
+      const response = await answer(input, init);
+      if (init?.method === "DELETE") throw new TypeError("Failed to fetch");
+      return response;
+    });
+    fireEvent.click(sheet.getByRole("button", { name: "Delete account" }));
+    await waitFor(() => expect(goTo).toHaveBeenCalledWith("/"));
+    expect(deletes()).toHaveLength(1);
+    expect(screen.queryByText(/so nothing changed/)).not.toBeInTheDocument();
+  });
+
   it("when deleting fails, says so and keeps the account", async () => {
     await openSettings();
     const sheet = openSheet();

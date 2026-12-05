@@ -214,6 +214,10 @@ export function fakeWorker({ user = "seed-sam" }: FakeWorkerOptions = {}): FakeW
     const method = init?.method ?? "GET";
     const path = url.pathname;
     calls.push(`${method} ${path}`);
+    if (!down && method === "GET" && path === "/api/auth/get-session") {
+      // better-auth answers null when nobody is signed in; only whether there is a session matters here.
+      return json(viewer ? { user: { id: viewer } } : null);
+    }
     if (down || !path.startsWith("/api/data/")) throw new TypeError("Failed to fetch");
     const body = () => JSON.parse(String(init?.body ?? "{}")) as Record<string, unknown>;
     const match = (pattern: RegExp) => pattern.exec(path)?.[1];

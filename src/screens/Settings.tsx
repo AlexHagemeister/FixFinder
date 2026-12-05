@@ -5,7 +5,7 @@ import { currentDevice, isStandalone } from "../install/device.ts";
 import { HomeScreenSteps, markHomeScreenStepsSeen } from "../install/HomeScreenSteps.tsx";
 import { useRabbleSession } from "../rabbles/RabbleSession.tsx";
 import { goTo } from "../signin/go-to.ts";
-import { signOut } from "../signin/google.ts";
+import { signOut, stillSignedIn } from "../signin/google.ts";
 import { usePageRestored, useSignIn } from "../signin/SignIn.tsx";
 import { BodyText, Button, Display, Group, GroupRow, Notice, Screen, Sheet } from "../ui/index.ts";
 
@@ -64,6 +64,9 @@ export function Settings() {
     const result = await deleteAccount();
     // A full load of Home, signed out. App start also drops any action left waiting on sign-in (src/signin/SignIn.tsx).
     if (result.ok) return goTo("/");
+    // The answer can be lost after the Worker has deleted everything (a dropped connection). If the session is gone,
+    // the deletion went through, so carry on as if it had answered rather than say nothing changed (Nielsen 1).
+    if ((await stillSignedIn()) === false) return goTo("/");
     setDeleting(false);
     setAskingDelete(false);
     setFailed("delete");
