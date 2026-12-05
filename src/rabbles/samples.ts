@@ -1,6 +1,7 @@
 // Sample problems, rabbles, and campaigns for My reports and their pages (issue #44), from the #44 mockup, plus the
-// user's own two reports from Home. None of it
-// is real: there are no accounts or shared database yet, so every place that shows it says so.
+// user's own two reports from Home. The app runs on the shared demo data (scripts/seed-demo.ts, src/rabbles/RabbleSession.tsx);
+// these are its fallback, shown only while the Worker can't be reached, and as the signed-out My reports samples, which
+// every place that shows them marks as samples.
 // GLOSSARY.md: a problem is one person's report; a rabble is everyone behind one problem; a campaign is a group of
 // people behind something a place is missing.
 

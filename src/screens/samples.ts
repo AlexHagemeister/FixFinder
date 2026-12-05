@@ -2,8 +2,8 @@ import sampleGraffiti from "../ui/parts/graffiti.webp";
 import samplePothole from "../ui/parts/pothole.webp";
 import sampleStreetSign from "../ui/parts/street-sign.webp";
 
-// Sample content for Home's sections, from the design-system prototype (design/system/prototype.html). None of it is
-// real: it gives a feel for what could go there until reports are saved.
+// Sample content for Home's sections, from the design-system prototype (design/system/prototype.html). Home shows it
+// signed out (Your latest reports, with a Sample chip) or while the shared demo data can't be reached.
 
 export interface ReportEntry {
   /** The report detail page's path is /reports/<id>. */

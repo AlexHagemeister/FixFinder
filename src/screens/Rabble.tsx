@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { Navigate, useLocation, useNavigate, useParams, useSearchParams } from "react-router";
 import { useReportFlow } from "../flow/flow-context.ts";
-import { communityPhotoCount, useRabbleSession } from "../rabbles/RabbleSession.tsx";
-import { isOwnReport, type SampleItem } from "../rabbles/samples.ts";
+import { communityPhotoCount, reportsLabel, useRabbleSession, type SessionItem } from "../rabbles/RabbleSession.tsx";
+import { isOwnReport } from "../rabbles/samples.ts";
 import { keptSummary, summarize, type Summary } from "../rabbles/summarize-rabble.ts";
 import {
   BackButton,
@@ -39,8 +39,9 @@ type CommunityEntry = Partial<OpenedFrom> & { offerReport?: boolean };
 // still there?. Back goes to whichever opened it.
 // Laid out like Report detail: the photo large, the title, and where it stands with whoever is responsible. Then
 // FixFinder's one-sentence summary of what members wrote, so nobody has to read every post to see what it's about,
-// and the posts, so the summary can be checked against its source (VISION invariant 4). Runs on sample content and a
-// stand-in summarizer for now.
+// and the posts, so the summary can be checked against its source (VISION invariant 4). The item comes from the shared
+// demo data (RabbleSession), or from the samples when the Worker can't be reached; the summary is still a stand-in,
+// so it carries a Sample chip.
 
 const WORDS: Record<FeedKind, { heading: string; posts: string; post: string; join?: string }> = {
   Rabble: { heading: "What people are reporting", posts: "Reports", post: "report", join: "Join the rabble" },
@@ -61,7 +62,7 @@ const POINT_ICON: Record<string, IconName> = {
 
 const PHOTO_URL = /^(\/|data:|blob:|https?:)/;
 
-function useSummary(item: SampleItem, fail: boolean) {
+function useSummary(item: SessionItem, fail: boolean) {
   const [summary, setSummary] = useState<Summary | "working" | undefined>(() => keptSummary(item));
   const [attempt, setAttempt] = useState(0);
   useEffect(() => {
@@ -77,7 +78,7 @@ function useSummary(item: SampleItem, fail: boolean) {
   return { summary, retry: () => setAttempt((n) => n + 1) };
 }
 
-function SummarySection({ item, fail }: { item: SampleItem; fail: boolean }) {
+function SummarySection({ item, fail }: { item: SessionItem; fail: boolean }) {
   const { summary, retry } = useSummary(item, fail);
   const words = WORDS[item.kind];
   const count = item.posts.length;
@@ -132,7 +133,7 @@ export function CommunityPage({ kind }: { kind: FeedKind }) {
   return <CommunityDetail key={`${kind}/${item.id}`} item={item} />;
 }
 
-function CommunityDetail({ item }: { item: SampleItem }) {
+function CommunityDetail({ item }: { item: SessionItem }) {
   const [params] = useSearchParams();
   const location = useLocation();
   const state = location.state as CommunityEntry | null;
@@ -192,6 +193,8 @@ function CommunityDetail({ item }: { item: SampleItem }) {
   }
 
   const words = WORDS[item.kind];
+  // The problem's reports from the Worker, plus any the user filed here that it hasn't confirmed yet.
+  const reportTotal = (item.reportCount ?? item.posts.length) + ownReports.filter((report) => !report.saved).length;
 
   // The bottom action follows the page and membership state.
   let action = null;
@@ -248,7 +251,7 @@ function CommunityDetail({ item }: { item: SampleItem }) {
         </div>
         <Title>{item.title}</Title>
         <Small>
-          {item.place} · {item.joined === undefined ? `${item.posts.length} report` : `${item.joined} joined`}
+          {item.place} · {item.joined === undefined ? reportsLabel(reportTotal) : `${item.joined} joined`}
         </Small>
       </div>
       {item.kind !== "Campaign" && (

@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useNavigate } from "react-router";
-import { communityPhotoCount, useRabbleSession } from "../rabbles/RabbleSession.tsx";
+import { communityPhotoCount, reportsLabel, useRabbleSession } from "../rabbles/RabbleSession.tsx";
 import { itemPath } from "../rabbles/samples.ts";
 import { reportedFixed } from "../rabbles/updates.ts";
 import { usePageRestored, useSignIn } from "../signin/SignIn.tsx";
@@ -60,7 +60,7 @@ export function MyReports() {
             place={item.place}
             thumb={item.thumb}
             photos={communityPhotoCount(item, filedReports)}
-            count={item.joined === undefined ? `${item.reportCount ?? item.posts.length} report` : `${item.joined} joined`}
+            count={item.joined === undefined ? reportsLabel(item.reportCount ?? item.posts.length) : `${item.joined} joined`}
             countIcon={item.joined === undefined ? "list" : "user"}
             end={!hasReport && item.joinedByYou ? <Chip tone="ok" icon="check">Joined</Chip> : undefined}
             onOpen={() => navigate(itemPath(item))}

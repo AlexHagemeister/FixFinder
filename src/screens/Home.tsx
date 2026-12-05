@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router";
 import type { DataRouteName } from "../data/types.ts";
 import { useReportFlow } from "../flow/flow-context.ts";
-import { communityPhotoCount, useRabbleSession } from "../rabbles/RabbleSession.tsx";
+import { communityPhotoCount, reportsLabel, useRabbleSession } from "../rabbles/RabbleSession.tsx";
 import { itemPath } from "../rabbles/samples.ts";
 import { formatDate } from "../rabbles/updates.ts";
 import { joinAction, startRabbleAction } from "../signin/actions.ts";
@@ -15,16 +15,20 @@ import { latestUpdate, ProblemUpdateEditor, UpdateAction, UpdateConfirmation, us
 import type { OpenedFrom } from "./use-back.ts";
 
 // Home: the first screen. The headline says what FixFinder is for; the camera button in the dock below starts a
-// report (see TabScreens). Each report and problem opens its own page. The sections under it are sample content from the design-system prototype
-// (design/system/prototype.html). The buttons answer a tap so the sections feel real, but nothing is saved or sent.
-// Pages opened from Home say so on their Back button.
+// report (see TabScreens). Each report and problem opens its own page. The sections under it come from the shared demo
+// data (RabbleSession): Near you, nearest first when the phone already allows location; Is this still there?; and,
+// signed in, the user's latest reports. Signed out, or when the Worker can't be reached, a section showing samples
+// says so with a Sample chip. Pages opened from Home say so on their Back button.
 const FROM_HOME: OpenedFrom = { backLabel: "Home" };
 const NEAR_YOU_ROUTES: ReadonlySet<DataRouteName> = new Set(["join", "startRabble", "startCampaign"]);
 const UPDATE_ROUTES: ReadonlySet<DataRouteName> = new Set(["addUpdate", "undoUpdate"]);
 
 export function Home() {
   const { notice } = useReportFlow();
-  const { live, ready, nearby, stillThere, latestReports, join, startRabble, filedReports, updates, refusal } = useRabbleSession();
+  const { live, ready, user, nearby, stillThere, latestReports, join, startRabble, filedReports, updates, refusal } = useRabbleSession();
+  // Signed out, Your latest reports shows sample reports. Until the Worker says who is signed in, the chip waits, so a
+  // signed-in user never sees it flash.
+  const sampleReports = ready && !user;
   const { guard } = useSignIn();
   const navigate = useNavigate();
   const { hash } = useLocation();
@@ -49,7 +53,7 @@ export function Home() {
       </div>
 
       <section className="ui-bleed" aria-label="Your latest reports">
-        <SectionHead title="Your latest reports" />
+        <SectionHead title="Your latest reports" end={sampleReports && <Chip tone="sample">Sample</Chip>} />
         {/* Signed in with no reports yet: say so, instead of a lone See all card that leads to an empty list. */}
         {ready && latestReports.length === 0 ? (
           <EmptyState icon="camera" title="No reports yet">Tap the camera to report something broken.</EmptyState>
@@ -91,7 +95,7 @@ export function Home() {
                 place={item.distanceMiles === undefined ? item.place : `${item.place} · ${item.distanceMiles} mi`}
                 thumb={item.thumb}
                 photos={communityPhotoCount(item, filedReports)}
-                count={item.joined === undefined ? "1 report" : `${item.joined} joined`}
+                count={item.joined === undefined ? reportsLabel(item.reportCount ?? item.posts.length) : `${item.joined} joined`}
                 countIcon={item.joined === undefined ? "list" : "user"}
                 onOpen={() => navigate(itemPath(item), { state: FROM_HOME })}
                 end={item.joinedByYou ? <span role="status"><Chip tone="ok" icon="check">Joined</Chip></span> : (

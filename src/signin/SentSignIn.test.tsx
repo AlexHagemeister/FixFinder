@@ -79,7 +79,8 @@ beforeEach(() => {
     const method = init?.method ?? "GET";
     if (url === "/api/auth/get-session") return json(null);
     if (url === "/api/auth/sign-in/social") return json({ url: "https://accounts.google.com/o/oauth2/auth", redirect: true });
-    if (url === "/api/data/feed") return json({ items: [], stillThere: null });
+    // With a position from the report flow, the feed asks nearest first (?latitude=…&longitude=…).
+    if (url.split("?")[0] === "/api/data/feed") return json({ items: [], stillThere: null });
     if (url === "/api/data/me") {
       return signedIn ? json({ user: { id: "u1", name: "Sam P." }, reports: [], items: [] }) : json({ error: "sign-in-required" }, 401);
     }

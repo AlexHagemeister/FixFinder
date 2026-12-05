@@ -121,7 +121,7 @@ _Avoid_: preferences, options
 A screen whose real content is not built yet. It shows sample content that gives a feel for what will go there. My reports and Settings are placeholder screens for now.
 
 **Placeholder section**:
-A section of a real screen that shows sample content. Home's placeholder sections (Your latest reports, Problems near you, Is this still there?) come from the design-system prototype, and the team will likely put something different there. They carry no Sample chip, so they read cleanly in the demo.
+A section of a real screen that shows sample content. Home's sections now come from the shared demo data; Your latest reports shows sample reports while signed out, and Near you shows samples while the shared data can't be reached. Either way the section carries a Sample chip.
 
 **Parts page**:
 The page at `/parts` that shows every part of the design system in `src/ui/`, each with its rule. It is for the team and its agents, not for users. See [DESIGN-SYSTEM.md](DESIGN-SYSTEM.md).

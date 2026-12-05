@@ -9,8 +9,9 @@ import { ProblemUpdateStatus } from "./ProblemUpdates.tsx";
 import { useBack } from "./use-back.ts";
 
 // Report detail: one report the user sent, opened from Home's Your latest reports. Its photo, its report status, who it
-// went to, and the words the user sent, so they can check on it without remembering what they wrote (Nielsen 6). Sample
-// reports for now, until sent reports are saved. Layout from the design-system prototype (design/system/prototype.html).
+// went to, and the words the user sent, so they can check on it without remembering what they wrote (Nielsen 6). Signed
+// in, it is one of the user's saved reports; signed out, one of Home's sample reports, with its photo and date from the
+// shared demo data where it has the same problem. Layout from the design-system prototype (design/system/prototype.html).
 export function ReportDetail() {
   const { id } = useParams();
   const back = useBack("My reports", "/reports");

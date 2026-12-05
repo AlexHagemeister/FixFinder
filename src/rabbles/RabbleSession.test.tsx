@@ -172,3 +172,96 @@ describe("RabbleSession with the Worker's data", () => {
     expect(await screen.findByText("Your campaign wasn’t started. Try again.")).toBeInTheDocument();
   });
 });
+
+// The seeded demo's ids, as the Worker sends them: the signed-out samples share these ids, so their cards and pages
+// should take the Worker's counts and photos.
+const POTHOLE: FeedItem = {
+  kind: "Problem", id: "shattuck-pothole", title: "Pothole", location: "2160 Shattuck Ave", photoUrl: "/api/data/photos/seed-photo-pothole",
+  photoCount: 1, reportCount: 3, joinedCount: null, joinedByYou: false, yourReport: false, latestUpdate: null,
+  distanceMiles: null, createdAt: "2026-11-12T20:00:00Z",
+};
+const RESTROOMS: FeedItem = {
+  kind: "Campaign", id: "civic-center-restrooms", title: "Public restrooms open", location: "Civic Center Park", photoUrl: null,
+  photoCount: 0, reportCount: 0, joinedCount: 6, joinedByYou: false, yourReport: false, latestUpdate: null,
+  distanceMiles: null, createdAt: "2026-11-08T20:00:00Z",
+};
+
+/** The Worker's feed with the seeded items too, for the tests below. Other routes answer as in beforeEach. */
+function withSeededFeed() {
+  const fallback = vi.mocked(fetch).getMockImplementation()!;
+  vi.mocked(fetch).mockImplementation(async (input, init) => {
+    const url = String(input);
+    if (url.split("?")[0] === "/api/data/feed") {
+      const located = url.includes("latitude=");
+      const items = [BENCH, POTHOLE, RESTROOMS].map((item) => ({ ...item, distanceMiles: located ? 0.3 : null }));
+      return json({ items, stillThere: items[0] });
+    }
+    return fallback(input, init);
+  });
+}
+
+describe("RabbleSession uses the shared data, not the samples, where it has them", () => {
+  afterEach(() => {
+    Object.defineProperty(navigator, "permissions", { configurable: true, value: undefined });
+    Object.defineProperty(navigator, "geolocation", { configurable: true, value: undefined });
+  });
+
+  it("counts a problem's reports on its Near you card", async () => {
+    withSeededFeed();
+    await renderAt("/");
+    const nearby = within(await screen.findByRole("region", { name: "Near you" }));
+    const card = (await nearby.findByText("Pothole")).closest<HTMLElement>('[role="listitem"]')!;
+    expect(within(card).getByText("3 reports")).toBeInTheDocument();
+  });
+
+  it("asks for Near you nearest first when the phone already allows location, and shows each distance", async () => {
+    withSeededFeed();
+    const getCurrentPosition = vi.fn((success: (position: unknown) => void) => success({ coords: { latitude: 37.87, longitude: -122.27, accuracy: 10 } }));
+    Object.defineProperty(navigator, "permissions", { configurable: true, value: { query: vi.fn(async () => ({ state: "granted" })) } });
+    Object.defineProperty(navigator, "geolocation", { configurable: true, value: { getCurrentPosition } });
+    await renderAt("/");
+    const nearby = within(await screen.findByRole("region", { name: "Near you" }));
+    expect(await nearby.findByText("Cedar & Oxford · 0.3 mi")).toBeInTheDocument();
+    expect(calls("/api/data/feed?latitude=37.87&longitude=-122.27", "GET").length).toBeGreaterThan(0);
+  });
+
+  it("never asks the phone for location just for Near you", async () => {
+    withSeededFeed();
+    const getCurrentPosition = vi.fn();
+    Object.defineProperty(navigator, "permissions", { configurable: true, value: { query: vi.fn(async () => ({ state: "prompt" })) } });
+    Object.defineProperty(navigator, "geolocation", { configurable: true, value: { getCurrentPosition } });
+    await renderAt("/");
+    const nearby = within(await screen.findByRole("region", { name: "Near you" }));
+    expect(await nearby.findByText("Cedar & Oxford")).toBeInTheDocument();
+    expect(getCurrentPosition).not.toHaveBeenCalled();
+    expect(calls("/api/data/feed", "GET").length).toBeGreaterThan(0);
+  });
+
+  it("builds the signed-out My reports samples from the shared items with the same ids", async () => {
+    withSeededFeed();
+    await renderAt("/reports");
+    const list = within(await screen.findByRole("list", { name: "Sample reports" }));
+    const restrooms = (await list.findByText("Public restrooms open")).closest<HTMLElement>('[role="listitem"]')!;
+    await waitFor(() => expect(within(restrooms).getByText("6 joined")).toBeInTheDocument());
+    expect(list.queryByText("34 joined")).not.toBeInTheDocument();
+    // Still the user's own report, so it says so and opens the report detail.
+    const pothole = list.getByText("Pothole").closest<HTMLElement>('[role="listitem"]')!;
+    expect(within(pothole).getByText("Your report")).toBeInTheDocument();
+    expect(within(pothole).getByText("3 reports")).toBeInTheDocument();
+  });
+
+  it("marks the signed-out Your latest reports as samples, with the shared photo and no sample update", async () => {
+    withSeededFeed();
+    await renderAt("/");
+    const latest = within(await screen.findByRole("region", { name: "Your latest reports" }));
+    expect(await latest.findByText("Sample")).toBeInTheDocument();
+    const pothole = latest.getByText("Pothole").closest("button")!;
+    await waitFor(() => expect(within(pothole).getByRole("img")).toHaveAttribute("src", "/api/data/photos/seed-photo-pothole"));
+    expect(latest.queryByText("The pothole still fills with water after rain.")).not.toBeInTheDocument();
+  });
+
+  it("leaves a problem the Worker doesn't have, instead of opening its old sample page", async () => {
+    const router = await renderAt("/rabble/vine-sidewalk");
+    await waitFor(() => expect(router.state.location.pathname).toBe("/reports"));
+  });
+});

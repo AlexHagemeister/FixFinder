@@ -7,6 +7,7 @@ import type {
   ProblemUpdate as SharedUpdate, RecordReportRequest, StartCampaignRequest, UploadPhotoResponse,
 } from "../data/types.ts";
 import type { LocationDetail } from "../location/location-detail.ts";
+import { knownPosition, positionWithoutPrompt, type Position } from "../location/position.ts";
 import { shrinkPhoto } from "../lookup/shrink-photo.ts";
 import type { FeedKind } from "../ui/index.ts";
 import { findSampleReport, SAMPLE_REPORTS, SAMPLE_STILL_THERE, type ReportEntry } from "../screens/samples.ts";
@@ -114,6 +115,11 @@ export function communityPhotoCount(item: SampleItem, filedReports: FiledRabbleR
   const originalCount = item.photos ?? (/^(\/|data:|blob:|https?:)/.test(item.thumb) ? 1 : 0);
   return originalCount
     + filedReports.filter((report) => report.problemId === item.id && !report.usesRabblePhoto && !report.saved).length;
+}
+
+/** "1 report", "3 reports": a problem's count on its card and page. */
+export function reportsLabel(count: number): string {
+  return `${count} ${count === 1 ? "report" : "reports"}`;
 }
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -262,9 +268,11 @@ function applyPatch(current: LiveData, patch: LivePatch): LiveData {
 }
 
 /** Fetches the feed, the user's activity, and whatever the targets name. `live` is false when the Worker didn't answer. */
-async function load(targets: Targets, known: LiveData): Promise<{ live: boolean; patch: LivePatch }> {
+async function load(targets: Targets, known: LiveData, position: Position | null): Promise<{ live: boolean; patch: LivePatch }> {
   const [feed, me, problem, campaign] = await Promise.all([
-    client.getFeed(),
+    // With the viewer's position, the Worker sorts Near you nearest first, gives each item its distance, and picks
+    // the nearest problem for Is this still there?.
+    client.getFeed(position ? { latitude: position.latitude, longitude: position.longitude } : {}),
     client.getMyActivity(),
     targets.problem ? client.getProblem(targets.problem) : undefined,
     targets.campaign ? client.getCampaign(targets.campaign) : undefined,
@@ -406,7 +414,7 @@ export function RabbleSession({ children }: { children: ReactNode }) {
 
   /** Loads from the Worker and applies the answer. `after` runs in the same render, to drop what it replaces. */
   const refresh = useCallback(async (targets: Targets, after?: () => void) => {
-    const { live, patch } = await load(targets, liveRef.current);
+    const { live, patch } = await load(targets, liveRef.current, knownPosition());
     if (!mounted.current) return;
     if (live) {
       setLiveData((current) => applyPatch(current, patch));
@@ -432,6 +440,14 @@ export function RabbleSession({ children }: { children: ReactNode }) {
     setRefusal(null);
     void refresh(targetsFor(pathname));
   }, [pathname, refresh]);
+  // When the phone already allows location, a reading comes without a prompt; once it does, Near you loads again
+  // sorted by distance. Without one, Near you stays newest first and nothing asks the user.
+  useEffect(() => {
+    if (knownPosition()) return;
+    void positionWithoutPrompt().then((position) => {
+      if (position && mounted.current) void refresh(targetsFor(pathRef.current));
+    });
+  }, [refresh]);
   useEffect(() => {
     const again = () => {
       if (document.visibilityState === "visible") void refresh(targetsFor(pathRef.current));
@@ -693,8 +709,31 @@ export function RabbleSession({ children }: { children: ReactNode }) {
     const originals = new Set(Object.values(problems).flatMap((detail) => detail === "missing" ? [] : detail.reports.slice(0, 1).map((report) => report.id)));
     const filedReports = allReports.filter((report) => !originals.has(report.id));
     const feedItems = (feed?.items ?? []).map(fromFeed);
+    const feedItem = (id: string | undefined) => feed?.items.find((item) => item.id === id);
 
-    const baseUpdates: Record<string, ProblemUpdate[]> = { ...SAMPLE_UPDATES };
+    // Signed out, My reports and Your latest reports show the samples, marked as such on screen. Where the shared data
+    // has the same problem, rabble, or campaign, its card is built from that, with only the sample's "yours" and
+    // "joined" laid on top, so the card's counts and photo match the page it opens.
+    const signedOutItems = (): SessionItem[] => SAMPLE_ITEMS.map((sample) => {
+      const shared = feedItem(sample.id);
+      if (!shared) return sampleItem(sample);
+      return {
+        ...fromFeed(shared),
+        joinedByYou: sample.joinedByYou,
+        // The sample's own post marks the user's report, so the card says Your report and opens the report detail.
+        posts: sample.posts.filter((post) => post.yours).map((post) => ({ ...post, sample: true })),
+      };
+    });
+    const signedOutReport = (report: ReportEntry): ReportEntry => {
+      const shared = feedItem(report.id);
+      return shared ? { ...report, photo: shared.photoUrl ?? report.photo, when: formatDate(shared.createdAt) } : report;
+    };
+    const signedOutMine = (reports: FiledRabbleReport[]) =>
+      [...activity, ...signedOutItems().filter((item) => !activity.some((entry) => entry.id === item.id))]
+        .map((item) => mine(item, reports));
+
+    // Only the Worker's updates: a sample update would show under a live problem, and survive Undo.
+    const baseUpdates: Record<string, ProblemUpdate[]> = {};
     for (const item of [...(feed?.items ?? []), ...(me?.items ?? []), ...(feed?.stillThere ? [feed.stillThere] : [])]) {
       if (item.kind !== "Campaign") baseUpdates[item.id] = item.latestUpdate ? [toUpdate(item.latestUpdate, aliases)] : [];
     }
@@ -716,13 +755,12 @@ export function RabbleSession({ children }: { children: ReactNode }) {
         when: ago(still.createdAt),
         ...(still.photoUrl ? { photo: still.photoUrl } : {}),
       } : null,
-      // Signed out, My reports and Your latest reports keep their samples, marked as such on screen.
       myItems: me
         ? [...activity.filter((item) => !me.items.some((entry) => entry.id === item.id)), ...me.items.map((item) => overlay(fromFeed(item)))]
           .map((item) => mine(item, filedReports))
-        : sampleMine(filedReports),
+        : signedOutMine(filedReports),
       filedReports,
-      latestReports: me ? allReports : [...allReports, ...SAMPLE_REPORTS],
+      latestReports: me ? allReports : [...allReports, ...SAMPLE_REPORTS.map(signedOutReport)],
       allReports,
       baseUpdates,
       findItem: (kind: FeedKind, id: string | undefined): SessionItem | "loading" | undefined => {
@@ -732,7 +770,9 @@ export function RabbleSession({ children }: { children: ReactNode }) {
         if (detail === undefined || detail === "missing") {
           if (entry && (entry.kind === kind || (kind === "Problem" && entry.kind === "Rabble"))) return entry;
           if (detail === undefined) return "loading";
-          // The samples in My reports still open while signed out.
+          // A problem or campaign the Worker doesn't have isn't there. Only the signed-out My reports samples still
+          // open their sample page, when the shared data has nothing under that id.
+          if (me || !SAMPLE_ITEMS.some((sample) => sample.id === id)) return undefined;
           const sample = findSampleItem(kind, id);
           return sample && sampleItem(sample);
         }
@@ -746,7 +786,8 @@ export function RabbleSession({ children }: { children: ReactNode }) {
         const report = allReports.find((entry) => entry.id === id) ?? allReports.find((entry) => entry.problemId === id);
         if (report) return report;
         if (me === undefined) return "loading" as const;
-        return me ? undefined : findSampleReport(id);
+        const sample = me ? undefined : findSampleReport(id);
+        return sample && signedOutReport(sample);
       },
     };
   }, [mode, liveData, activity, localReports]);
