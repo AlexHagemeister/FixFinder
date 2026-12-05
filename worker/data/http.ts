@@ -14,6 +14,7 @@ const STATUS: Record<DataErrorCode, number> = {
   "too-long": 400,
   empty: 400,
   invalid: 400,
+  "server-error": 500,
 };
 
 /** Thrown by a route to answer with the contract's error body. The router turns it into the response. */

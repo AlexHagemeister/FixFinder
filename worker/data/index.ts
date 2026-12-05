@@ -595,12 +595,19 @@ const photo: Handler = async ({ env, params }) => {
 // Delete account
 // ---------------------------------------------------------------------------------------------------------------
 
-// One batch, so D1 runs it as one transaction: if any statement fails, nothing is deleted and the route answers 500.
+// One batch, so D1 runs it as one transaction: if any statement fails, nothing is deleted and the route answers 500
+// "server-error" (a FixFinder error body, not the platform's generic error page). The cookies stay, since the account
+// does too.
 // The batch ends the user's sessions, so the old cookie signs no one in even if the browser keeps it; the cookies
 // below also clear it from the browser.
 const deleteAccount: Handler = async ({ request, env, user, signOutCookies }) => {
   const me = signedIn(user);
-  await env.DEMO_DB.batch(deleteAccountStatements(env.DEMO_DB, me.id));
+  try {
+    await env.DEMO_DB.batch(deleteAccountStatements(env.DEMO_DB, me.id));
+  } catch (error) {
+    console.error("Delete account: the batch failed, nothing was deleted.", error);
+    return errorResponse("server-error", "Deleting the account failed. Nothing was deleted.");
+  }
   const response = json<DeleteAccountResponse>({ deleted: true });
   response.headers.set("Cache-Control", "no-store");
   for (const cookie of await signOutCookies(request)) response.headers.append("Set-Cookie", cookie);

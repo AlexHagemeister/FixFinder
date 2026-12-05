@@ -69,6 +69,8 @@ export interface FakeWorker {
   calls: string[];
   /** Makes every request fail from here on, as if the Worker were down, or brings it back. */
   setDown: (down: boolean) => void;
+  /** Makes only data reads (GET /api/data/*) fail, so an action goes through but the reload after it doesn't. */
+  setReadsDown: (down: boolean) => void;
 }
 
 /** "Maya R.": first name and last initial, the way the Worker forms it (worker/data/read.ts, posterName). */
@@ -93,6 +95,7 @@ export function fakeWorker({ user = "seed-sam" }: FakeWorkerOptions = {}): FakeW
   const comments: Array<{ id: string; campaignId: string; userId: string; text: string; createdAt: string }> = [];
   let viewer = user;
   let down = false;
+  let readsDown = false;
   let made = 0;
   const calls: string[] = [];
   const newId = (prefix: string) => `${prefix}-${++made}`;
@@ -219,6 +222,7 @@ export function fakeWorker({ user = "seed-sam" }: FakeWorkerOptions = {}): FakeW
       return json(viewer ? { user: { id: viewer } } : null);
     }
     if (down || !path.startsWith("/api/data/")) throw new TypeError("Failed to fetch");
+    if (readsDown && method === "GET") throw new TypeError("Failed to fetch");
     const body = () => JSON.parse(String(init?.body ?? "{}")) as Record<string, unknown>;
     const match = (pattern: RegExp) => pattern.exec(path)?.[1];
     const now = new Date().toISOString();
@@ -374,6 +378,9 @@ export function fakeWorker({ user = "seed-sam" }: FakeWorkerOptions = {}): FakeW
     calls,
     setDown: (value) => {
       down = value;
+    },
+    setReadsDown: (value) => {
+      readsDown = value;
     },
   };
 }

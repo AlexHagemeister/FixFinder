@@ -244,15 +244,19 @@ describe("DELETE /api/data/account", () => {
     expect(bob.reports.map((report) => report.id).sort()).toEqual(["r-b-bench", "r-b-shelter"]);
   });
 
-  it("deletes nothing when any statement fails", async () => {
+  it("deletes nothing when any statement fails, and answers with FixFinder's own error, keeping the cookies", async () => {
     const before = await everything();
+    let response: Response;
     // The user row is deleted last, so failing there shows every statement before it was rolled back too.
     await db.prepare("CREATE TRIGGER fail_user_delete BEFORE DELETE ON \"user\" BEGIN SELECT RAISE(ABORT, 'forced failure'); END").run();
     try {
-      await expect(deleteAs("alice")).rejects.toThrow(/forced failure/);
+      response = await deleteAs("alice");
     } finally {
       await db.prepare("DROP TRIGGER fail_user_delete").run();
     }
+    expect(response.status).toBe(500);
+    expect(((await response.json()) as DataError).error).toBe("server-error");
+    expect(response.headers.get("Set-Cookie")).toBeNull();
     expect(await everything()).toEqual(before);
   });
 

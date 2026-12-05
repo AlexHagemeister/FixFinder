@@ -204,6 +204,37 @@ describe("the Home Screen steps on Home", () => {
     expect(mayOpenHomeScreenSteps(false)).toBe(false);
   });
 
+  it("counts leaving Home while it's open (the back gesture) as closing it", async () => {
+    useUserAgent(UA.androidChrome);
+    await renderAt("/");
+    await screen.findByRole("dialog", { name: "Add FixFinder to your Home Screen" });
+
+    // Gone without a tap on the sheet, then a new visit on the same device.
+    cleanup();
+    await renderAt("/");
+    expect(stepsSheet()).not.toBeInTheDocument();
+  });
+
+  it("shows the address to copy by hand when the browser blocks Copy link", async () => {
+    useUserAgent(UA.iosInstagram);
+    Object.defineProperty(window.navigator, "clipboard", { value: { writeText: () => Promise.reject(new Error("blocked")) }, configurable: true });
+    try {
+      await renderAt("/");
+      const sheet = await screen.findByRole("dialog", { name: "Add FixFinder to your Home Screen" });
+      await act(async () => {
+        fireEvent.click(within(sheet).getByRole("button", { name: "Copy link" }));
+      });
+      const address = within(sheet).getByRole("textbox", { name: "Copy this address" });
+      expect(address).toHaveValue(window.location.origin + "/");
+      expect(address).toHaveAttribute("readonly");
+      expect(address).toHaveFocus();
+      expect(within(sheet).getByText(/copy the link below/)).toBeInTheDocument();
+      expect(within(sheet).queryByRole("button", { name: "Copy link" })).not.toBeInTheDocument();
+    } finally {
+      delete (window.navigator as { clipboard?: unknown }).clipboard;
+    }
+  });
+
   it("never opens when FixFinder was launched from the phone's Home Screen", async () => {
     useUserAgent(UA.iosSafari);
     useStandalone("navigator");
