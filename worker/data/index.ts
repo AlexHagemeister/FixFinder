@@ -15,6 +15,7 @@ import {
   type AddUpdateResponse,
   type CampaignDetail,
   type DataRouteName,
+  type DeleteAccountResponse,
   type FeedItem,
   type FeedResponse,
   type JoinResponse,
@@ -37,6 +38,7 @@ import {
   requiredId,
   requiredText,
 } from "./http.ts";
+import { deleteAccountStatements } from "./delete-account.ts";
 import {
   activityTimes,
   allItems,
@@ -60,6 +62,12 @@ export interface DataEnv {
 /** The signed-in user, or null. Supplied by the sign-in part (worker/auth/). */
 export type CurrentUser = (request: Request) => Promise<{ id: string; name: string } | null>;
 
+/**
+ * The Set-Cookie values that sign the browser out, named the way Better Auth names its cookies on this host. Supplied
+ * by the sign-in part (worker/auth/), like CurrentUser. Delete account sends them.
+ */
+export type SignOutCookies = (request: Request) => Promise<string[]>;
+
 /** The photo types the Worker stores and serves. The app sends a JPEG; the seed photos are WebP. */
 export const PHOTO_TYPES = ["image/jpeg", "image/png", "image/webp", "image/gif"];
 
@@ -74,12 +82,18 @@ interface RouteContext {
   params: Record<string, string>;
   /** Null only on routes without signIn. */
   user: { id: string; name: string } | null;
+  signOutCookies: SignOutCookies;
 }
 
 type Handler = (context: RouteContext) => Promise<Response>;
 
 /** Serves one /api/data/* request. Anything that matches no route gets 404 "not-found". */
-export async function handleDataRequest(request: Request, env: DataEnv, currentUser: CurrentUser): Promise<Response> {
+export async function handleDataRequest(
+  request: Request,
+  env: DataEnv,
+  currentUser: CurrentUser,
+  signOutCookies: SignOutCookies = async () => [],
+): Promise<Response> {
   const match = matchRoute(request.method, new URL(request.url).pathname);
   if (!match) return errorResponse("not-found", "No such /api/data route.");
 
@@ -88,7 +102,7 @@ export async function handleDataRequest(request: Request, env: DataEnv, currentU
   if (route.signIn && !user) return errorResponse("sign-in-required");
 
   try {
-    return await HANDLERS[match.name]({ request, env, params: match.params, user });
+    return await HANDLERS[match.name]({ request, env, params: match.params, user, signOutCookies });
   } catch (error) {
     if (error instanceof DataRequestError) return errorResponse(error.code, error.message);
     throw error;
@@ -577,6 +591,22 @@ const photo: Handler = async ({ env, params }) => {
   });
 };
 
+// ---------------------------------------------------------------------------------------------------------------
+// Delete account
+// ---------------------------------------------------------------------------------------------------------------
+
+// One batch, so D1 runs it as one transaction: if any statement fails, nothing is deleted and the route answers 500.
+// The batch ends the user's sessions, so the old cookie signs no one in even if the browser keeps it; the cookies
+// below also clear it from the browser.
+const deleteAccount: Handler = async ({ request, env, user, signOutCookies }) => {
+  const me = signedIn(user);
+  await env.DEMO_DB.batch(deleteAccountStatements(env.DEMO_DB, me.id));
+  const response = json<DeleteAccountResponse>({ deleted: true });
+  response.headers.set("Cache-Control", "no-store");
+  for (const cookie of await signOutCookies(request)) response.headers.append("Set-Cookie", cookie);
+  return response;
+};
+
 const HANDLERS: Record<DataRouteName, Handler> = {
   feed,
   problem,
@@ -592,4 +622,5 @@ const HANDLERS: Record<DataRouteName, Handler> = {
   recordReport,
   uploadPhoto,
   photo,
+  deleteAccount,
 };

@@ -4,7 +4,7 @@ import { handleDescribePhoto, type DescribePhotoEnv } from "./describe-photo.ts"
 import { handleFindResponsibleParty } from "./find-responsible-party.ts";
 import { listModelCalls, totalModelCalls } from "./model-calls.ts";
 import { handleDataRequest, type DataEnv } from "./data/index.ts";
-import { currentUser, handleAuthRequest, type AuthEnv } from "./auth/index.ts";
+import { currentUser, handleAuthRequest, signOutCookies, type AuthEnv } from "./auth/index.ts";
 
 type Env = DescribePhotoEnv & DataEnv & AuthEnv;
 
@@ -31,7 +31,7 @@ export default {
 
     // The demo's shared data (issue #74): problems, rabbles, campaigns, joins, updates, comments, reports, photos.
     if (url.pathname.startsWith("/api/data/")) {
-      return handleDataRequest(request, env, (req) => currentUser(req, env));
+      return handleDataRequest(request, env, (req) => currentUser(req, env), (req) => signOutCookies(req, env));
     }
 
     // Sign-in (issue #74): Better Auth's routes, and the local-only test session. See worker/auth/.

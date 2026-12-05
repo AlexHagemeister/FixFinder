@@ -62,7 +62,14 @@ export const DATA_ROUTES = {
   uploadPhoto: { method: "POST", path: "/api/data/photos", signIn: true },
   /** A photo's bytes, with its Content-Type. Use photoPath(id) to build it. Not JSON. */
   photo: { method: "GET", path: "/api/data/photos/:id", signIn: false },
-} as const satisfies Record<string, { method: "GET" | "POST"; path: `/api/data/${string}`; signIn: boolean }>;
+  /**
+   * Delete account: deletes the signed-in user and everything they posted, all of it or none of it, and signs them
+   * out. A rabble whose first report was theirs keeps going on the next report; a problem left with no reports goes.
+   * Problem updates carry no author, so they stay. Returns DeleteAccountResponse. Unlike the other signIn routes, the
+   * app never replays it after sign-in: signed out, it fails like any other error.
+   */
+  deleteAccount: { method: "DELETE", path: "/api/data/account", signIn: true },
+} as const satisfies Record<string, { method: "GET" | "POST" | "DELETE"; path: `/api/data/${string}`; signIn: boolean }>;
 
 export type DataRouteName = keyof typeof DATA_ROUTES;
 
@@ -344,6 +351,10 @@ export interface RecordReportRequest {
 
 export interface RecordReportResponse {
   report: FiledReport;
+}
+
+export interface DeleteAccountResponse {
+  deleted: true;
 }
 
 export interface UploadPhotoResponse {

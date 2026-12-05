@@ -2,9 +2,11 @@
 // Sign-in on the Worker (issue #74) against a real local D1 with the migrations-demo/ schema (see data/test-db.ts).
 // Placeholder secrets only: nothing here reaches Google.
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import type { MyActivity } from "../../src/data/types.ts";
+import { handleDataRequest } from "../data/index.ts";
 import { emptyTestDb, startTestDb } from "../data/test-db.ts";
 import { isAllowedHost } from "./hosts.ts";
-import { currentUser, handleAuthRequest, type AuthEnv } from "./index.ts";
+import { currentUser, handleAuthRequest, signOutCookies, type AuthEnv } from "./index.ts";
 import { TEST_SESSION_VAR_VALUE, testSessionRefusal } from "./test-session.ts";
 
 let db: D1Database;
@@ -362,6 +364,97 @@ describe("Signing in on a preview through the live site (the relay)", () => {
     );
     // The live site can't open the preview's state, so nothing goes back to the preview.
     expect(atLive.headers.get("location") ?? "").not.toContain(NEW_PREVIEW);
+  });
+});
+
+describe("Delete account (issue #83)", () => {
+  const idToken = (claims: Record<string, unknown>) =>
+    ["{\"alg\":\"none\"}", JSON.stringify(claims)].map((part) => Buffer.from(part).toString("base64url")).join(".") + ".";
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  /** A full Google sign-in on localhost, with Google's token endpoint stubbed to answer for one Google account. */
+  async function googleSignIn(): Promise<string> {
+    vi.stubGlobal("fetch", vi.fn(async () => Response.json({
+      access_token: "test-access-token", token_type: "Bearer", expires_in: 3600,
+      id_token: idToken({ sub: "google-same-person", email: "same.person@example.com", email_verified: true, name: "Same Person" }),
+    })));
+    const start = await handleAuthRequest(
+      new Request(`http://${LOCAL}/api/auth/sign-in/social`, {
+        method: "POST",
+        headers: { host: LOCAL, origin: `http://${LOCAL}`, "content-type": "application/json" },
+        body: JSON.stringify({ provider: "google", callbackURL: "/" }),
+      }),
+      env(),
+    );
+    const state = new URL(((await start.json()) as { url: string }).url).searchParams.get("state")!;
+    const callback = await handleAuthRequest(
+      new Request(`http://${LOCAL}/api/auth/callback/google?code=test-code&state=${encodeURIComponent(state)}`, {
+        headers: { host: LOCAL, cookie: start.headers.getSetCookie().map((c) => c.split(";")[0]).join("; ") },
+      }),
+      env(),
+    );
+    expect(callback.status).toBe(302);
+    vi.unstubAllGlobals();
+    return /better-auth\.session_token=[^;]+/.exec(callback.headers.get("set-cookie") ?? "")![0];
+  }
+
+  /** A /api/data request as worker/index.ts wires it, with the real currentUser and signOutCookies. */
+  const dataRequest = (method: string, path: string, cookie: string) =>
+    handleDataRequest(
+      new Request(`http://${LOCAL}${path}`, { method, headers: { host: LOCAL, cookie } }),
+      { DEMO_DB: db, DATA_UPDATES_LIMITER: { limit: async () => ({ success: true }) } as RateLimit },
+      (request) => currentUser(request, env()),
+      (request) => signOutCookies(request, env()),
+    );
+  const deleteAccount = (cookie: string) => dataRequest("DELETE", "/api/data/account", cookie);
+
+  it("ends the session, clears the cookie, and the same Google account signs in again to a fresh, empty account", async () => {
+    const cookie = await googleSignIn();
+    const first = await currentUser(localRequest("/api/data/me", { cookie }), env());
+    expect(first).toMatchObject({ name: "Same Person" });
+    // Something they posted: a campaign, which lists in My activity.
+    await db.batch([
+      db.prepare("INSERT INTO campaigns (id, goal, location, latitude, longitude, photo_id, started_by, started_at) VALUES ('mine', 'A bench', 'Here', NULL, NULL, NULL, ?, ?)")
+        .bind(first!.id, "2026-12-01T00:00:00.000Z"),
+      db.prepare("INSERT INTO campaign_members VALUES ('mine', ?, ?)").bind(first!.id, "2026-12-01T00:00:00.000Z"),
+    ]);
+
+    const deleted = await deleteAccount(cookie);
+    expect(deleted.status).toBe(200);
+    const cleared = deleted.headers.getSetCookie();
+    expect(cleared.map((c) => c.split("=")[0])).toEqual(["better-auth.session_token", "better-auth.session_data", "better-auth.dont_remember"]);
+    for (const c of cleared) expect(c).toMatch(/=; Path=\/; Max-Age=0; HttpOnly; SameSite=lax$/);
+    // The old cookie signs no one in, even if the browser kept it.
+    expect(await currentUser(localRequest("/api/data/me", { cookie }), env())).toBeNull();
+    const rows = await db.prepare('SELECT (SELECT COUNT(*) FROM "user") AS users, (SELECT COUNT(*) FROM "account") AS accounts, (SELECT COUNT(*) FROM campaigns) AS campaigns').first();
+    expect(rows).toEqual({ users: 3, accounts: 0, campaigns: 0 });
+
+    const again = await googleSignIn();
+    const second = await currentUser(localRequest("/api/data/me", { cookie: again }), env());
+    expect(second).toMatchObject({ name: "Same Person" });
+    expect(second!.id).not.toBe(first!.id);
+    const me = (await (await dataRequest("GET", "/api/data/me", again)).json()) as MyActivity;
+    expect(me.reports).toEqual([]);
+    expect(me.items).toEqual([]);
+  });
+
+  it("clears the __Secure- cookies on the live site and previews", async () => {
+    for (const host of [LIVE, PREVIEW]) {
+      const cookies = await signOutCookies(new Request(`https://${host}/api/data/account`, { headers: { host } }), env());
+      expect(cookies, host).toHaveLength(3);
+      for (const c of cookies) {
+        expect(c).toMatch(/^__Secure-better-auth\./);
+        expect(c).toMatch(/; Secure$/);
+      }
+    }
+  });
+
+  it("clears nothing where sign-in isn't set up or the host isn't allowed", async () => {
+    expect(await signOutCookies(localRequest("/api/data/account"), env({ BETTER_AUTH_SECRET: undefined }))).toEqual([]);
+    expect(await signOutCookies(localRequest("/api/data/account", {}, "evil.example.com"), env())).toEqual([]);
   });
 });
 

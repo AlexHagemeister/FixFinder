@@ -115,6 +115,33 @@ export async function handleAuthRequest(request: Request, env: AuthEnv): Promise
 }
 
 /**
+ * Set-Cookie values that clear Better Auth's sign-in cookies from the browser, for Delete account (worker/data/), whose
+ * batch has already deleted the sessions. The same cookies Better Auth's own sign-out expires (deleteSessionCookie):
+ * the session token, the session cache, and dont_remember. Names and attributes come from Better Auth, since the name
+ * gains the __Secure- prefix on https, and a __Secure- cookie clears only with Secure and the same Path. Never throws:
+ * with sign-in not configured there is no cookie to clear.
+ */
+export async function signOutCookies(request: Request, env: AuthEnv): Promise<string[]> {
+  if (!isAllowedHost(request)) return [];
+  try {
+    const { authCookies } = await createAuth(request, env).$context;
+    return [authCookies.sessionToken, authCookies.sessionData, authCookies.dontRememberToken].map(({ name, attributes }) =>
+      [
+        `${name}=`,
+        `Path=${attributes.path ?? "/"}`,
+        "Max-Age=0",
+        "HttpOnly",
+        `SameSite=${attributes.sameSite ?? "Lax"}`,
+        ...(attributes.secure ? ["Secure"] : []),
+      ].join("; "),
+    );
+  } catch (error) {
+    if (!(error instanceof AuthNotConfiguredError)) console.error("Building the sign-out cookies failed", error);
+    return [];
+  }
+}
+
+/**
  * Who is signed in, from the session cookie: their user id and name, or null. Never throws: a missing secret, an
  * unknown host, or a bad cookie all mean nobody is signed in.
  *
