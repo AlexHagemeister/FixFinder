@@ -480,6 +480,7 @@ describe("photos", () => {
     expect(served.status).toBe(200);
     expect(served.headers.get("Content-Type")).toBe("image/jpeg");
     expect(served.headers.get("Cache-Control")).toBe(PHOTO_CACHE_CONTROL);
+    expect(served.headers.get("X-Content-Type-Options")).toBe("nosniff");
     expect(new Uint8Array(await served.arrayBuffer())).toEqual(jpeg);
     const row = await db.prepare("SELECT uploaded_by FROM photos WHERE id = ?").bind(uploaded.photoId).first<{ uploaded_by: string }>();
     expect(row!.uploaded_by).toBe("u-alice");

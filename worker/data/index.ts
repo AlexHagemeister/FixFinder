@@ -530,7 +530,7 @@ const photo: Handler = async ({ env, params }) => {
   // D1 hands a BLOB back as an array of numbers.
   const bytes = new Uint8Array(row.bytes);
   return new Response(bytes, {
-    headers: { "Content-Type": row.content_type, "Content-Length": String(bytes.byteLength), "Cache-Control": PHOTO_CACHE_CONTROL },
+    headers: { "Content-Type": row.content_type, "Content-Length": String(bytes.byteLength), "Cache-Control": PHOTO_CACHE_CONTROL, "X-Content-Type-Options": "nosniff" },
   });
 };
 
