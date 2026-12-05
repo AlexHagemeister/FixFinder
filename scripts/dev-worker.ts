@@ -14,7 +14,12 @@ if (!existsSync("dist")) mkdirSync("dist");
 const run = (cmd: string, args: string[], env: Record<string, string> = {}) =>
   spawn(cmd, args, { stdio: "inherit", env: { ...process.env, ...env } });
 
-const worker = run("bunx", ["wrangler", "dev", "--port", String(WORKER_PORT), "--ip", "127.0.0.1"]);
+// FIXFINDER_TEST_SESSION opens the local-only test session (worker/auth/test-session.ts), which signs the browser in
+// as a seeded user without Google. Only this script sets it; the deployed Worker never has it.
+const worker = run("bunx", [
+  "wrangler", "dev", "--port", String(WORKER_PORT), "--ip", "127.0.0.1",
+  "--var", "FIXFINDER_TEST_SESSION:local-only",
+]);
 const vite = run("bunx", ["vite"], { FIXFINDER_LOCAL_WORKER: WORKER_URL });
 
 const stop = () => {
