@@ -2,8 +2,7 @@ import { useEffect, useId, useLayoutEffect, useRef, useState, type FormEvent } f
 import { Navigate, useParams } from "react-router";
 import { formatDate, updateStages, updateText, type ProblemUpdate } from "../rabbles/updates.ts";
 import { useRabbleSession } from "../rabbles/RabbleSession.tsx";
-import { findItem } from "../rabbles/samples.ts";
-import { Button, ButtonPair, Checkbox, Chip, HistoryTimeline, Screen, SectionHead, Sheet, Small, StatusTimeline, TextArea, Title, type HistoryEntry } from "../ui/index.ts";
+import { Button, ButtonPair, Checkbox, Chip, HistoryTimeline, Notice, Screen, SectionHead, Sheet, Small, StatusTimeline, TextArea, Title, type HistoryEntry } from "../ui/index.ts";
 import { useBack } from "./use-back.ts";
 
 export function updatePreview(update: ProblemUpdate) {
@@ -11,12 +10,12 @@ export function updatePreview(update: ProblemUpdate) {
   return text.length > 96 ? `${text.slice(0, 95).trimEnd()}…` : text;
 }
 
-function TimelineNote({ text, author, at, sample }: { text: string; author: string; at: string; sample?: boolean }) {
+function TimelineNote({ text, author, at, sample }: { text: string; author?: string; at: string; sample?: boolean }) {
   return (
     <>
       <span className="ui-body-text ui-status-message">{text}</span>
       <span className="ui-small ui-status-byline">
-        {author} · {formatDate(at)} {sample && <Chip tone="sample">Sample</Chip>}
+        {author && `${author} · `}{formatDate(at)} {sample && <Chip tone="sample">Sample</Chip>}
       </span>
     </>
   );
@@ -116,7 +115,7 @@ export function ProblemUpdateEditor({ problemId, onClose, onSave }: {
 }
 
 export function ProblemUpdateStatus({ problemId, backLabel, submitted }: { problemId: string; backLabel: string; submitted?: string }) {
-  const { updates } = useRabbleSession();
+  const { updates, refusal } = useRabbleSession();
   const [adding, setAdding] = useState(false);
   const confirmation = useUpdateConfirmation(problemId, "page");
   const { update, fixed } = updateStages(updates[problemId] ?? []);
@@ -134,6 +133,7 @@ export function ProblemUpdateStatus({ problemId, backLabel, submitted }: { probl
         <UpdateAction saved={confirmation.saved} onAdd={() => setAdding(true)} onUndo={confirmation.undo} />
         {confirmation.saved && <UpdateConfirmation />}
       </div>
+      {refusal && (refusal.route === "addUpdate" || refusal.route === "undoUpdate") && <Notice>{refusal.message}</Notice>}
       {adding && <ProblemUpdateEditor problemId={problemId} onSave={confirmation.onSave} onClose={() => setAdding(false)} />}
     </section>
   );
@@ -141,14 +141,15 @@ export function ProblemUpdateStatus({ problemId, backLabel, submitted }: { probl
 
 export function ProblemUpdateHistory() {
   const { id } = useParams();
-  const { activity, updates, filedReports, setHistoryOpenFor } = useRabbleSession();
-  const item = activity.find((entry) => entry.id === id) ?? findItem("Rabble", id) ?? findItem("Problem", id);
+  const { findItem, updates, filedReports, setHistoryOpenFor } = useRabbleSession();
+  const item = findItem("Rabble", id) ?? findItem("Problem", id);
   useEffect(() => setHistoryOpenFor(id), [id, setHistoryOpenFor]);
   const back = useBack("My reports", "/reports");
   const bottom = useRef<HTMLSpanElement>(null);
   useLayoutEffect(() => {
     bottom.current?.scrollIntoView?.({ block: "end", behavior: "instant" });
   }, [id]);
+  if (item === "loading") return null;
   if (!item || item.kind === "Campaign") return <Navigate to="/reports" replace />;
 
   const [original, ...memberReports] = item.posts;
@@ -159,7 +160,7 @@ export function ProblemUpdateHistory() {
     })),
     ...memberReports.map((report): HistoryEntry & { at: string } => ({
       id: `${report.when}-${report.text}`, at: report.when, title: "Report filed", icon: "send",
-      detail: <TimelineNote text={report.text} author={report.yours ? "You" : report.name ?? "A member"} at={report.when} sample />,
+      detail: <TimelineNote text={report.text} author={report.yours ? "You" : report.name ?? "A member"} at={report.when} sample={report.sample} />,
     })),
     ...filedReports.filter((report) => report.problemId === item.id).map((report): HistoryEntry & { at: string } => ({
       id: report.id, at: report.filedAt, title: "Report filed", icon: "send",
@@ -175,7 +176,7 @@ export function ProblemUpdateHistory() {
           id: "submission", title: "Submitted", icon: "send", detail: (
             <>
               {item.submitted}
-              {original && <TimelineNote text={original.text} author={original.yours ? "You" : original.name ?? "A member"} at={original.when} sample />}
+              {original && <TimelineNote text={original.text} author={original.yours ? "You" : original.name ?? "A member"} at={original.when} sample={original.sample} />}
             </>
           ),
         },

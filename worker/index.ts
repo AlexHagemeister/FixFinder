@@ -3,9 +3,13 @@
 import { handleDescribePhoto, type DescribePhotoEnv } from "./describe-photo.ts";
 import { handleFindResponsibleParty } from "./find-responsible-party.ts";
 import { listModelCalls, totalModelCalls } from "./model-calls.ts";
+import { handleDataRequest, type DataEnv } from "./data/index.ts";
+import { currentUser, handleAuthRequest, type AuthEnv } from "./auth/index.ts";
+
+type Env = DescribePhotoEnv & DataEnv & AuthEnv;
 
 export default {
-  async fetch(request: Request, env: DescribePhotoEnv): Promise<Response> {
+  async fetch(request: Request, env: Env): Promise<Response> {
     const url = new URL(request.url);
 
     // The record of every model call and its totals (issue #12). Open to anyone with the link: it holds only
@@ -25,6 +29,16 @@ export default {
       return handleFindResponsibleParty(request, env);
     }
 
+    // The demo's shared data (issue #74): problems, rabbles, campaigns, joins, updates, comments, reports, photos.
+    if (url.pathname.startsWith("/api/data/")) {
+      return handleDataRequest(request, env, (req) => currentUser(req, env));
+    }
+
+    // Sign-in (issue #74): Better Auth's routes, and the local-only test session. See worker/auth/.
+    if (url.pathname === "/api/auth" || url.pathname.startsWith("/api/auth/")) {
+      return handleAuthRequest(request, env);
+    }
+
     return Response.json({ error: "Not found" }, { status: 404 });
   },
-} satisfies ExportedHandler<DescribePhotoEnv>;
+} satisfies ExportedHandler<Env>;

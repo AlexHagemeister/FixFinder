@@ -141,7 +141,7 @@ describe("Home", () => {
     const editor = within(screen.getByRole("dialog", { name: "Add update" }));
     fireEvent.click(editor.getByRole("button", { name: "It’s fixed" }));
     fireEvent.click(editor.getByRole("button", { name: "Submit update" }));
-    expect(check.getByText(/You reported it fixed/)).toBeInTheDocument();
+    expect(check.getByText(/Reported fixed/)).toBeInTheDocument();
     expect(check.queryByText(/reported 3 weeks ago/)).not.toBeInTheDocument();
 
     fireEvent.click(check.getByRole("button", { name: "Undo" }));
@@ -161,7 +161,8 @@ describe("Home", () => {
     expect(status.getAllByRole("listitem")).toHaveLength(3);
     expect(status.getByRole("link", { name: "Show more" }).closest("li")).toHaveTextContent("Submitted");
     expect(status.getByText("The wall was cleaned this morning.")).toBeInTheDocument();
-    expect(status.getByText(/^You ·/)).toBeInTheDocument();
+    // Problem updates carry no author (issue #74): the byline is the date alone.
+    expect(status.getByText("The wall was cleaned this morning.").nextElementSibling).toHaveTextContent(/^[A-Z][a-z]{2} \d{1,2}\s*$/);
     fireEvent.click(screen.getByRole("button", { name: "Start a rabble" }));
     fireEvent.click(within(await screen.findByRole("dialog", { name: "File your own report?" })).getByRole("button", { name: "Not now" }));
     expect(screen.queryByRole("heading", { name: "Spot a new change?" })).not.toBeInTheDocument();

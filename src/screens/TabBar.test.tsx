@@ -52,7 +52,7 @@ describe("Placeholder screens", () => {
     await renderAt("/reports");
 
     const items = within(screen.getByRole("list", { name: "Sample reports" })).getAllByRole("listitem");
-    expect(screen.getByText("Sample")).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "Sample reports" })).toBeInTheDocument();
     expect(items).toHaveLength(5);
     // The user's own reports from Home are here too, each opening its report detail page.
     const pothole = items.find((item) => item.textContent?.includes("2160 Shattuck Ave"));
@@ -75,8 +75,10 @@ describe("Placeholder screens", () => {
     expect(settings).toHaveTextContent("Reports are sent from");
     expect(settings).toHaveTextContent("Location");
     expect(settings).toHaveTextContent("Appearance");
-    // The dock sits outside the screen: a sample row that looked tappable would be a false signifier.
-    expect(within(screen.getByRole("main")).queryAllByRole("button")).toHaveLength(0);
+    // A sample row that looked tappable would be a false signifier.
+    expect(within(settings).queryAllByRole("button")).toHaveLength(0);
     expect(within(screen.getByRole("main")).queryAllByRole("link")).toHaveLength(0);
+    // Signed out, the account section offers sign-in (issue #74).
+    expect(await screen.findByRole("button", { name: "Sign in with Google" })).toBeInTheDocument();
   });
 });

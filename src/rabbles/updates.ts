@@ -7,7 +7,8 @@ export interface ProblemUpdate {
   id: string;
   kind: ProblemUpdateKind;
   updatedAt: string;
-  author: string;
+  /** Who saw it. Only the samples have one: problem updates carry no author (issue #74). */
+  author?: string;
   text?: string;
   sample?: boolean;
   /** A photo taken after the fix. Only sample updates have one for now; a fixed report shows it beside the first photo. */

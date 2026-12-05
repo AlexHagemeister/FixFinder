@@ -222,6 +222,20 @@ export function SeeAllCard({ to, children }: { to: string; children: ReactNode }
   );
 }
 
+/** What a section shows when it has nothing in it yet: a grey icon, a short title, and the next step. It has no edge,
+ * since it doesn't open. */
+export function EmptyState({ icon, title, children }: { icon: IconName; title: ReactNode; children: ReactNode }) {
+  return (
+    <div className="ui-empty" role="status">
+      <span className="ui-empty-mark"><Icon name={icon} size={20} /></span>
+      <div>
+        <div className="ui-empty-title">{title}</div>
+        <div className="ui-empty-line">{children}</div>
+      </div>
+    </div>
+  );
+}
+
 /** Cards in a row the user swipes through. Put it straight in a Screen; it runs edge to edge. */
 export function Carousel({ children, label }: { children: ReactNode; label?: string }) {
   return <div className="ui-carousel ui-bleed" aria-label={label}>{children}</div>;

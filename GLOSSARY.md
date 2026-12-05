@@ -99,6 +99,10 @@ _Avoid_: FAB
 The quieter way in from the camera button. It opens the phone's photo picker, and the chosen photo goes through the same report flow as a taken one. The location is still where the phone is now, not where the photo was taken.
 _Avoid_: Choose from your photos (its old name)
 
+**Sign-in prompt**:
+The sheet that asks the user to sign in with Google at the moment an action needs it: saving a report on Sent, joining a rabble or campaign, starting one, or adding a campaign comment. Not now closes it and changes nothing. After Google, the user lands where they were with the action done. Settings and My reports offer Sign in with Google too, but they aren't the sign-in prompt, since no action is waiting.
+_Avoid_: login, login wall, auth modal
+
 **Tab bar**:
 The bar at the bottom of the main screens (Home, My reports, and Settings), with one tab for each and the camera button beside it. It marks the current tab, and it hides during the report flow, so a tap on a tab cannot drop a report in progress.
 _Avoid_: nav bar, menu, bottom bar

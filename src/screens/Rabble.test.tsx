@@ -227,7 +227,9 @@ describe("Rabble, campaign, and problem pages", () => {
     expect(screen.getByText("Shattuck & Rose")).toBeInTheDocument();
     expect(screen.getByText("Pothole in the bike lane")).toBeInTheDocument();
     expect(screen.getByRole("img", { name: "Your photo" })).toBeInTheDocument();
-    expect(fetch).not.toHaveBeenCalled();
+    // Only the shared-data routes (found missing) and the session renewal were asked; the rabble's photo was never fetched.
+    expect(vi.mocked(fetch).mock.calls.every(([input]) =>
+      String(input).startsWith("/api/data/") || String(input) === "/api/auth/get-session")).toBe(true);
     expect(describePhoto).not.toHaveBeenCalled();
     expect(position).not.toHaveBeenCalled();
 
