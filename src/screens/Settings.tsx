@@ -1,5 +1,7 @@
 import { useState } from "react";
 import { useNavigate } from "react-router";
+import { currentDevice, isStandalone } from "../install/device.ts";
+import { HomeScreenSteps, markHomeScreenStepsSeen } from "../install/HomeScreenSteps.tsx";
 import { useRabbleSession } from "../rabbles/RabbleSession.tsx";
 import { goTo } from "../signin/go-to.ts";
 import { signOut } from "../signin/google.ts";
@@ -9,6 +11,8 @@ import { Button, Display, Group, GroupRow, Notice, Screen } from "../ui/index.ts
 // Settings: FixFinder's own settings screen (the phone's settings are "the Settings app"). Account is real (issue
 // #74): Sign in with Google when signed out, the account's name and Sign out when signed in. Under it, About holds the
 // Privacy page. Nothing here is a row that does nothing: one that looks like a setting and isn't is a false signifier.
+// On a phone browser, Add to Home Screen reopens the Home Screen steps (#58); it hides once FixFinder runs from the
+// phone's Home Screen. On a computer the same row can't open anything, so it is a plain row that says to use a phone.
 
 export function Settings() {
   const navigate = useNavigate();
@@ -16,6 +20,9 @@ export function Settings() {
   const { signInFrom } = useSignIn();
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState<"sign-in" | "sign-out" | null>(null);
+  const [stepsOpen, setStepsOpen] = useState(false);
+  const device = currentDevice();
+  const standalone = isStandalone();
   usePageRestored(() => setBusy(false));
 
   async function signIn() {
@@ -55,9 +62,20 @@ export function Settings() {
           )}
         </section>
       )}
+      {!standalone && (
+        <Group label="On your phone">
+          {device.browser === "computer" ? (
+            <GroupRow icon="plus" title="Add to Home Screen"
+              value={`FixFinder is made for the phone. Open ${window.location.host} on one to add it to its Home Screen.`} />
+          ) : (
+            <GroupRow icon="plus" title="Add to Home Screen" value="Open FixFinder like any other app" onClick={() => setStepsOpen(true)} />
+          )}
+        </Group>
+      )}
       <Group label="About">
         <GroupRow icon="shield" title="Privacy" onClick={() => navigate("/privacy", { state: { backLabel: "Settings" } })} />
       </Group>
+      <HomeScreenSteps open={stepsOpen} onClose={() => { markHomeScreenStepsSeen(); setStepsOpen(false); }} device={device} />
     </Screen>
   );
 }

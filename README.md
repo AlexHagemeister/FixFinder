@@ -118,12 +118,15 @@ Mistakes the app's AI step makes during development go in the [AI failure log](d
 
 ## Try it on your phone
 
-FixFinder is a web app that you save to your home screen, so it opens like any other app.
+FixFinder is a web app that you save to your phone's Home Screen, so it opens like any other app. The first time you open it in a phone browser, FixFinder shows these steps for that browser, and Settings keeps them under **Add to Home Screen**.
 
 **Live link:** https://fixfinder.alexhagemeister.workers.dev
 
-- **iPhone:** open the link in Safari, open the Share menu, and tap **Add to Home Screen**.
-- **Android:** open the link in Chrome, open the **⋮** menu, and tap **Add to Home screen** (some versions say **Install app**).
+- **iPhone (Safari):** open the link in Safari. Tap the menu button at the left of the address bar, then **Share**. Scroll down and tap **Add to Home Screen**. If you see **Open as Web App**, turn it on. Tap **Add**.
+- **iPhone (Chrome):** tap **Share** on the right of the address bar, tap **Add to Home Screen**, then tap **Add**.
+- **Android (Chrome):** open the link in Chrome. Tap **More** (**⋮**) on the right of the address bar, tap **Install and create shortcut**, then **Install**. When Chrome offers its own install prompt, FixFinder shows an **Install** button that opens it in one tap.
+
+The steps come from [Apple's iPhone guide](https://support.apple.com/guide/iphone/bookmark-a-website-iph42ab2f3a7/ios) and [Google's Chrome help](https://support.google.com/chrome/answer/9658361), read on 2026-12-05. The in-app steps live in `src/install/device.ts`; change both together.
 
 The app asks for your location the first time you use it. It needs your location to find the agency responsible for the spot you photographed.
 

@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router";
 import type { DataRouteName } from "../data/types.ts";
 import { useReportFlow } from "../flow/flow-context.ts";
+import { currentDevice, isStandalone } from "../install/device.ts";
+import { HomeScreenSteps, homeScreenStepsSeen, markHomeScreenStepsSeen } from "../install/HomeScreenSteps.tsx";
 import { itemPath } from "../rabbles/items.ts";
 import { communityPhotoCount, reportsLabel, useRabbleSession } from "../rabbles/RabbleSession.tsx";
 import { formatDate } from "../rabbles/updates.ts";
@@ -21,19 +23,43 @@ import type { OpenedFrom } from "./use-back.ts";
 // data (RabbleSession): the user's latest reports (signed out, an empty state that invites sign-in); Near you, nearest
 // first when the phone already allows location; and Is this still there?. Nothing shows until the data arrives, and
 // when the Worker can't be reached the sections give way to a notice with Try again. Pages opened from Home say so on
-// their Back button.
+// their Back button. The first time FixFinder opens in a phone browser, Home also opens the Home Screen steps once.
 const FROM_HOME: OpenedFrom = { backLabel: "Home" };
 const NEAR_YOU_ROUTES: ReadonlySet<DataRouteName> = new Set(["join", "startRabble", "startCampaign"]);
 const UPDATE_ROUTES: ReadonlySet<DataRouteName> = new Set(["addUpdate", "undoUpdate"]);
 
+/**
+ * Whether Home may open the Home Screen steps by itself now (issue #58): only in a phone browser, not launched from the
+ * phone's Home Screen, not closed before on this device, and with nothing on screen that the sheet would cover. When
+ * something blocks it, nothing is saved, so it can open on a later visit instead.
+ */
+export function mayOpenHomeScreenSteps(blocked: boolean): boolean {
+  if (blocked || isStandalone() || homeScreenStepsSeen()) return false;
+  if (currentDevice().browser === "computer") return false;
+  // Another sheet (the sign-in prompt, Add update) or the camera button's open choices.
+  return !document.querySelector('[role="dialog"][aria-modal="true"], [aria-expanded="true"]');
+}
+
 export function Home() {
-  const { notice } = useReportFlow();
+  const { notice, photo } = useReportFlow();
   const { ready, unreachable, user, nearby, stillThere, latestReports, join, startRabble, filedReports, updates, refusal } = useRabbleSession();
-  const { guard } = useSignIn();
+  const { guard, checkingReturn, returned } = useSignIn();
   const navigate = useNavigate();
   const { hash } = useLocation();
   const nearbySection = useRef<HTMLElement>(null);
   const [addingUpdate, setAddingUpdate] = useState(false);
+  const [stepsOpen, setStepsOpen] = useState(false);
+  // Home still loading, the can't-reach notice, a notice, a report in progress, a sign-in being picked back up, or
+  // another sheet keeps the steps from opening.
+  const stepsBlocked = !ready || unreachable || Boolean(notice) || photo !== null || checkingReturn || returned !== null || addingUpdate;
+  useEffect(() => {
+    if (!stepsOpen && mayOpenHomeScreenSteps(stepsBlocked)) setStepsOpen(true);
+    // Only opens; closing is the user's, and once open a later blocker doesn't take it away.
+  }, [stepsBlocked, stepsOpen]);
+  function closeSteps() {
+    markHomeScreenStepsSeen();
+    setStepsOpen(false);
+  }
   const stillThereId = stillThere?.id ?? "";
   const confirmation = useUpdateConfirmation(stillThereId, "home");
   // Once the newest update says it's fixed, the row says so instead of asking again (Nielsen 1).
@@ -160,6 +186,7 @@ export function Home() {
       </section>}
       {addingUpdate && stillThere && <ProblemUpdateEditor problemId={stillThere.id} onSave={confirmation.onSave} onClose={() => setAddingUpdate(false)} />}
       </>}
+      <HomeScreenSteps open={stepsOpen} onClose={closeSteps} device={currentDevice()} />
     </Screen>
   );
 }

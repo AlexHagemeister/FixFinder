@@ -2,6 +2,8 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { createBrowserRouter, RouterProvider } from "react-router";
 import { registerSW } from "virtual:pwa-register";
+// Starts listening for Chrome's install prompt before React mounts, since it can fire before Home renders (#58).
+import "./install/install-prompt.ts";
 import { routes } from "./routes.tsx";
 // The design system's font and tokens (src/ui) load first, so the older classes in styles.css can use its --ui-* tokens.
 // Fonts are bundled with the app, so it makes no third-party requests.
