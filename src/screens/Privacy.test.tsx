@@ -18,6 +18,8 @@ describe("Privacy", () => {
     expect(screen.getByText(/CS 160/)).toBeInTheDocument();
     // Near you sends a rounded position (RabbleSession), and Privacy says so.
     expect(screen.getByText(/to within about 100 m/)).toBeInTheDocument();
+    // Deleting your data points at Settings' Delete account, with the email contact as a backup.
+    expect(screen.getByText(/go to Settings and tap Delete account/)).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "hagemeister.alex@gmail.com" }).getAttribute("href")).toMatch(
       /^mailto:hagemeister\.alex@gmail\.com\?/,
     );
