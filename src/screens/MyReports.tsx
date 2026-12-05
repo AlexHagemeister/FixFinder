@@ -55,7 +55,7 @@ export function MyReports() {
         })}
       </Feed>
       {!user && (
-        <section aria-label="Sign in">
+        <section aria-label="Sign in" className="ui-title-head">
           <Small>Sign in to see your own reports, and the rabbles and campaigns you join or start.</Small>
           {couldNotOpen && <Notice>FixFinder couldn’t open Google sign-in. Try again in a moment.</Notice>}
           <Button variant="outline" icon="user" onClick={() => void signIn()} disabled={opening}>

@@ -45,7 +45,7 @@ export function Settings() {
     <Screen label="Settings">
       <Display>Settings</Display>
       {ready && (
-        <section aria-label="Account">
+        <section aria-label="Account" className="ui-title-head">
           <Group label="Account">
             <GroupRow icon="user" title={user ? user.name : "Not signed in"}
               value={user ? "Signed in with Google" : "Sign in to keep your reports, joins, and comments."} />
