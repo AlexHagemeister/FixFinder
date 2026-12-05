@@ -1,3 +1,4 @@
+import { useNavigate } from "react-router";
 import { Display, Group, GroupRow, Screen } from "../ui/index.ts";
 
 // Settings: FixFinder's own settings screen (the phone's settings are "the Settings app"). FixFinder has no settings
@@ -11,6 +12,7 @@ const SAMPLE_SETTINGS = [
 ];
 
 export function Settings() {
+  const navigate = useNavigate();
   return (
     <Screen label="Settings">
       <Display>Settings</Display>
@@ -18,6 +20,9 @@ export function Settings() {
         {SAMPLE_SETTINGS.map((setting) => (
           <GroupRow key={setting.name} icon={setting.icon} title={setting.name} value={setting.value} />
         ))}
+      </Group>
+      <Group label="About">
+        <GroupRow icon="user" title="Privacy" onClick={() => navigate("/privacy", { state: { backLabel: "Settings" } })} />
       </Group>
     </Screen>
   );

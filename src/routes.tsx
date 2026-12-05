@@ -6,6 +6,7 @@ import { CheckReport } from "./screens/CheckReport.tsx";
 import { Home } from "./screens/Home.tsx";
 import { LocationNeeded } from "./screens/LocationNeeded.tsx";
 import { MyReports } from "./screens/MyReports.tsx";
+import { Privacy } from "./screens/Privacy.tsx";
 import { ProblemUpdateHistory } from "./screens/ProblemUpdates.tsx";
 import { CommunityPage } from "./screens/Rabble.tsx";
 import { ReportDetail } from "./screens/ReportDetail.tsx";
@@ -42,6 +43,8 @@ export const routes: RouteObject[] = [
       { path: "/campaign/:id", element: <CommunityPage kind="Campaign" /> },
       { path: "/problem/:id", element: <CommunityPage kind="Problem" /> },
       { path: "/sent", element: <Sent /> },
+      // What FixFinder keeps and who sees it. Google's sign-in consent screen links here (#74), so it opens directly too.
+      { path: "/privacy", element: <Privacy /> },
     ],
   },
   // The parts page shows every part of the design system (src/ui). It sits outside ReportFlow, so opening it never
