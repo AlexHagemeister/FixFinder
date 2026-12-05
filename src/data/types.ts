@@ -264,7 +264,7 @@ export interface MyActivity {
   user: { id: string; name: string };
   /** The user's own reports, for Home's Your latest reports and Report detail. */
   reports: FiledReport[];
-  /** Problems the user reported, and rabbles and campaigns they joined or started. */
+  /** Problems the user reported, and rabbles and campaigns they are in (joined or started, and not left). */
   items: FeedItem[];
 }
 

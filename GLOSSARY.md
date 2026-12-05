@@ -108,7 +108,7 @@ The bar at the bottom of the main screens (Home, My activity, and Settings), wit
 _Avoid_: nav bar, menu, bottom bar
 
 **My activity**:
-The tab and screen that lists the problems the signed-in user reported and the rabbles and campaigns they joined or started, from the shared demo data. A card shows no status of its own; a report whose newest problem update is marked fixed gets the Fixed chip. Signed out, it asks the user to sign in; signed in with nothing yet, it says "Nothing here yet". Home's Your latest reports holds reports only, so it keeps its name.
+The tab and screen that lists the problems the signed-in user reported and the rabbles and campaigns they are in (joined or started, and not left), from the shared demo data. A card shows no status of its own; a report whose newest problem update is marked fixed gets the Fixed chip. Signed out, it asks the user to sign in; signed in with nothing yet, it says "Nothing here yet". Home's Your latest reports holds reports only, so it keeps its name.
 _Avoid_: My reports (it holds rabbles and campaigns too)
 
 **Report detail**:
