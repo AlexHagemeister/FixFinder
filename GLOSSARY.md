@@ -65,7 +65,7 @@ A responsible party's own record of a report once it has been received, often wi
 _Avoid_: ticket, request, issue
 
 **Report status**:
-Where a report stands, in three steps: Submitted, Latest update, and Reported fixed. Responsible parties don't reply, so every step after Submitted comes from people's problem updates. Reported fixed is active only while the newest problem update is marked fixed. How many people reported or joined shows as a count beside it, not as a step. FixFinder never says a report was received. Show more opens Problem updates.
+What FixFinder knows about a report, in two states: sent, shown as where it went and the date ("Sent to Berkeley Public Works · Nov 26"), and Reported fixed, active only while the newest problem update is marked fixed. Responsible parties don't reply, so FixFinder can't follow the city's case and shows no steps; under the sent line it shows the latest problem update, if there is one. A report's card and its own page show the same Report status. FixFinder never says a report was received.
 _Avoid_: hearing back, follow-up, received, resolved, in progress
 
 **Problem update**:
@@ -74,7 +74,7 @@ A dated account of what someone saw about a problem. It can say the problem is s
 ## Screens and flows
 
 **Problem updates**:
-The timeline opened by Show more on a Problem, Rabble, or Report detail page. It shows the original submission first, then reports and updates in date order. The same problem keeps its history when a rabble forms around it.
+The timeline opened by the Problem updates link under Report status on a Problem, Rabble, or Report detail page. It shows the original submission first, then reports and updates in date order. The same problem keeps its history when a rabble forms around it.
 
 **Near you**:
 The feed on Home for nearby problems, rabbles, and campaigns. A problem can become a rabble. A rabble or campaign can be joined from its feed card or detail page.
@@ -108,7 +108,7 @@ The bar at the bottom of the main screens (Home, My reports, and Settings), with
 _Avoid_: nav bar, menu, bottom bar
 
 **My reports**:
-The tab and screen that will list the reports the user has sent, each with its report status. For now it is a placeholder screen with sample reports.
+The tab and screen that will list the reports the user has sent. A card shows no status of its own; a report whose newest problem update is marked fixed gets the Fixed chip. For now it is a placeholder screen with sample reports.
 
 **Report detail**:
 The page for one report the user sent, opened from Home's Your latest reports: its photo, its report status, the responsible party, the case number, and what the user sent. Sample reports for now.
