@@ -4,34 +4,43 @@ import type { SessionItem } from "../rabbles/items.ts";
 import { formatDate } from "../rabbles/updates.ts";
 import { commentAction } from "../signin/actions.ts";
 import { useSignIn } from "../signin/SignIn.tsx";
-import { Button, Row, Rows, SectionHead, Sheet, Small, TextArea } from "../ui/index.ts";
+import { Button, Row, Rows, SectionHead, Sheet, Small, TextArea, useAppear } from "../ui/index.ts";
 
 export function CampaignComments({ item }: { item: SessionItem }) {
   const { campaignComments } = useRabbleSession();
   const comments = [...(campaignComments[item.id] ?? []), ...item.posts].sort((a, b) => b.when.localeCompare(a.when));
+  const loaded = item.loaded !== false;
+  const appear = useAppear(loaded);
 
   return (
     <section aria-label="Comments">
-      <SectionHead title="Comments" end={comments.length} />
+      {/* No count and no "No comments yet" until the comments arrive, rather than a 0 that changes (Nielsen 8). */}
+      <SectionHead title="Comments" end={loaded ? comments.length : undefined} />
       {!item.joinedByYou && <Small>Join the campaign to comment.</Small>}
       <Rows>
         {comments.map((comment) => (
-          <Row key={comment.id ?? `${comment.when}-${comment.text}`} title={comment.yours ? "You" : comment.name ?? "A member"}
+          <Row key={comment.id ?? `${comment.when}-${comment.text}`} className={appear} title={comment.yours ? "You" : comment.name ?? "A member"}
             meta={formatDate(comment.when)}
           >
             <p className="post-text">{comment.text}</p>
           </Row>
         ))}
-        {comments.length === 0 && <Row title="No comments yet." />}
+        {loaded && comments.length === 0 && <Row className={appear} title="No comments yet." />}
       </Rows>
     </section>
   );
 }
 
-export function CampaignCommentEditor({ item, onClose }: { item: SessionItem; onClose: () => void }) {
+/** The Add comment sheet. It stays mounted so it can slide away; each time it opens, it starts empty. */
+export function CampaignCommentEditor({ open, item, onClose }: { open: boolean; item: SessionItem; onClose: () => void }) {
   const { addCampaignComment } = useRabbleSession();
   const { guard } = useSignIn();
   const [draft, setDraft] = useState("");
+  const [wasOpen, setWasOpen] = useState(open);
+  if (open !== wasOpen) {
+    setWasOpen(open);
+    if (open) setDraft("");
+  }
   const formId = useId();
 
   function submit(event: FormEvent<HTMLFormElement>) {
@@ -43,7 +52,7 @@ export function CampaignCommentEditor({ item, onClose }: { item: SessionItem; on
   }
 
   return (
-    <Sheet open onClose={onClose} title="Add comment" actions={(
+    <Sheet open={open} onClose={onClose} title="Add comment" actions={(
       <>
         <Button type="submit" form={formId} disabled={!draft.trim()}>Post comment</Button>
         <Button variant="text" onClick={onClose}>Cancel</Button>

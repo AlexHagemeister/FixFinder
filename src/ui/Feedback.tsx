@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { Icon, type IconName } from "./Icon.tsx";
+import { usePresence } from "./motion.ts";
 
 /**
  * A small label beside a field name.
@@ -45,13 +46,19 @@ export function BigMark({ icon }: { icon: IconName }) {
   );
 }
 
-/** A short confirmation of something that happened out of sight (copied, opening your mail app). Never holds
- * anything the user must read: it goes away by itself. Render it only while it should show. */
-export function Toast({ children }: { children: ReactNode }) {
+/**
+ * A short confirmation of something that happened out of sight (copied, opening your mail app). Never holds anything
+ * the user must read: it goes away by itself. One per screen, always rendered: it shows while it has text and fades
+ * out, keeping its last text, when its screen passes it nothing (`<Toast>{message}</Toast>`, with message null when
+ * there is nothing to say). One slot also means two confirmations can't stack on top of each other.
+ */
+export function Toast({ children }: { children?: ReactNode }) {
+  const view = usePresence(Boolean(children), children);
+  if (!view.present) return null;
   return (
-    <div className="ui-toast" role="status">
+    <div className="ui-toast" role="status" data-state={view.state} ref={view.ref}>
       <Icon name="check" size={16} />
-      {children}
+      {view.content}
     </div>
   );
 }

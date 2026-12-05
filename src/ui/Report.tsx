@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { Link } from "react-router";
 import { Icon, type IconName } from "./Icon.tsx";
 import { Thumb } from "./Lists.tsx";
+import { useAppear } from "./motion.ts";
 
 // Report status, as GLOSSARY.md names it, has two states: the report was sent (to whom, on what date), and Reported
 // fixed while the newest problem update is marked fixed. Responsible parties don't reply, so FixFinder knows nothing
@@ -24,8 +25,11 @@ export interface LatestUpdate {
  *
  * On a page, `action` (Add update) and `history` (the Problem updates link) sit in a row under it, with `children`
  * (a confirmation) below them. A card opens as a whole, so it passes neither.
+ *
+ * `pending` while the page's detail is still coming: the sent line's space is held, so it doesn't push the page down
+ * when it arrives, and what arrives fades in.
  */
-export function ReportStatus({ sent, sentOn, update, compact, action, history, children }: {
+export function ReportStatus({ sent, sentOn, update, compact, action, history, pending, children }: {
   /** "Sent to Berkeley Public Works". */
   sent?: ReactNode;
   /** The date it was sent. On a page it follows the sent line; on a compact card it gets its own line, like a byline. */
@@ -34,13 +38,22 @@ export function ReportStatus({ sent, sentOn, update, compact, action, history, c
   compact?: boolean;
   action?: ReactNode;
   history?: { to: string; state?: unknown };
+  pending?: boolean;
   children?: ReactNode;
 }) {
   const Root = compact ? "span" : "div";
+  const appear = useAppear(!pending);
+  const itemClass = (name: string) => appear ? `${name} ${appear}` : name;
   return (
     <Root className={compact ? "ui-report-status is-compact" : "ui-report-status"}>
+      {pending && !sent && (
+        <span className="ui-status-item is-held" aria-hidden="true">
+          <span className="ui-status-mark" />
+          <span className="ui-sent-line">&nbsp;</span>
+        </span>
+      )}
       {sent && (
-        <span className="ui-status-item">
+        <span className={itemClass("ui-status-item")}>
           <span className="ui-status-mark"><Icon name="send" size={compact ? 14 : 16} /></span>
           {compact && sentOn ? (
             <span className="ui-latest-update">
@@ -53,7 +66,7 @@ export function ReportStatus({ sent, sentOn, update, compact, action, history, c
         </span>
       )}
       {update && (
-        <span className={update.fixed ? "ui-status-item is-update is-ok" : "ui-status-item is-update"}>
+        <span className={itemClass(update.fixed ? "ui-status-item is-update is-ok" : "ui-status-item is-update")}>
           <span className="ui-status-mark">
             {update.fixed
               ? <span className="ui-fixed-check" role="img" aria-label="Reported fixed"><Icon name="check" size={compact ? 10 : 12} strokeWidth={2.4} /></span>

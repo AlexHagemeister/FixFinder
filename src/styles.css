@@ -88,9 +88,9 @@ button { font: inherit; color: inherit; }
   display: inline-flex; align-items: center; gap: 4px; min-height: 44px; padding: 0 6px 0 0;
   background: none; border: none; border-radius: 10px;
   color: var(--link); font-weight: 500; font-size: 16px; cursor: pointer;
-  transition: background-color 80ms ease;
+  transition: background-color var(--ui-dur-fast) var(--ui-ease-out);
 }
-.back:active { background: var(--press); }
+.back:active { background: var(--press); transition-duration: var(--ui-dur-press); }
 
 /* Home: why a run stopped early. Location needed: location is still off after Ask again. */
 .notice {
@@ -103,11 +103,11 @@ button { font: inherit; color: inherit; }
 .mark { width: 28px; height: 28px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; }
 .mark.done { border-radius: 14px; background: var(--ok); }
 .mark.failed { border-radius: 14px; background: var(--ui-notice); }
-.spin { width: 22px; height: 22px; border-radius: 50%; border: 2px solid var(--accent-track); border-top-color: var(--accent); animation: spin 0.9s linear infinite; }
+.spin { width: 22px; height: 22px; border-radius: 50%; border: 2px solid var(--accent-track); border-top-color: var(--accent); animation: ui-spin 0.9s linear infinite; }
 .wait { width: 20px; height: 20px; border-radius: 50%; border: 2px solid var(--pending); }
-@keyframes spin { to { transform: rotate(360deg); } }
+/* Reduce Motion: a pulse instead of a turn, as src/ui's spinner does (DESIGN-SYSTEM.md rule 9). */
 @media (prefers-reduced-motion: reduce) {
-  .spin { animation: none; border-right-color: var(--accent); }
+  .spin { animation: ui-pulse 1.6s ease-in-out infinite; }
 }
 
 /* Result's answer, as in the prototype: the photo big on top, edge to edge, and a sheet over its lower edge with what
@@ -215,7 +215,7 @@ div.result-hero-photo { background: var(--photo-bg); }
   border: none; border-radius: var(--ui-r-pill);
   font-weight: 800; font-size: 17px;
   cursor: pointer; flex-shrink: 0;
-  transition: transform 80ms ease, filter 80ms ease;
+  transition: scale var(--ui-dur-fast) var(--ui-ease-out), filter var(--ui-dur-fast) var(--ui-ease-out);
 }
 /* Blue outline on a faint blue fill, never a solid block, no glow (DESIGN-SYSTEM.md). */
 .btn.primary { background: var(--ui-accent-fill); color: var(--ui-accent); border: var(--ui-hair) solid var(--ui-accent); }
@@ -225,11 +225,9 @@ a.btn { text-decoration: none; }
 .btn.text { min-height: 46px; background: none; color: var(--link); font-size: 15px; font-weight: 700; }
 /* Off until it can do something, as Describe it yourself's Continue is with no text yet. */
 .btn:disabled { opacity: 0.45; cursor: default; }
-/* Pressed state: phones have no hover, so every tap answers right away. */
-.btn:active { transform: scale(0.97); filter: brightness(1.15); }
-@media (prefers-reduced-motion: reduce) {
-  .btn:active { transform: none; }
-}
+/* Pressed state: phones have no hover, so every tap answers right away. The scale is src/ui's token, so Reduce Motion
+   leaves only the brightening. */
+.btn:not(:disabled):active { scale: var(--ui-press-scale); filter: brightness(1.15); transition-duration: var(--ui-dur-press); }
 
 .btn.small { min-height: 44px; width: auto; padding: 0 16px; border-radius: var(--ui-r-pill); font-size: 14px; font-weight: 700; background: none; border: var(--ui-hair) solid var(--ui-edge-strong); color: var(--fg); }
 .btn.small.primary { background: var(--ui-accent-fill); border-color: var(--ui-accent); color: var(--ui-accent); }

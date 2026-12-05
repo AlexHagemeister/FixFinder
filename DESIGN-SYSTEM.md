@@ -19,6 +19,7 @@ The older screens still use the classes in `src/styles.css`, but those classes' 
 6. **Say who wrote it.** AI output is labeled: "Drafted by FixFinder" beside text FixFinder wrote, a Sample chip on stand-in answers, a Your edit or Your pick chip once the user changes something.
 7. **Short words over explanations.** A line under the title can carry a screen's one rule ("Nothing is sent until you submit it."). Don't repeat the same fact in a note, a label, and a button.
 8. **Thumb first.** Primary actions sit at the bottom; the photo button sits beside the tab bar; tap targets are at least 40 px tall.
+9. **Motion is short and never in the way.** A change of state takes under about 400 ms, and nothing waits for it: no motion blocks a tap or delays navigation (VISION invariant 3), and a part on its way out lets taps through. Use the motion tokens in `ui.css` (`--ui-dur-*`, `--ui-ease-out` coming in, `--ui-ease-in` going away) and the shared keyframes there; no other timings, no one-off keyframes. Every tappable part has a pressed state (the one `:active` rule in `ui.css`; add a new tappable part to its lists). A part that comes and goes leaves the way it came, through `usePresence`. Content that arrives after its page opened holds its space or fades in where it lands (`useAppear`), never a 0 that then changes. **Reduce Motion** (`prefers-reduced-motion`) is handled once, in the tokens: slides become fades, presses keep their fill or dim but don't shrink, the photo button doesn't turn, spinners pulse instead of turning, and the scan line stops. Nothing else moves.
 
 ## Which part to use
 
@@ -56,7 +57,9 @@ The older screens still use the classes in `src/styles.css`, but those classes' 
 | A state chip that opens a sheet about it (Joined opens Leave) | `Chip` with `onClick`: a button with a blue chevron and a 40 px tap target |
 | Something went wrong | `Notice`; `BigMark` at the top of a screen that stops the flow |
 | A question FixFinder can't answer, or steps the user takes outside FixFinder (the Home Screen steps, with `NumberedSteps` inside) | `Sheet` |
-| A quick confirmation | `Toast` |
+| A quick confirmation | `Toast`, one per screen and always rendered: `<Toast>{message}</Toast>` shows while `message` is set and fades out when it is null |
+| A part that comes and goes (a sheet, a toast, a menu) and should leave the way it came | `usePresence(open, content)`: render while `present`, set `data-state` and `ref`, and give it an exit keyframe on `[data-state="closing"]` in `ui.css` |
+| Content that can arrive after its page opened (a rabble's reports) | Hold its space (`ReportStatus pending`), leave out counts until it arrives, and `useAppear(loaded)` for its class so it fades in place |
 | Text entry | `TextInput` (one line), `TextArea` (grows with its text) |
 | An optional on/off choice in a form | `Checkbox` with a tappable label |
 | A photo or its placeholder | `Thumb` |

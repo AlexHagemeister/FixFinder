@@ -210,7 +210,7 @@ export function SignIn({ children }: { children: ReactNode }) {
         {asking?.action.route === "recordReport" && <Small>Your saved report and photo show on the problem’s page, where anyone can see them.</Small>}
         {couldNotOpen && <Notice>FixFinder couldn’t open Google sign-in. Try again in a moment.</Notice>}
       </Sheet>
-      {toast && <Toast>{toast}</Toast>}
+      <Toast>{toast}</Toast>
     </SignInContext.Provider>
   );
 }

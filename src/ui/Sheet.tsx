@@ -1,4 +1,5 @@
-import { useEffect, useId, useRef, type ReactNode } from "react";
+import { useEffect, useId, type ReactNode } from "react";
+import { usePresence } from "./motion.ts";
 import { Title } from "./Text.tsx";
 
 /**
@@ -6,17 +7,19 @@ import { Title } from "./Text.tsx";
  * steps the user takes outside FixFinder, like the Home Screen steps. It says why it asks, and its quieter choice
  * ("Not yet") keeps everything as it was; a sheet of steps closes with one tap. Escape or a tap outside closes it.
  * Focus moves into the sheet when it opens and goes back where it was when it closes, so a key press can't reach the
- * button behind it.
+ * button behind it. Neither move scrolls the page, and the page can't scroll while the sheet is open (ui.css).
+ * It slides up, and slides back down when it closes (usePresence), still showing what it showed while open.
  */
 export function Sheet({ open, onClose, title, children, actions }: { open: boolean; onClose: () => void; title: ReactNode; children?: ReactNode; actions: ReactNode }) {
   const titleId = useId();
-  const sheetRef = useRef<HTMLDivElement>(null);
+  const view = usePresence(open, { title, children, actions });
   useEffect(() => {
     if (!open) return;
     const before = document.activeElement;
-    sheetRef.current?.focus();
+    // Without preventScroll, focusing the sheet while it still sits below the screen (its slide-up) scrolls the page.
+    view.ref.current?.focus({ preventScroll: true });
     return () => {
-      if (before instanceof HTMLElement && before.isConnected) before.focus();
+      if (before instanceof HTMLElement && before.isConnected) before.focus({ preventScroll: true });
     };
   }, [open]);
   useEffect(() => {
@@ -25,17 +28,18 @@ export function Sheet({ open, onClose, title, children, actions }: { open: boole
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [open, onClose]);
-  if (!open) return null;
+  if (!view.present) return null;
+  const shown = view.content;
   return (
-    <div className="ui-sheet-layer">
+    <div className="ui-sheet-layer" data-state={view.state} inert={view.closing}>
       <div className="ui-backdrop" onClick={onClose} />
-      <div className="ui-sheet" role="dialog" aria-modal="true" aria-labelledby={titleId} tabIndex={-1} ref={sheetRef}>
+      <div className="ui-sheet" role="dialog" aria-modal="true" aria-labelledby={titleId} tabIndex={-1} ref={view.ref}>
         <div className="ui-grab" />
         <div className="ui-sheet-body">
-          <Title as="h2" id={titleId}>{title}</Title>
-          {children}
+          <Title as="h2" id={titleId}>{shown.title}</Title>
+          {shown.children}
         </div>
-        <div className="ui-actions">{actions}</div>
+        <div className="ui-actions">{shown.actions}</div>
       </div>
     </div>
   );

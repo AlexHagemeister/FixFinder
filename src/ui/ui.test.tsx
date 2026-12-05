@@ -1,7 +1,7 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
-import { describe, expect, it, vi } from "vitest";
-import { Button, PhotoButton, ReportCard, ReportPhoto, ReportRow, ReportStatus, Sheet, StepList } from "./index.ts";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { Button, PhotoButton, ReportCard, ReportPhoto, ReportRow, ReportStatus, Sheet, StepList, Toast } from "./index.ts";
 import { PartsPage } from "./PartsPage.tsx";
 
 describe("design system parts", () => {
@@ -133,5 +133,72 @@ describe("design system parts", () => {
     for (const name of ["Color roles", "Primary button", "Title head", "Summary row", "Report row", "Step list", "Sheet and toast", "Icons"]) {
       expect(screen.getByRole("region", { name })).toBeInTheDocument();
     }
+  });
+});
+
+// jsdom loads no CSS, so nothing animates and parts leave at once (the tests above rely on that). These stand in a
+// running exit animation, as a browser has from ui.css, to check the one exit mechanism (usePresence).
+describe("exits (usePresence)", () => {
+  const running = [{ playState: "running", pending: false }] as unknown as Animation[];
+  afterEach(() => {
+    delete (HTMLElement.prototype as Partial<HTMLElement>).getAnimations;
+  });
+  function animate() {
+    HTMLElement.prototype.getAnimations = () => running;
+  }
+  function endAnimation(element: Element) {
+    act(() => {
+      element.dispatchEvent(new Event("animationend", { bubbles: true }));
+    });
+  }
+
+  it("keeps a closing sheet, with what it showed, until its exit ends, and lets taps through meanwhile", () => {
+    animate();
+    const sheet = (open: boolean, title: string) => (
+      <Sheet open={open} onClose={() => {}} title={title} actions={<Button>OK</Button>} />
+    );
+    const { container, rerender } = render(sheet(true, "Leave this rabble?"));
+    // Its screen clears the title as it closes, as SignIn's does.
+    rerender(sheet(false, ""));
+    const layer = container.querySelector(".ui-sheet-layer")!;
+    expect(layer).toHaveAttribute("data-state", "closing");
+    expect(layer).toHaveAttribute("inert");
+    expect(layer).toHaveTextContent("Leave this rabble?");
+    endAnimation(container.querySelector(".ui-sheet")!);
+    expect(container.querySelector(".ui-sheet-layer")).toBeNull();
+  });
+
+  it("brings a closing sheet straight back when it opens again", () => {
+    animate();
+    const sheet = (open: boolean) => <Sheet open={open} onClose={() => {}} title="Add update" actions={<Button>OK</Button>} />;
+    const { container, rerender } = render(sheet(true));
+    rerender(sheet(false));
+    rerender(sheet(true));
+    expect(container.querySelector(".ui-sheet-layer")).toHaveAttribute("data-state", "open");
+    expect(container.querySelector(".ui-sheet-layer")).not.toHaveAttribute("inert");
+  });
+
+  it("fades a toast out with its last text, then removes it", () => {
+    animate();
+    const { container, rerender } = render(<Toast>Report text copied</Toast>);
+    rerender(<Toast>{null}</Toast>);
+    const toast = screen.getByRole("status");
+    expect(toast).toHaveAttribute("data-state", "closing");
+    expect(toast).toHaveTextContent("Report text copied");
+    endAnimation(toast);
+    expect(container.querySelector(".ui-toast")).toBeNull();
+  });
+
+  it("draws no toast while it has nothing to say", () => {
+    const { container } = render(<Toast>{null}</Toast>);
+    expect(container.querySelector(".ui-toast")).toBeNull();
+  });
+
+  it("holds the sent line's space while the page's detail is coming, and fades in what arrives", () => {
+    const { container, rerender } = render(<ReportStatus pending />);
+    expect(container.querySelector(".ui-status-item.is-held")).not.toBeNull();
+    rerender(<ReportStatus sent="Sent to Berkeley Public Works · Nov 12" />);
+    expect(container.querySelector(".is-held")).toBeNull();
+    expect(screen.getByText("Sent to Berkeley Public Works · Nov 12").closest(".ui-status-item")).toHaveClass("ui-appear");
   });
 });

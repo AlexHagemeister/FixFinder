@@ -41,7 +41,67 @@
   --ui-gutter: 22px; /* screen edges; other spacing goes in steps of 4 */
 
   --ui-font: "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+
+  /* Motion (DESIGN-SYSTEM.md rule 9): short, and never in the way of a tap. Every animation and transition uses these. */
+  --ui-dur-press: 80ms;   /* a press answering a finger */
+  --ui-dur-fast: 150ms;   /* color changes; toast and dimmed-page exits */
+  --ui-dur-base: 220ms;   /* rises, fades in, the sheet's exit */
+  --ui-dur-slow: 300ms;   /* the sheet's slide up and its backdrop, nothing else */
+  --ui-ease-out: cubic-bezier(0.2, 0.8, 0.2, 1); /* coming in, and changes of state */
+  --ui-ease-in: cubic-bezier(0.4, 0, 1, 1);      /* going away */
+  /* How far things move. Reduce Motion sets them to nothing, below. */
+  --ui-slide: 100%;          /* a sheet's travel */
+  --ui-slide-fade: 1;        /* a sheet's opacity at the start of its slide: it only fades under Reduce Motion */
+  --ui-rise: 10px;           /* a toast's or the photo menu's rise */
+  --ui-press-scale: 0.97;    /* buttons, chips, tabs */
+  --ui-press-scale-lg: 0.985; /* full-width cards, so they don't visibly shrink */
+  --ui-turn: 90deg;          /* the photo button turning into x */
 }
+/* Reduce Motion, in one place: slides become fades and nothing else moves. Presses keep their fill or dim. */
+@media (prefers-reduced-motion: reduce) {
+  :root { --ui-slide: 0px; --ui-slide-fade: 0; --ui-rise: 0px; --ui-press-scale: 1; --ui-press-scale-lg: 1; --ui-turn: 0deg; }
+}
+
+/* ---------- Motion ---------- */
+/* The shared keyframes. Distances come from the tokens, so Reduce Motion reaches every one of them. */
+@keyframes ui-fade-in { from { opacity: 0; } }
+@keyframes ui-fade-out { to { opacity: 0; } }
+@keyframes ui-slide-in { from { transform: translateY(var(--ui-slide)); opacity: var(--ui-slide-fade); } }
+@keyframes ui-slide-out { to { transform: translateY(var(--ui-slide)); opacity: var(--ui-slide-fade); } }
+@keyframes ui-rise-in { from { opacity: 0; transform: translateY(var(--ui-rise)); } }
+/* Spinners: they turn, and under Reduce Motion pulse instead, so they still read as working (VISION invariant 7). */
+@keyframes ui-spin { to { transform: rotate(360deg); } }
+@keyframes ui-pulse { 50% { opacity: 0.35; } }
+/* A part that leaves (usePresence) never takes a tap on its way out. */
+[data-state="closing"] { pointer-events: none; }
+/* Content that arrives after its page opened fades in where its space was. Opacity only: a transform here would
+   pull a sheet inside it out of its fixed place. */
+.ui-appear { animation: ui-fade-in var(--ui-dur-base) var(--ui-ease-out) both; }
+
+/* Pressed state: phones have no hover, so every tappable part answers the finger (feedback). One rule for every part:
+   it shrinks a little (--ui-press-scale; not under Reduce Motion) and fills or dims. A part that isn't a button
+   (a GroupRow or Row without a tap, a plain Chip) never matches. New tappable parts join these lists. */
+:is(button.ui-card, .ui-seeall, .ui-feed-card, button.ui-row-open, button.ui-group-row, button.ui-report-row, .ui-btn, .ui-btn-text, .ui-obtn, .ui-tab, .ui-chip-button, .ui-action, .ui-back, .ui-link, .ui-float, .ui-fab, .ui-photo-menu button) {
+  transition: scale var(--ui-dur-fast) var(--ui-ease-out), opacity var(--ui-dur-fast) var(--ui-ease-out), background-color var(--ui-dur-fast) var(--ui-ease-out), border-color var(--ui-dur-fast) var(--ui-ease-out), color var(--ui-dur-fast) var(--ui-ease-out), transform var(--ui-dur-base) var(--ui-ease-out);
+}
+:is(.ui-btn, .ui-btn-text, .ui-obtn, .ui-tab, .ui-chip-button, .ui-action, .ui-back, .ui-link, .ui-float, .ui-fab, .ui-photo-menu button):not(:disabled):active { scale: var(--ui-press-scale); }
+:is(button.ui-card, .ui-seeall, button.ui-row-open, button.ui-group-row, button.ui-report-row):active,
+.ui-feed-card:has(> .ui-feed-open:active) { scale: var(--ui-press-scale-lg); }
+/* Fill: parts with a box take the raised surface. */
+:is(button.ui-card, .ui-seeall, button.ui-group-row, button.ui-report-row, .ui-obtn:not(.is-on, .is-accent, .is-inverse), .ui-tab:not(.active)):not(:disabled):active,
+.ui-feed-card:has(> .ui-feed-open:active) { background-color: var(--ui-surface-2); }
+.ui-btn:not(:disabled):active { background-color: rgba(76, 154, 255, 0.22); }
+/* Dim: text-like parts, and parts already filled with a color. */
+:is(button.ui-row-open, .ui-btn-text, .ui-action, .ui-back, .ui-link, .ui-chip-button, .ui-obtn:is(.is-on, .is-accent, .is-inverse), .ui-tab.active, .ui-float, .ui-fab, .ui-photo-menu button):not(:disabled):active { opacity: 0.7; }
+/* Pressing in is quicker than letting go. */
+:is(button.ui-card, .ui-seeall, button.ui-row-open, button.ui-group-row, button.ui-report-row, .ui-btn, .ui-btn-text, .ui-obtn, .ui-tab, .ui-chip-button, .ui-action, .ui-back, .ui-link, .ui-float, .ui-fab, .ui-photo-menu button):active,
+.ui-feed-card:has(> .ui-feed-open:active) { transition-duration: var(--ui-dur-press); }
+
+/* While a sheet is open the page behind it can't scroll: the document, a main screen above the dock, and the older
+   screens' scroll area. Not body: body is the page's full height (styles.css), so hiding its overflow would clip the
+   page and throw the document back to the top. */
+:root:has(.ui-sheet-layer[data-state="open"]),
+:root:has(.ui-sheet-layer[data-state="open"]) :is(.tabbed > .ui-screen, .scroll) { overflow: hidden; }
 
 /* ---------- Screen ---------- */
 .ui-screen { min-height: 100dvh; display: flex; flex-direction: column; background: var(--ui-bg); color: var(--ui-fg); font-family: var(--ui-font); -webkit-font-smoothing: antialiased; }
@@ -83,13 +143,12 @@
 
 /* ---------- Buttons ---------- */
 /* Primary: one per screen, the step forward. Blue outline on a faint blue fill, never a solid block, no glow. */
-.ui-btn { width: 100%; height: 54px; border-radius: var(--ui-r-pill); display: flex; align-items: center; justify-content: center; gap: 10px; font-weight: 800; font-size: 17px; background: var(--ui-accent-fill); color: var(--ui-accent); border: var(--ui-hair) solid var(--ui-accent); transition: background 0.15s, color 0.15s, border-color 0.15s; }
-.ui-btn:active { background: rgba(76, 154, 255, 0.22); }
+.ui-btn { width: 100%; height: 54px; border-radius: var(--ui-r-pill); display: flex; align-items: center; justify-content: center; gap: 10px; font-weight: 800; font-size: 17px; background: var(--ui-accent-fill); color: var(--ui-accent); border: var(--ui-hair) solid var(--ui-accent); }
 .ui-btn:disabled { background: transparent; color: var(--ui-faint); border-color: var(--ui-track); cursor: not-allowed; }
 /* Text: the quieter choice, right under a primary button. */
 .ui-btn-text { width: 100%; height: 46px; display: flex; align-items: center; justify-content: center; gap: 6px; font-weight: 700; font-size: 15px; color: var(--ui-accent); }
 /* Outline: actions inside the page, next to what they act on. Grey edge at 4:1; blue when on. */
-.ui-obtn { height: 40px; padding: 0 16px; border-radius: var(--ui-r-pill); border: var(--ui-hair) solid var(--ui-edge-strong); color: var(--ui-fg); font-weight: 700; font-size: 13px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; flex-shrink: 0; transition: background 0.15s, border-color 0.15s, color 0.15s; }
+.ui-obtn { height: 40px; padding: 0 16px; border-radius: var(--ui-r-pill); border: var(--ui-hair) solid var(--ui-edge-strong); color: var(--ui-fg); font-weight: 700; font-size: 13px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; flex-shrink: 0; }
 .ui-obtn.is-wide { flex: 1; height: 46px; }
 .ui-obtn.is-on, .ui-obtn.is-accent { border-color: var(--ui-accent); color: var(--ui-accent); background: var(--ui-accent-soft); }
 .ui-obtn.is-inverse { border-color: var(--ui-fg); color: var(--ui-ink); background: var(--ui-fg); }
@@ -123,7 +182,7 @@
 
 /* ---------- Text inputs ---------- */
 .ui-field-label { display: block; font-size: 14px; font-weight: 700; margin-bottom: 10px; }
-.ui-input { width: 100%; height: 54px; border-radius: var(--ui-r-sm); background: var(--ui-surface); color: var(--ui-fg); font-family: var(--ui-font); border: 1px solid var(--ui-edge-strong); padding: 0 16px; font-size: 16px; font-weight: 600; outline: none; transition: border-color 0.15s, box-shadow 0.15s; }
+.ui-input { width: 100%; height: 54px; border-radius: var(--ui-r-sm); background: var(--ui-surface); color: var(--ui-fg); font-family: var(--ui-font); border: 1px solid var(--ui-edge-strong); padding: 0 16px; font-size: 16px; font-weight: 600; outline: none; transition: border-color var(--ui-dur-fast) var(--ui-ease-out), box-shadow var(--ui-dur-fast) var(--ui-ease-out); }
 .ui-input::placeholder { color: var(--ui-faint); font-weight: 500; }
 .ui-input:focus { border-color: var(--ui-accent); box-shadow: 0 0 0 4px var(--ui-accent-soft); outline: none; }
 .ui-input.is-big { height: 56px; font-size: 24px; font-weight: 800; letter-spacing: -0.02em; padding: 0 14px; }
@@ -244,6 +303,7 @@
 .ui-mark { width: 28px; height: 28px; border-radius: 50%; flex-shrink: 0; display: grid; place-items: center; border: 1px solid var(--ui-track); color: var(--ui-faint); }
 .ui-mark .ui-wait { width: 6px; height: 6px; border-radius: 50%; background: var(--ui-edge-strong); }
 .ui-mark .ui-spin { width: 16px; height: 16px; border-radius: 50%; border: 2px solid var(--ui-accent-soft); border-top-color: var(--ui-accent); animation: ui-spin 0.8s linear infinite; }
+@media (prefers-reduced-motion: reduce) { .ui-mark .ui-spin { animation: ui-pulse 1.6s ease-in-out infinite; } }
 .ui-step.is-current .ui-mark { border-color: var(--ui-accent); box-shadow: 0 0 14px var(--ui-accent-glow); }
 .ui-step.is-done .ui-mark { background: var(--ui-fg); border-color: var(--ui-fg); color: var(--ui-ink); }
 .ui-step.is-failed .ui-mark { background: var(--ui-notice-soft); border-color: var(--ui-notice); color: var(--ui-notice); }
@@ -254,8 +314,6 @@
 .ui-step-detail { display: block; font-size: 13px; line-height: 1.5; color: var(--ui-muted); }
 .ui-step.is-done .ui-step-detail { color: var(--ui-fg); font-weight: 600; }
 .ui-step.is-failed .ui-step-detail { color: var(--ui-notice); }
-@keyframes ui-spin { to { transform: rotate(360deg); } }
-@media (prefers-reduced-motion: reduce) { .ui-mark .ui-spin { animation-duration: 2.4s; } }
 
 /* ---------- Numbered steps and quote ---------- */
 .ui-nsteps { list-style: none; margin: 0; padding: 0; counter-reset: ui-n; display: flex; flex-direction: column; gap: 14px; }
@@ -271,19 +329,24 @@
 .ui-tab { flex: 1; height: 50px; border-radius: 24px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; font-size: 10.5px; font-weight: 600; color: var(--ui-muted); }
 .ui-tab.active, .ui-tab[aria-current="page"] { background: var(--ui-accent-soft); color: var(--ui-accent); font-weight: 800; box-shadow: inset 0 0 0 var(--ui-hair) rgba(76, 154, 255, 0.35); }
 .ui-photo { position: relative; flex-shrink: 0; }
-.ui-fab { position: relative; z-index: 31; width: 64px; height: 64px; border-radius: 50%; display: grid; place-items: center; background: var(--ui-accent-fill); color: var(--ui-accent); border: var(--ui-hair) solid var(--ui-accent); box-shadow: 0 0 22px var(--ui-accent-glow), 0 10px 28px rgba(0, 0, 0, 0.5); transition: transform 0.25s ease; }
-.ui-photo.is-open .ui-fab { transform: rotate(90deg); }
-.ui-scrim { position: fixed; inset: 0; z-index: 30; background: rgba(10, 11, 13, 0.72); backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px); }
+.ui-fab { position: relative; z-index: 31; width: 64px; height: 64px; border-radius: 50%; display: grid; place-items: center; background: var(--ui-accent-fill); color: var(--ui-accent); border: var(--ui-hair) solid var(--ui-accent); box-shadow: 0 0 22px var(--ui-accent-glow), 0 10px 28px rgba(0, 0, 0, 0.5); }
+.ui-photo.is-open .ui-fab { transform: rotate(var(--ui-turn)); }
+.ui-scrim { position: fixed; inset: 0; z-index: 30; background: rgba(10, 11, 13, 0.72); backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px); animation: ui-fade-in var(--ui-dur-base) var(--ui-ease-out) both; }
+.ui-scrim[data-state="closing"] { animation: ui-fade-out var(--ui-dur-fast) var(--ui-ease-in) both; }
 .ui-photo-menu { position: absolute; right: 0; bottom: 76px; z-index: 31; display: flex; flex-direction: column; align-items: flex-end; gap: 12px; }
-.ui-photo-menu button { height: 50px; padding: 0 20px 0 16px; border-radius: var(--ui-r-pill); display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 15px; white-space: nowrap; animation: ui-rise 0.2s ease both; }
+.ui-photo-menu button { height: 50px; padding: 0 20px 0 16px; border-radius: var(--ui-r-pill); display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 15px; white-space: nowrap; animation: ui-rise-in var(--ui-dur-base) var(--ui-ease-out) both; }
 .ui-photo-menu .is-take { background: var(--ui-accent-fill); color: var(--ui-accent); border: var(--ui-hair) solid var(--ui-accent); }
-.ui-photo-menu .is-choose { background: var(--ui-surface-2); color: var(--ui-fg); border: var(--ui-hair) solid var(--ui-edge-strong); animation-delay: 0.05s; }
-@keyframes ui-rise { from { opacity: 0; transform: translateY(10px); } }
+.ui-photo-menu .is-choose { background: var(--ui-surface-2); color: var(--ui-fg); border: var(--ui-hair) solid var(--ui-edge-strong); animation-delay: calc(var(--ui-dur-base) / 4); }
+.ui-photo-menu[data-state="closing"] button { animation: ui-fade-out var(--ui-dur-fast) var(--ui-ease-in) both; }
 
 /* ---------- Sheet and toast ---------- */
 .ui-sheet-layer { position: fixed; inset: 0; z-index: 40; display: flex; flex-direction: column; justify-content: flex-end; }
-.ui-backdrop { position: absolute; inset: 0; background: rgba(5, 6, 8, 0.62); }
-.ui-sheet { --ui-sheet-section-gap: 20px; position: relative; max-width: 440px; width: 100%; margin: 0 auto; background: var(--ui-bg); color: var(--ui-fg); font-family: var(--ui-font); border-radius: var(--ui-r-sheet) var(--ui-r-sheet) 0 0; border-top: 1px solid var(--ui-edge); padding: 12px 0 0; animation: ui-up 0.3s cubic-bezier(0.2, 0.8, 0.2, 1); }
+.ui-sheet-layer { overscroll-behavior: contain; }
+.ui-backdrop { position: absolute; inset: 0; background: rgba(5, 6, 8, 0.62); animation: ui-fade-in var(--ui-dur-slow) var(--ui-ease-out) both; }
+.ui-sheet { --ui-sheet-section-gap: 20px; position: relative; max-width: 440px; width: 100%; margin: 0 auto; background: var(--ui-bg); color: var(--ui-fg); font-family: var(--ui-font); border-radius: var(--ui-r-sheet) var(--ui-r-sheet) 0 0; border-top: 1px solid var(--ui-edge); padding: 12px 0 0; animation: ui-slide-in var(--ui-dur-slow) var(--ui-ease-out) both; }
+/* Closing: the sheet slides back down while its backdrop fades out (usePresence). */
+.ui-sheet-layer[data-state="closing"] .ui-backdrop { animation: ui-fade-out var(--ui-dur-base) var(--ui-ease-in) both; }
+.ui-sheet-layer[data-state="closing"] .ui-sheet { animation: ui-slide-out var(--ui-dur-base) var(--ui-ease-in) both; }
 /* The sheet takes focus when it opens (see Sheet.tsx). It is not a control, so it shows no focus ring itself. */
 .ui-sheet:focus { outline: none; }
 .ui-sheet .ui-grab { width: 40px; height: 4px; border-radius: 2px; background: #34353a; margin: 0 auto 18px; }
@@ -296,10 +359,9 @@
 .ui-update-form .ui-checkbox:has(input:disabled) { color: var(--ui-muted); cursor: default; }
 .ui-sheet-body > .ui-thumb, .ui-sheet-body > .ui-thumb + * { margin-top: var(--ui-sheet-section-gap); }
 .ui-sheet .ui-actions { position: static; border-top: 0; padding-top: var(--ui-sheet-section-gap); }
-@keyframes ui-up { from { transform: translateY(100%); } }
-.ui-toast { position: fixed; left: 50%; bottom: 140px; z-index: 50; transform: translateX(-50%); display: flex; align-items: center; gap: 8px; height: 40px; padding: 0 16px; border-radius: var(--ui-r-pill); background: var(--ui-surface-2); border: 1px solid var(--ui-edge-strong); color: var(--ui-fg); font-family: var(--ui-font); font-size: 13px; font-weight: 700; white-space: nowrap; animation: ui-toast-in 0.2s ease both; }
-/* Its own rise, so the toast stays centered (translateX) while it comes up. */
-@keyframes ui-toast-in { from { opacity: 0; transform: translate(-50%, 10px); } }
+/* Centered by its margins, not a transform, so it can use the shared rise. */
+.ui-toast { position: fixed; left: 0; right: 0; width: max-content; margin-inline: auto; bottom: 140px; z-index: 50; display: flex; align-items: center; gap: 8px; height: 40px; padding: 0 16px; border-radius: var(--ui-r-pill); background: var(--ui-surface-2); border: 1px solid var(--ui-edge-strong); color: var(--ui-fg); font-family: var(--ui-font); font-size: 13px; font-weight: 700; white-space: nowrap; animation: ui-rise-in var(--ui-dur-base) var(--ui-ease-out) both; }
+.ui-toast[data-state="closing"] { animation: ui-fade-out var(--ui-dur-fast) var(--ui-ease-in) both; }
 .ui-toast .ui-icon { color: var(--ui-success); }
 
 /* ---------- Brand row ---------- */

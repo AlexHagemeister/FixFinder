@@ -18,6 +18,7 @@ import {
   Thumb,
   Title,
   TopBar,
+  useAppear,
   type FeedKind,
 } from "../ui/index.ts";
 import { PhotoInput } from "./PhotoInput.tsx";
@@ -117,6 +118,7 @@ function CommunityDetail({ item }: { item: SessionItem }) {
   }
 
   const words = WORDS[item.kind];
+  const postsAppear = useAppear(item.loaded !== false);
   const yourReportHere = ownReports.length > 0 || item.posts.some((post) => post.yours);
   // A report is public and part of its rabble, so a rabble the user filed a report in offers no Leave (decision, Dec 5).
   const reportKeepsYou = item.kind === "Rabble" && (yourReportHere || Boolean(item.yourReport));
@@ -185,10 +187,11 @@ function CommunityDetail({ item }: { item: SessionItem }) {
         {item.joinedByYou && reportKeepsYou && <Small>Your report is part of this rabble, so you stay in it.</Small>}
       </div>
       {item.kind !== "Campaign" && (
-        <ProblemUpdateStatus problemId={item.id} backLabel={item.kind} sent={ownReports[0] ? sentLine(ownReports[0].responsibleParty, ownReports[0].filedAt) : item.submitted} />
+        <ProblemUpdateStatus problemId={item.id} backLabel={item.kind} pending={item.loaded === false} sent={ownReports[0] ? sentLine(ownReports[0].responsibleParty, ownReports[0].filedAt) : item.submitted} />
       )}
       {item.kind === "Campaign" ? <CampaignComments item={item} /> : <section className="posts" aria-labelledby="posts-title">
-        <SectionHead title={<span id="posts-title">{words.posts}</span>} end={item.posts.length + ownReports.length} />
+        {/* No count until the reports arrive, rather than a 0 that changes (Nielsen 8). */}
+        <SectionHead title={<span id="posts-title">{words.posts}</span>} end={item.loaded === false ? undefined : item.posts.length + ownReports.length} />
         <Rows>
           {ownReports.map((report) => (
             <Row key={report.id} title="Your report" meta={report.when}
@@ -198,6 +201,7 @@ function CommunityDetail({ item }: { item: SessionItem }) {
           ))}
           {item.posts.map((post) => (
             <Row
+              className={postsAppear}
               key={post.when + post.text}
               title={post.yours ? "Your report" : (post.name ?? "A member")}
               action={<Small>{formatDate(post.when)}</Small>}
@@ -207,7 +211,7 @@ function CommunityDetail({ item }: { item: SessionItem }) {
           ))}
         </Rows>
       </section>}
-      {addingComment && <CampaignCommentEditor item={item} onClose={() => setAddingComment(false)} />}
+      {item.kind === "Campaign" && <CampaignCommentEditor open={addingComment} item={item} onClose={() => setAddingComment(false)} />}
       {item.kind === "Rabble" && <PhotoInput ref={photoInput} onPick={(file) => startRabbleReport(file)} />}
       <Sheet open={offerReport && Boolean(reportLocation)} onClose={closeReportPrompt} title="File your own report?" actions={(
         <>

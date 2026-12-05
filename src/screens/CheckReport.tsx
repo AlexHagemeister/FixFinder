@@ -315,11 +315,13 @@ export function CheckReport() {
           </>
         )}
       </Sheet>
-      {openingMail && <Toast>Opening your mail app…</Toast>}
-      {openingForm && (
-        <Toast>{openingForm === "copied" ? "Report text copied. Opening the form…" : "Opening the form…"}</Toast>
-      )}
-      {!openingForm && copyResult === "copied" && <Toast>Report text copied</Toast>}
+      {/* One toast slot: the newest confirmation shows, and the last one fades out. */}
+      <Toast>
+        {openingMail ? "Opening your mail app…"
+          : openingForm ? (openingForm === "copied" ? "Report text copied. Opening the form…" : "Opening the form…")
+          : copyResult === "copied" ? "Report text copied"
+          : null}
+      </Toast>
     </Screen>
   );
 }

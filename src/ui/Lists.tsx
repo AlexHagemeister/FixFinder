@@ -33,7 +33,9 @@ export function Rows({ children }: { children: ReactNode }) {
  */
 // A row that opens its own page can show a photo at its left. It sits inside the open button, so tapping the photo
 // opens the page too, and its alt is empty since the title already says what it shows.
-export function Row({ title, meta, action, onOpen, photo, children }: { title: ReactNode; meta?: ReactNode; action?: ReactNode; onOpen?: () => void; photo?: string; children?: ReactNode }) {
+// `className` adds to the row's own, like "ui-appear" for a row that arrived after its page opened (useAppear).
+export function Row({ title, meta, action, onOpen, photo, className, children }: { title: ReactNode; meta?: ReactNode; action?: ReactNode; onOpen?: () => void; photo?: string; className?: string; children?: ReactNode }) {
+  const rowClass = className ? `ui-row ${className}` : "ui-row";
   if (onOpen) {
     const text = (
       <>
@@ -45,7 +47,7 @@ export function Row({ title, meta, action, onOpen, photo, children }: { title: R
       </>
     );
     return (
-      <div className="ui-row">
+      <div className={rowClass}>
         <div className="ui-row-top">
           <button type="button" className={photo ? "ui-row-open has-photo" : "ui-row-open"} onClick={onOpen}>
             {photo ? (
@@ -64,7 +66,7 @@ export function Row({ title, meta, action, onOpen, photo, children }: { title: R
     );
   }
   return (
-    <div className="ui-row">
+    <div className={rowClass}>
       <div className="ui-row-top">
         <div className="ui-row-title">{title}</div>
         {action}
