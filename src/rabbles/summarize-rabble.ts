@@ -3,8 +3,9 @@
 //
 // Stand-in for now: it answers with a written sample after a short wait and spends nothing. The real version sends
 // the posts to a language model through the Worker (an /api/summarize endpoint, its model in worker/models.ts) and
-// returns the same shape. Until then every summary shows a Sample chip. An item with no hand-written summary (real
-// shared data, not the old samples) gets a generic one built from its own posts, with the same Sample chip.
+// returns the same shape. Until then every summary shows a Sample chip. The hand-written summaries match the demo
+// seed's posts; an item with none, or with more or fewer posts than its summary was written for, gets a generic one
+// built from its own posts, with the same Sample chip.
 
 import type { SampleItem } from "./samples.ts";
 
@@ -25,9 +26,20 @@ const STAND_IN_DELAY_MS = 1400;
 
 type Written = { headline: string; points: SummaryPoint[] };
 
-// Written by hand to show what the model should return: one plain sentence, then the facts members agree on.
-const STAND_IN_SUMMARIES: Record<string, Written> = {
+/**
+ * A hand-written summary and the number of posts it was written from. The posts are the demo seed's
+ * (scripts/seed-demo.ts): once someone adds a report or comment, the count differs and the item gets the generic
+ * summary instead, so the summary never claims less than the page shows. `momentum` adds how many have joined, read
+ * from the item itself, since joining is the demo's main action and changes the number all the time.
+ */
+type HandWritten = Written & { posts: number; momentum?: string };
+
+// Written by hand to show what the model should return: one plain sentence, then the facts members agree on. Every
+// fact matches the seeded posts; facts that come from problem updates (like "marked fixed") stay out, since a new
+// update would make them false without changing the post count.
+const STAND_IN_SUMMARIES: Record<string, HandWritten> = {
   "university-bus-shelter": {
+    posts: 2,
     headline: "A glass panel of the bus shelter is smashed, and the shards are still on the bench where people sit.",
     points: [
       { label: "Why it matters", text: "One report saw kids sitting next to the broken glass." },
@@ -35,22 +47,25 @@ const STAND_IN_SUMMARIES: Record<string, Written> = {
     ],
   },
   "telegraph-streetlight": {
+    posts: 3,
     headline: "People say a streetlight at the corner has been out for over a week, leaving the block dark at night.",
     points: [
-      { label: "Why it matters", text: "Two reports say walking home feels unsafe." },
+      { label: "Why it matters", text: "One report says walking home feels unsafe." },
       { label: "Also mentioned", text: "The light across the street flickers." },
       { label: "How long", text: "First reported Nov 12. Newest report Nov 20." },
     ],
   },
   "civic-center-restrooms": {
+    posts: 4,
+    momentum: "since Nov 8",
     headline: "Members want restrooms at Civic Center Park open during the day, kept clean, with a changing table.",
     points: [
-      { label: "Most asked for", text: "Open 8 AM to 8 PM. Two notes mention the farmers market." },
+      { label: "Most asked for", text: "Open 8 to 8. One comment mentions the farmers market." },
       { label: "Who it helps", text: "Families at the playground and people waiting for buses on MLK." },
-      { label: "Momentum", text: "34 joined since Nov 8." },
     ],
   },
   "shattuck-rose-pothole": {
+    posts: 2,
     headline: "A deep pothole in the Shattuck bike lane past Rose is pushing cyclists into traffic, and it's getting wider.",
     points: [
       { label: "Why it matters", text: "One rider had to swerve into traffic to miss it." },
@@ -58,28 +73,43 @@ const STAND_IN_SUMMARIES: Record<string, Written> = {
     ],
   },
   "vine-sidewalk": {
+    posts: 2,
     headline: "Tree roots have pushed up a sidewalk slab on Vine near Walnut by about three inches.",
     points: [
       { label: "Why it matters", text: "Someone tripped with a stroller. It's hard to see at night." },
-      { label: "How long", text: "First reported Nov 24." },
+      { label: "How long", text: "First reported Nov 24. Newest report Nov 26." },
     ],
   },
   "milvia-graffiti": {
+    posts: 1,
     headline: "Spray-painted tags cover the wall beside the bus stop on Milvia at Allston.",
     points: [{ label: "How long", text: "First reported Nov 12." }],
   },
   "oakes-water-fountain": {
+    posts: 1,
     headline: "A member wants a drinking fountain or water refill station at Oakes Field for hot days.",
     points: [],
   },
   "hearst-street-sign": {
-    headline: "The Hearst Ave street sign is missing from its post on the northeast corner of Oxford.",
+    posts: 1,
+    headline: "The Hearst Ave street sign has fallen off its post on the northeast corner of Oxford and is lying on the ground.",
     points: [
       { label: "Why it matters", text: "The street is hard to find at night." },
-      { label: "Where it stands", text: "Reported Oct 28. Marked fixed." },
+      { label: "How long", text: "First reported Oct 28." },
     ],
   },
 };
+
+/** What a summary can read from an item: its posts, and for a problem or rabble how many reports it has in all. */
+export type Summarizable = SampleItem & { reportCount?: number };
+
+/**
+ * How many posts the item has. A problem's reports count from `reportCount` where it is known, since the page leaves
+ * the viewer's own later reports out of `posts`. A campaign has no reports, so its comments count.
+ */
+function postCount(item: Summarizable): number {
+  return item.kind === "Campaign" ? item.posts.length : item.reportCount ?? item.posts.length;
+}
 
 /** "Nov 30", read in Berkeley time so a post sent in the evening keeps its day. */
 function shortDate(when: string): string {
@@ -94,7 +124,7 @@ function excerpt(text: string, max = 110): string {
 }
 
 /** A believable generic summary for an item the stand-in has nothing written for, built only from its own posts. */
-function genericSummary(item: SampleItem): Written {
+export function genericSummary(item: SampleItem): Written {
   const count = item.posts.length;
   if (count === 0) return { headline: `No one has written about ${item.title} yet.`, points: [] };
   const noun = item.kind === "Campaign" ? "comment" : "report";
@@ -118,21 +148,34 @@ function genericSummary(item: SampleItem): Written {
   return { headline, points };
 }
 
-// A summary is kept once made, so opening the page again shows it straight away and costs nothing.
+/** The hand-written summary when it was written for as many posts as the item has now, or else the generic one. */
+function written(item: Summarizable): Written {
+  const hand = STAND_IN_SUMMARIES[item.id];
+  if (!hand || hand.posts !== postCount(item)) return genericSummary(item);
+  const points = [...hand.points];
+  if (hand.momentum && item.joined) points.push({ label: "Momentum", text: `${item.joined} joined ${hand.momentum}.` });
+  return { headline: hand.headline, points };
+}
+
+// A summary is kept once made, so opening the page again shows it straight away and costs nothing. It is kept by id
+// and post count, so a new report or comment gets a new summary instead of the old one.
 const kept = new Map<string, Summary>();
 
-export function keptSummary(item: SampleItem): Summary | undefined {
-  return kept.get(item.id);
+function keyFor(item: Summarizable): string {
+  return `${item.id}#${postCount(item)}#${item.joined ?? ""}`;
+}
+
+export function keptSummary(item: Summarizable): Summary | undefined {
+  return kept.get(keyFor(item));
 }
 
 /** `fail` makes the stand-in answer as if the summarizer were unreachable, to show that state. */
-export async function summarize(item: SampleItem, { fail = false } = {}): Promise<Summary> {
-  const done = kept.get(item.id);
+export async function summarize(item: Summarizable, { fail = false } = {}): Promise<Summary> {
+  const done = kept.get(keyFor(item));
   if (done) return done;
   await new Promise((resolve) => setTimeout(resolve, STAND_IN_DELAY_MS));
   if (fail) return { outcome: "unreachable" };
-  const written = STAND_IN_SUMMARIES[item.id] ?? genericSummary(item);
-  const summary: Summary = { outcome: "summarized", ...written, sample: true };
-  kept.set(item.id, summary);
+  const summary: Summary = { outcome: "summarized", ...written(item), sample: true };
+  kept.set(keyFor(item), summary);
   return summary;
 }
