@@ -57,7 +57,8 @@
   --ui-press-scale-lg: 0.985; /* full-width cards, so they don't visibly shrink */
   --ui-turn: 90deg;          /* the photo button turning into x */
 }
-/* Reduce Motion, in one place: slides become fades and nothing else moves. Presses keep their fill or dim. */
+/* Reduce Motion for every change of state, in one place: slides become fades and nothing else moves. Presses keep
+   their fill or dim. The looping progress marks (spinners, scan line) have their own small rules beside them. */
 @media (prefers-reduced-motion: reduce) {
   :root { --ui-slide: 0px; --ui-slide-fade: 0; --ui-rise: 0px; --ui-press-scale: 1; --ui-press-scale-lg: 1; --ui-turn: 0deg; }
 }
@@ -359,8 +360,10 @@
 .ui-update-form .ui-checkbox:has(input:disabled) { color: var(--ui-muted); cursor: default; }
 .ui-sheet-body > .ui-thumb, .ui-sheet-body > .ui-thumb + * { margin-top: var(--ui-sheet-section-gap); }
 .ui-sheet .ui-actions { position: static; border-top: 0; padding-top: var(--ui-sheet-section-gap); }
-/* Centered by its margins, not a transform, so it can use the shared rise. */
-.ui-toast { position: fixed; left: 0; right: 0; width: max-content; margin-inline: auto; bottom: 140px; z-index: 50; display: flex; align-items: center; gap: 8px; height: 40px; padding: 0 16px; border-radius: var(--ui-r-pill); background: var(--ui-surface-2); border: 1px solid var(--ui-edge-strong); color: var(--ui-fg); font-family: var(--ui-font); font-size: 13px; font-weight: 700; white-space: nowrap; animation: ui-rise-in var(--ui-dur-base) var(--ui-ease-out) both; }
+/* Centered with the translate property, not transform, so the shared rise (a transform) adds to it. */
+.ui-toast { position: fixed; left: 50%; translate: -50% 0; bottom: 140px; z-index: 50; display: flex; align-items: center; gap: 8px; height: 40px; padding: 0 16px; border-radius: var(--ui-r-pill); background: var(--ui-surface-2); border: 1px solid var(--ui-edge-strong); color: var(--ui-fg); font-family: var(--ui-font); font-size: 13px; font-weight: 700; white-space: nowrap; animation: ui-rise-in var(--ui-dur-base) var(--ui-ease-out) both; }
+/* Not pushed off center by the screen's gutter when a screen renders it inside its body. */
+.ui-body > .ui-toast { margin-inline: 0; }
 .ui-toast[data-state="closing"] { animation: ui-fade-out var(--ui-dur-fast) var(--ui-ease-in) both; }
 .ui-toast .ui-icon { color: var(--ui-success); }
 

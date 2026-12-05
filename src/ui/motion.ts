@@ -7,7 +7,7 @@ import { useLayoutEffect, useRef, useState } from "react";
  *
  * Render the part while `present`, put `ref` on the element whose exit is the longest, and set
  * `data-state={state}` on it (or on a parent). ui.css plays the exit on `[data-state="closing"]`, and the part goes away
- * when that animation ends. No timers: the CSS owns the timing, through the motion tokens.
+ * when that element's exit animations finish. No timers: the CSS owns the timing, through the motion tokens.
  *
  * While closing, `content` is what the part showed last while open, so a title or toast text that its screen has
  * already cleared doesn't go blank on the way out. A closing part never blocks a tap: ui.css turns off its pointer
@@ -26,19 +26,20 @@ export function usePresence<T, E extends HTMLElement = HTMLDivElement>(open: boo
   // A layout effect, so a part with no exit to play is gone before the screen paints, in the same update as its close.
   useLayoutEffect(() => {
     if (!closing) return;
-    const element = ref.current;
-    if (!element || !isAnimating(element)) {
+    // Read now, after data-state flipped: these are the exit's animations. An entry still playing was replaced by them,
+    // so its cancel can't end the exit early.
+    const exits = ref.current ? playing(ref.current) : [];
+    if (exits.length === 0) {
       setPresent(false);
       return;
     }
-    const done = (event: AnimationEvent) => {
-      if (event.target === element) setPresent(false);
-    };
-    element.addEventListener("animationend", done);
-    element.addEventListener("animationcancel", done);
+    let current = true;
+    // `finished` rejects when an animation is cancelled (a reopen), which ends the wait too.
+    void Promise.allSettled(exits.map((animation) => animation.finished)).then(() => {
+      if (current) setPresent(false);
+    });
     return () => {
-      element.removeEventListener("animationend", done);
-      element.removeEventListener("animationcancel", done);
+      current = false;
     };
   }, [closing]);
 
@@ -51,9 +52,9 @@ export function usePresence<T, E extends HTMLElement = HTMLDivElement>(open: boo
   };
 }
 
-function isAnimating(element: HTMLElement) {
-  if (typeof element.getAnimations !== "function") return false;
-  return element.getAnimations().some((animation) => animation.playState === "running" || animation.pending);
+function playing(element: HTMLElement) {
+  if (typeof element.getAnimations !== "function") return [];
+  return element.getAnimations().filter((animation) => animation.playState === "running" || animation.pending);
 }
 
 /**

@@ -139,20 +139,22 @@ describe("design system parts", () => {
 // jsdom loads no CSS, so nothing animates and parts leave at once (the tests above rely on that). These stand in a
 // running exit animation, as a browser has from ui.css, to check the one exit mechanism (usePresence).
 describe("exits (usePresence)", () => {
-  const running = [{ playState: "running", pending: false }] as unknown as Animation[];
+  let finish: () => void;
   afterEach(() => {
     delete (HTMLElement.prototype as Partial<HTMLElement>).getAnimations;
   });
+  /** Every element plays one exit animation, which ends when the test calls endAnimation. */
   function animate() {
-    HTMLElement.prototype.getAnimations = () => running;
+    const finished = new Promise<void>((resolve) => { finish = resolve; });
+    HTMLElement.prototype.getAnimations = () => [{ playState: "running", pending: false, finished }] as unknown as Animation[];
   }
-  function endAnimation(element: Element) {
-    act(() => {
-      element.dispatchEvent(new Event("animationend", { bubbles: true }));
+  async function endAnimation() {
+    await act(async () => {
+      finish();
     });
   }
 
-  it("keeps a closing sheet, with what it showed, until its exit ends, and lets taps through meanwhile", () => {
+  it("keeps a closing sheet, with what it showed, until its exit ends, and lets taps through meanwhile", async () => {
     animate();
     const sheet = (open: boolean, title: string) => (
       <Sheet open={open} onClose={() => {}} title={title} actions={<Button>OK</Button>} />
@@ -164,7 +166,7 @@ describe("exits (usePresence)", () => {
     expect(layer).toHaveAttribute("data-state", "closing");
     expect(layer).toHaveAttribute("inert");
     expect(layer).toHaveTextContent("Leave this rabble?");
-    endAnimation(container.querySelector(".ui-sheet")!);
+    await endAnimation();
     expect(container.querySelector(".ui-sheet-layer")).toBeNull();
   });
 
@@ -178,14 +180,14 @@ describe("exits (usePresence)", () => {
     expect(container.querySelector(".ui-sheet-layer")).not.toHaveAttribute("inert");
   });
 
-  it("fades a toast out with its last text, then removes it", () => {
+  it("fades a toast out with its last text, then removes it", async () => {
     animate();
     const { container, rerender } = render(<Toast>Report text copied</Toast>);
     rerender(<Toast>{null}</Toast>);
     const toast = screen.getByRole("status");
     expect(toast).toHaveAttribute("data-state", "closing");
     expect(toast).toHaveTextContent("Report text copied");
-    endAnimation(toast);
+    await endAnimation();
     expect(container.querySelector(".ui-toast")).toBeNull();
   });
 
