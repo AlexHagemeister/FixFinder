@@ -230,6 +230,19 @@ describe("Rabble, campaign, and problem pages", () => {
 });
 
 describe("Leaving a rabble or campaign (#82)", () => {
+  it("Joined can't be tapped while a join is still saving, and opens the leave sheet once it has saved", async () => {
+    await renderAt("/rabble/university-bus-shelter");
+    fireEvent.click(screen.getByRole("button", { name: "Joined" }));
+    fireEvent.click(within(screen.getByRole("dialog", { name: "Leave this rabble?" })).getByRole("button", { name: "Leave rabble" }));
+    await waitFor(() => expect(worker.calls).toContain("POST /api/data/leaves"));
+    fireEvent.click(await screen.findByRole("button", { name: "Join the rabble" }));
+    // The join is on its way: Joined shows, but as a plain tag.
+    expect(screen.getByText("Joined")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Joined" })).not.toBeInTheDocument();
+    fireEvent.click(await screen.findByRole("button", { name: "Joined" }));
+    expect(screen.getByRole("dialog", { name: "Leave this rabble?" })).toBeInTheDocument();
+  });
+
   it("Joined opens a sheet with Leave rabble and Cancel; Cancel keeps the join", async () => {
     await renderAt("/rabble/university-bus-shelter");
     expect(screen.getByText(/3 joined/)).toBeInTheDocument();

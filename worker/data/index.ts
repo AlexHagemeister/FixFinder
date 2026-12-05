@@ -287,10 +287,18 @@ const leave: Handler = async ({ request, env, user }) => {
       .bind(id, me.id, id, me.id)
       .first();
     if (reported) throw new DataRequestError("has-report", "Your report is part of this rabble.");
-    const [, count] = await db.batch<{ n: number }>([
-      db.prepare("DELETE FROM rabble_members WHERE rabble_id = ? AND user_id = ?").bind(id, me.id),
+    // The delete checks for a report again, inside the same batch, so a report filed after the check above still keeps
+    // the caller in the rabble.
+    const [, count, still] = await db.batch<{ n: number }>([
+      db
+        .prepare(
+          "DELETE FROM rabble_members WHERE rabble_id = ? AND user_id = ? AND NOT EXISTS (SELECT 1 FROM reports WHERE problem_id = ? AND user_id = ?) AND NOT EXISTS (SELECT 1 FROM problems WHERE id = ? AND reported_by = ?)",
+        )
+        .bind(id, me.id, id, me.id, id, me.id),
       db.prepare("SELECT COUNT(*) AS n FROM rabble_members WHERE rabble_id = ?").bind(id),
+      db.prepare("SELECT COUNT(*) AS n FROM rabble_members WHERE rabble_id = ? AND user_id = ?").bind(id, me.id),
     ]);
+    if (still!.results[0]!.n > 0) throw new DataRequestError("has-report", "Your report is part of this rabble.");
     return json<JoinResponse>({ joinedCount: count!.results[0]!.n });
   }
   if (body.kind === "Campaign") {

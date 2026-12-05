@@ -298,6 +298,8 @@ const RabbleSessionContext = createContext<{
   join: (item: SessionItem) => void;
   /** Leaves a rabble or campaign the user joined. Shows straight away; taken back with a notice if the Worker refuses. */
   leave: (item: SessionItem) => void;
+  /** Rabbles and campaigns whose join is still waiting on the Worker, which can't be left until it answers. */
+  joining: Record<string, true>;
   startCampaign: (goal: string, location: string, photo: File | null) => void;
   addUpdate: (problemId: string, kind: ProblemUpdateKind, text?: string) => string;
   undoUpdate: (problemId: string, updateId: string) => void;
@@ -373,6 +375,7 @@ export function RabbleSession({ children }: { children: ReactNode }) {
   const [refusal, setRefusal] = useState<Refusal | null>(null);
   /** Rabbles and campaigns the user is leaving, until the Worker answers: the joined count to show meanwhile. */
   const [leaving, setLeaving] = useState<Record<string, number>>({});
+  const [joining, setJoining] = useState<Record<string, true>>({});
 
   const liveRef = useRef(liveData);
   liveRef.current = liveData;
@@ -486,7 +489,15 @@ export function RabbleSession({ children }: { children: ReactNode }) {
     if (item.kind === "Problem") return;
     const body = { kind: item.kind, id: item.id };
     const targets = item.kind === "Campaign" ? { campaign: item.id } : { problem: item.id };
-    void send({ route: "join", body }, () => client.join(body), targets, () => drop(item.id));
+    setJoining((current) => ({ ...current, [item.id]: true }));
+    void send({ route: "join", body }, () => client.join(body), targets, () => {
+      setJoining((current) => {
+        const next = { ...current };
+        delete next[item.id];
+        return next;
+      });
+      drop(item.id);
+    });
   }
 
   function leave(item: SessionItem) {
@@ -724,7 +735,7 @@ export function RabbleSession({ children }: { children: ReactNode }) {
   );
 
   return <RabbleSessionContext.Provider value={{
-    activity, updates, campaignComments, filedReports: derived.filedReports, startRabble, join, leave, startCampaign,
+    activity, updates, campaignComments, filedReports: derived.filedReports, startRabble, join, leave, joining, startCampaign,
     addUpdate, undoUpdate, lastSavedUpdate, rememberSavedUpdate, historyOpenFor, setHistoryOpenFor, addCampaignComment, recordRabbleReport,
     live,
     ready,

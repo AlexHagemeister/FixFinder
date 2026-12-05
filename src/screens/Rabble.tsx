@@ -62,7 +62,7 @@ function CommunityDetail({ item }: { item: SessionItem }) {
   const state = location.state as CommunityEntry | null;
   const navigate = useNavigate();
   const back = useBack("My activity", "/reports");
-  const { startRabble, join, leave, filedReports, updates, refusal } = useRabbleSession();
+  const { startRabble, join, leave, joining, filedReports, updates, refusal } = useRabbleSession();
   const { guard } = useSignIn();
   const ownReports = filedReports.filter((report) => report.problemId === item.id);
   const { startReport } = useReportFlow();
@@ -120,7 +120,8 @@ function CommunityDetail({ item }: { item: SessionItem }) {
   const yourReportHere = ownReports.length > 0 || item.posts.some((post) => post.yours);
   // A report is public and part of its rabble, so a rabble the user filed a report in offers no Leave (decision, Dec 5).
   const reportKeepsYou = item.kind === "Rabble" && (yourReportHere || Boolean(item.yourReport));
-  const canLeave = item.joinedByYou && Boolean(words.leave) && !reportKeepsYou;
+  // Not while the join is still saving: a leave sent first would arrive before the join (Nielsen 5).
+  const canLeave = item.joinedByYou && Boolean(words.leave) && !reportKeepsYou && !joining[item.id];
   // The problem's reports from the Worker, plus any the user filed here that it hasn't confirmed yet.
   const reportTotal = (item.reportCount ?? item.posts.length) + ownReports.filter((report) => !report.saved).length;
 
