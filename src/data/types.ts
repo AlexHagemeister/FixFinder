@@ -185,7 +185,7 @@ export interface CampaignComment {
   createdAt: string;
 }
 
-/** A problem, rabble, or campaign as a feed card shows it, in Near you or My reports. */
+/** A problem, rabble, or campaign as a feed card shows it, in Near you or My activity. */
 export interface FeedItem {
   /** A problem with a rabble is "Rabble"; its id is still the problem's id. */
   kind: ItemKind;

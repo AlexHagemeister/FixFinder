@@ -91,11 +91,11 @@ describe("Home", () => {
     expect(screen.queryByRole("region", { name: "Can’t reach FixFinder" })).not.toBeInTheDocument();
   });
 
-  it("signed out, a report's own page goes to My reports, since only your own reports open there", async () => {
+  it("signed out, a report's own page goes to My activity, since only your own reports open there", async () => {
     fakeWorker({ user: null });
     const router = createMemoryRouter(routes, { initialEntries: ["/reports/hearst-street-sign"] });
     render(<RouterProvider router={router} />);
-    expect(await screen.findByText("Sign in to see your reports")).toBeInTheDocument();
+    expect(await screen.findByText("Sign in to see your activity")).toBeInTheDocument();
     expect(router.state.location.pathname).toBe("/reports");
   });
 
@@ -109,11 +109,11 @@ describe("Home", () => {
     }
   });
 
-  it("opens My reports from See all your reports", async () => {
+  it("opens My activity from See all your reports", async () => {
     const router = await renderHome();
 
     fireEvent.click(screen.getByRole("link", { name: "See all your reports" }));
-    expect(await screen.findByRole("heading", { level: 1, name: "My reports" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { level: 1, name: "My activity" })).toBeInTheDocument();
     expect(router.state.location.pathname).toBe("/reports");
   });
 
@@ -368,7 +368,7 @@ describe("Home", () => {
     expect(within(graffitiCard()).queryByText("Fixed")).not.toBeInTheDocument();
   });
 
-  it("joins a rabble and a campaign from Near you and lists both in My reports", async () => {
+  it("joins a rabble and a campaign from Near you and lists both in My activity", async () => {
     const router = await renderHome();
     let feed = within(screen.getByRole("region", { name: "Near you" }));
     const pothole = feed.getByRole("button", { name: feedCardNamed("Pothole in the bike lane") }).closest<HTMLElement>('[role="listitem"]')!;
@@ -385,7 +385,7 @@ describe("Home", () => {
     expect(feed.getByText("4 joined")).toBeInTheDocument();
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole("link", { name: "My reports" }));
+    fireEvent.click(screen.getByRole("link", { name: "My activity" }));
     expect(await screen.findByText("A drinking fountain at Oakes Field")).toBeInTheDocument();
     fireEvent.click(screen.getByText("Pothole in the bike lane"));
     expect(await screen.findByText(/5 joined/)).toBeInTheDocument();
@@ -408,7 +408,7 @@ describe("Home", () => {
     const card = feed.getByRole("button", { name: /A bench at the playground/ });
     expect(within(card).getByRole("img", { name: "Map pin" })).toBeInTheDocument();
     expect(feed.getByText("1 joined")).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("link", { name: "My reports" }));
+    fireEvent.click(screen.getByRole("link", { name: "My activity" }));
     fireEvent.click(await screen.findByText("A bench at the playground"));
     expect(await screen.findByRole("heading", { name: "A bench at the playground" })).toBeInTheDocument();
   });

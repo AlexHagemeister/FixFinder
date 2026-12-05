@@ -165,7 +165,7 @@ export function ProblemUpdateHistory() {
   const { findItem, updates, filedReports, setHistoryOpenFor } = useRabbleSession();
   const item = findItem("Rabble", id) ?? findItem("Problem", id);
   useEffect(() => setHistoryOpenFor(id), [id, setHistoryOpenFor]);
-  const back = useBack("My reports", "/reports");
+  const back = useBack("My activity", "/reports");
   const bottom = useRef<HTMLSpanElement>(null);
   useLayoutEffect(() => {
     bottom.current?.scrollIntoView?.({ block: "end", behavior: "instant" });

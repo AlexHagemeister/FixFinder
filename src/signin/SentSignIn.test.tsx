@@ -9,7 +9,7 @@ import { goTo } from "./go-to.ts";
 import { savePendingSignIn } from "./pending-sign-in.ts";
 
 // Photo to Sent with the Worker's data live (issue #74): signed out, nothing on the way asks to sign in, and Sent's
-// Save to My reports is the prompt; signed in, the report is saved on confirming it went out. The AI steps, the place
+// Save to My activity is the prompt; signed in, the report is saved on confirming it went out. The AI steps, the place
 // lookup, the mail app, and leaving for Google are stand-ins, and fetch answers for the Worker.
 
 vi.mock("leaflet", () => ({
@@ -112,7 +112,7 @@ async function photoToSent() {
 }
 
 describe("Saving a report on Sent", () => {
-  it("signed out, never asks on the way to Sent, and Save to My reports asks to sign in", async () => {
+  it("signed out, never asks on the way to Sent, and Save to My activity asks to sign in", async () => {
     await photoToSent();
     // Criterion 2: nothing on the way asked, and nothing was saved.
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
@@ -122,7 +122,7 @@ describe("Saving a report on Sent", () => {
     const save = within(screen.getByRole("region", { name: "Save your report" }));
     // Saving also makes the report public, and both Sent and the prompt say so.
     expect(save.getByText(/where anyone can see them/)).toBeInTheDocument();
-    fireEvent.click(save.getByRole("button", { name: "Save to My reports" }));
+    fireEvent.click(save.getByRole("button", { name: "Save to My activity" }));
     const prompt = within(screen.getByRole("dialog", { name: "Sign in to save your report" }));
     expect(prompt.getByText(/show on the problem’s page, where anyone can see them/)).toBeInTheDocument();
     fireEvent.click(prompt.getByRole("button", { name: "Sign in with Google" }));
@@ -149,8 +149,8 @@ describe("Saving a report on Sent", () => {
     expect(body.problemId).toBeUndefined();
     expect(body.locationDetail).toMatchObject({ latitude: 37.8716 });
     // The stand-in Worker refuses it here: Sent says so instead of quietly dropping it (Nielsen 1).
-    expect(await screen.findByText("Not saved to My reports")).toBeInTheDocument();
-    expect(screen.getByText("Your report wasn’t saved to My reports. Try again.")).toBeInTheDocument();
+    expect(await screen.findByText("Not saved to My activity")).toBeInTheDocument();
+    expect(screen.getByText("Your report wasn’t saved to My activity. Try again.")).toBeInTheDocument();
     expect(screen.queryByText("Sample")).not.toBeInTheDocument();
   });
 });

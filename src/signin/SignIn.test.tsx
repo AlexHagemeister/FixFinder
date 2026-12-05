@@ -189,7 +189,7 @@ describe("Sign-in prompts", () => {
     expect(await screen.findByRole("heading", { name: "Sent to Berkeley Public Works" })).toBeInTheDocument();
     await waitFor(() => expect(calls("/api/data/reports")).toHaveLength(1));
     expect(JSON.parse(String(calls("/api/data/reports")[0]![1]!.body))).toMatchObject({ id: "rep-1", photoId: "p1" });
-    expect(await screen.findByText("Added to My reports")).toBeInTheDocument();
+    expect(await screen.findByText("Added to My activity")).toBeInTheDocument();
   });
 });
 
@@ -208,28 +208,28 @@ describe("Visible feedback", () => {
   });
 });
 
-describe("Names, My reports, and Settings", () => {
+describe("Names, My activity, and Settings", () => {
   it("shows the Worker's name on a campaign comment", async () => {
     await renderAt("/campaign/fountain");
     const comments = within(await screen.findByRole("region", { name: "Comments" }));
     expect(await comments.findByText("Maya R.")).toBeInTheDocument();
   });
 
-  it("signed out, My reports invites sign-in and lists nothing", async () => {
+  it("signed out, My activity invites sign-in and lists nothing", async () => {
     await renderAt("/reports");
     await waitFor(() => expect(calls("/api/data/me", "GET").length).toBeGreaterThan(0));
-    expect(await screen.findByText("Sign in to see your reports")).toBeInTheDocument();
+    expect(await screen.findByText("Sign in to see your activity")).toBeInTheDocument();
     expect(screen.queryByRole("list", { name: /reports/ })).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Sign in with Google" }));
     await waitFor(() => expect(goTo).toHaveBeenCalled());
     expect(JSON.parse(String(calls("/api/auth/sign-in/social")[0]![1]!.body))).toMatchObject({ callbackURL: "/reports" });
   });
 
-  it("signed in, My reports shows the user's own, with no Sample chip", async () => {
+  it("signed in, My activity shows the user's own, with no Sample chip", async () => {
     signedIn = true;
     joined = true;
     await renderAt("/reports");
-    const list = await screen.findByRole("list", { name: "Your reports" });
+    const list = await screen.findByRole("list", { name: "Your activity" });
     expect(await within(list).findByText("A fountain at the park")).toBeInTheDocument();
     expect(screen.queryByText("Sample")).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Sign in with Google" })).not.toBeInTheDocument();

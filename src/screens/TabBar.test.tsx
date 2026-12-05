@@ -21,25 +21,25 @@ const tabBar = () => screen.getByRole("navigation", { name: "Main" });
 const tab = (name: string) => within(tabBar()).getByRole("link", { name });
 
 describe("Tab bar", () => {
-  it("shows Home, My reports, and Settings on Home, with Home marked as current", async () => {
+  it("shows Home, My activity, and Settings on Home, with Home marked as current", async () => {
     await renderAt("/");
 
     const names = within(tabBar())
       .getAllByRole("link")
       .map((link) => link.textContent);
-    expect(names).toEqual(["Home", "My reports", "Settings"]);
+    expect(names).toEqual(["Home", "My activity", "Settings"]);
     expect(tab("Home")).toHaveAttribute("aria-current", "page");
-    expect(tab("My reports")).not.toHaveAttribute("aria-current");
+    expect(tab("My activity")).not.toHaveAttribute("aria-current");
     expect(tab("Settings")).not.toHaveAttribute("aria-current");
   });
 
   it("opens each tab's screen when tapped, and marks that tab as current", async () => {
     const router = await renderAt("/");
 
-    fireEvent.click(tab("My reports"));
-    expect(await screen.findByRole("heading", { level: 1, name: "My reports" })).toBeInTheDocument();
+    fireEvent.click(tab("My activity"));
+    expect(await screen.findByRole("heading", { level: 1, name: "My activity" })).toBeInTheDocument();
     expect(router.state.location.pathname).toBe("/reports");
-    expect(tab("My reports")).toHaveAttribute("aria-current", "page");
+    expect(tab("My activity")).toHaveAttribute("aria-current", "page");
     expect(tab("Home")).not.toHaveAttribute("aria-current");
 
     fireEvent.click(tab("Settings"));
@@ -53,11 +53,11 @@ describe("Tab bar", () => {
   });
 });
 
-describe("My reports and Settings", () => {
-  it("My reports shows one list of your reports, rabbles, and campaigns, with no Sample chip", async () => {
+describe("My activity and Settings", () => {
+  it("My activity shows one list of your reports, rabbles, and campaigns, with no Sample chip", async () => {
     await renderAt("/reports");
 
-    const items = within(await screen.findByRole("list", { name: "Your reports" })).getAllByRole("listitem");
+    const items = within(await screen.findByRole("list", { name: "Your activity" })).getAllByRole("listitem");
     expect(screen.queryByText("Sample")).not.toBeInTheDocument();
     // Sam's three reports (one became the streetlight rabble), the bus shelter rabble, and the restrooms campaign.
     expect(items).toHaveLength(5);
@@ -78,21 +78,21 @@ describe("My reports and Settings", () => {
     expect(await screen.findByRole("heading", { level: 1, name: "Pothole" })).toBeInTheDocument();
   });
 
-  it("signed out, My reports invites sign-in instead of listing anything", async () => {
+  it("signed out, My activity invites sign-in instead of listing anything", async () => {
     fakeWorker({ user: null });
     await renderAt("/reports");
 
-    expect(await screen.findByText("Sign in to see your reports")).toBeInTheDocument();
+    expect(await screen.findByText("Sign in to see your activity")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Sign in with Google" })).toBeInTheDocument();
     expect(screen.queryByRole("list", { name: /reports/ })).not.toBeInTheDocument();
     expect(screen.queryByText("Sample")).not.toBeInTheDocument();
   });
 
-  it("signed in with nothing yet, My reports says No reports yet", async () => {
+  it("signed in with nothing yet, My activity says Nothing here yet", async () => {
     fakeWorker({ user: "seed-new" });
     await renderAt("/reports");
 
-    expect(await screen.findByText("No reports yet")).toBeInTheDocument();
+    expect(await screen.findByText("Nothing here yet")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Sign in with Google" })).not.toBeInTheDocument();
   });
 

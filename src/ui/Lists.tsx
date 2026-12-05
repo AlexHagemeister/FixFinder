@@ -91,7 +91,7 @@ export function SummaryRow({ photo, alt, title, meta }: { photo?: string; alt?: 
   );
 }
 
-/** Rows that each open something, in one card (Settings, My reports). */
+/** Rows that each open something, in one card (Settings, My activity). */
 export function Group({ children, label }: { children: ReactNode; label?: string }) {
   return <div className="ui-group" role="list" aria-label={label}>{children}</div>;
 }

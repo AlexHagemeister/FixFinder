@@ -19,4 +19,4 @@ To try the location map, use the sample photo, then choose **Change** on the Loc
 | File | What it shows |
 |---|---|
 | [system/prototype.html](system/prototype.html) | The design system's visual reference: every screen in the dark tech-blue style, from Home through Sent and a report's own page. See [DESIGN-SYSTEM.md](../DESIGN-SYSTEM.md) |
-| [prototypes/core-app.html](prototypes/core-app.html) | The core app: Home, My reports, and Settings tabs, and the report flow from photo to Report sent |
+| [prototypes/core-app.html](prototypes/core-app.html) | The core app: Home, My activity, and Settings tabs, and the report flow from photo to Report sent |

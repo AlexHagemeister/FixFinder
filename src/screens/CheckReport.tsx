@@ -67,7 +67,7 @@ export function CheckReport() {
   const testMode = isEmail ? testModeLine("check", result.channel.value) : isForm ? portalTestModeLine("check") : null;
   const copyNow = () => copyText(portalClipboardText(shownText, shownLocation?.location ?? null));
 
-  // Saves the report to My reports when the user is signed in. Signed out, nothing is saved here and Sent offers to save it, so nothing on the way to Sent asks the
+  // Saves the report to My activity when the user is signed in. Signed out, nothing is saved here and Sent offers to save it, so nothing on the way to Sent asks the
   // user to sign in (VISION invariant 3). Sent gets the report's id and text either way.
   function confirmFiled() {
     const reportId = rabbleReport?.reportId ?? crypto.randomUUID();

@@ -9,13 +9,13 @@ import { UnreachableScreen } from "./Unreachable.tsx";
 import { ProblemUpdateStatus } from "./ProblemUpdates.tsx";
 import { useBack } from "./use-back.ts";
 
-// Report detail: one report the user sent, opened from Home's Your latest reports or My reports. Its photo, its report
+// Report detail: one report the user sent, opened from Home's Your latest reports or My activity. Its photo, its report
 // status, who it went to, and the words the user sent, so they can check on it without remembering what they wrote
-// (Nielsen 6). Only the user's own saved reports open here; any other id goes to My reports. Layout from the
+// (Nielsen 6). Only the user's own saved reports open here; any other id goes to My activity. Layout from the
 // design-system prototype (design/system/prototype.html).
 export function ReportDetail() {
   const { id } = useParams();
-  const back = useBack("My reports", "/reports");
+  const back = useBack("My activity", "/reports");
   const { findReport, updates } = useRabbleSession();
   const report = findReport(id);
   if (report === "loading") return null;

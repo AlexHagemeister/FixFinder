@@ -31,7 +31,7 @@ import { useSignIn } from "../signin/SignIn.tsx";
 
 type CommunityEntry = Partial<OpenedFrom> & { offerReport?: boolean };
 
-// The page for one rabble, campaign, or problem, opened from My reports or from Home's Near you and Is this
+// The page for one rabble, campaign, or problem, opened from My activity or from Home's Near you and Is this
 // still there?. Back goes to whichever opened it.
 // Laid out like Report detail: the photo large, the title, and Report status (where it was sent and the latest problem
 // update). Then what members wrote: a rabble's or problem's reports, or a campaign's comments. Everything comes from
@@ -48,7 +48,7 @@ const PHOTO_URL = /^(\/|data:|blob:|https?:)/;
 export function CommunityPage({ kind }: { kind: FeedKind }) {
   const { id } = useParams();
   const { findItem } = useRabbleSession();
-  const back = useBack("My reports", "/reports");
+  const back = useBack("My activity", "/reports");
   // An earlier link to a problem still opens its detail after the problem becomes a rabble.
   const item = findItem(kind, id);
   if (item === "loading") return <Screen label="Loading"><Small><span role="status">Loading…</span></Small></Screen>;
@@ -61,7 +61,7 @@ function CommunityDetail({ item }: { item: SessionItem }) {
   const location = useLocation();
   const state = location.state as CommunityEntry | null;
   const navigate = useNavigate();
-  const back = useBack("My reports", "/reports");
+  const back = useBack("My activity", "/reports");
   const { startRabble, join, filedReports, updates, refusal } = useRabbleSession();
   const { guard } = useSignIn();
   const ownReports = filedReports.filter((report) => report.problemId === item.id);

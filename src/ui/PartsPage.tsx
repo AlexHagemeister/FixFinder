@@ -55,7 +55,7 @@ export function PartsPage() {
         <Dock
           tabs={[
             { to: "/parts", label: "Home", icon: "home" },
-            { to: "/reports", label: "My reports", icon: "list" },
+            { to: "/reports", label: "My activity", icon: "list" },
             { to: "/settings", label: "Settings", icon: "sliders" },
           ]}
           onTakePhoto={() => setToast("Take a photo")}
@@ -151,7 +151,7 @@ export function PartsPage() {
         </div>
       </Part>
 
-      <Part name="Photo button and tab bar" rule="At the bottom of this page. The tab bar shows only on Home, My reports, and Settings. One tap on the camera opens both ways to start a report.">
+      <Part name="Photo button and tab bar" rule="At the bottom of this page. The tab bar shows only on Home, My activity, and Settings. One tap on the camera opens both ways to start a report.">
         <Small>Try the camera button below.</Small>
       </Part>
 
@@ -215,7 +215,7 @@ export function PartsPage() {
 
       <Part name="Summary row" rule="One report summed up, photo beside what and where (Sent). It doesn't open, so it sits in Rows with no chevron. A note under a section heading sits right under it.">
         <div>
-          <SectionHead title="Added to My reports" />
+          <SectionHead title="Added to My activity" />
           <Small>Saved reports show on the problem&apos;s page, where anyone can see them.</Small>
           <Rows>
             <SummaryRow photo={pothole} alt="Your photo" title="Pothole" meta="2160 Shattuck Avenue, Berkeley" />
@@ -257,7 +257,7 @@ export function PartsPage() {
         </Group>
       </Part>
 
-      <Part name="Feed card" rule="A problem, rabble, or campaign in a feed (Near you, My reports). The top opens its page; the bottom row holds how many are in it and one action. Its kind is a grey chip; a green Fixed chip joins it while the newest problem update marks it fixed (Near you and My reports alike). At the top of its own page it loses its edge and chevron.">
+      <Part name="Feed card" rule="A problem, rabble, or campaign in a feed (Near you, My activity). The top opens its page; the bottom row holds how many are in it and one action. Its kind is a grey chip; a green Fixed chip joins it while the newest problem update marks it fixed (Near you and My activity alike). At the top of its own page it loses its edge and chevron.">
         <Feed label="Feed card examples">
           <FeedCard kind="Rabble" title="Deep pothole in the bike lane" place="Shattuck & Center · 0.1 mi" thumb={pothole} photos={5} count="12 joined" end={<Button variant="outline">Join the rabble</Button>} />
           <FeedCard kind="Rabble" yours title="Streetlight out" place="Telegraph & Dwight" thumb="Streetlight" photos={7} count="7 joined" />

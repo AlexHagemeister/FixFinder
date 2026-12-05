@@ -5,7 +5,7 @@ import { Icon, type IconName } from "./Icon.tsx";
 export type FeedKind = "Rabble" | "Campaign" | "Problem";
 
 /**
- * A problem, rabble, or campaign in a feed (Near you, My reports). The top opens its page, so it carries the chevron;
+ * A problem, rabble, or campaign in a feed (Near you, My activity). The top opens its page, so it carries the chevron;
  * the bottom row holds how many people are in it and one action or chip. `thumb` is a photo's URL, a short word
  * for a photo placeholder, or "pin" for a campaign with no photo.
  */

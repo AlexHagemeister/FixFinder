@@ -3,7 +3,7 @@ import { Button, Notice } from "../ui/index.ts";
 import { usePageRestored, useSignIn } from "./SignIn.tsx";
 
 /**
- * Sign in with Google, with no action waiting (not the sign-in prompt): My reports and Home's Your latest reports offer
+ * Sign in with Google, with no action waiting (not the sign-in prompt): My activity and Home's Your latest reports offer
  * it in their empty state. After Google the user lands back on `from`.
  */
 export function SignInButton({ from }: { from: string }) {

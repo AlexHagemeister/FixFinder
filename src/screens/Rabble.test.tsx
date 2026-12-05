@@ -18,7 +18,7 @@ async function renderAt(path: string) {
   render(<RouterProvider router={router} />);
   await screen.findByRole("main");
   if (path === "/") await screen.findByRole("region", { name: "Near you" });
-  else if (path === "/reports") await screen.findByRole("list", { name: "Your reports" });
+  else if (path === "/reports") await screen.findByRole("list", { name: "Your activity" });
   else await screen.findByRole("heading", { level: 1 });
   return router;
 }
@@ -87,7 +87,7 @@ describe("Rabble, campaign, and problem pages", () => {
     expect(newComment.compareDocumentPosition(latest) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(comments.getByText("5")).toBeInTheDocument();
     expect(screen.getByText("Civic Center Park · 6 joined")).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "My reports" }));
+    fireEvent.click(screen.getByRole("button", { name: "My activity" }));
     fireEvent.click(await screen.findByText("Public restrooms open"));
     expect(router.state.location.pathname).toBe("/campaign/civic-center-restrooms");
     expect(await screen.findByText("Keep one restroom open during community events.")).toBeInTheDocument();
@@ -106,13 +106,13 @@ describe("Rabble, campaign, and problem pages", () => {
     expect(screen.getByRole("img", { name: "Photo of the problem" })).toBeInTheDocument();
   });
 
-  it("opens from My reports", async () => {
+  it("opens from My activity", async () => {
     const router = await renderAt("/reports");
     fireEvent.click(screen.getByText("Public restrooms open"));
     expect(router.state.location.pathname).toBe("/campaign/civic-center-restrooms");
   });
 
-  it("starts a rabble from Home and lists it in My reports", async () => {
+  it("starts a rabble from Home and lists it in My activity", async () => {
     const router = await renderAt("/");
     const checkNearby = () => within(screen.getByRole("region", { name: "Is this still there?" }));
     fireEvent.click(checkNearby().getByRole("button", { name: /^Graffiti/ }));
@@ -132,7 +132,7 @@ describe("Rabble, campaign, and problem pages", () => {
     expect(router.state.location.pathname).toBe("/rabble/milvia-graffiti");
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Home" }));
-    fireEvent.click(screen.getByRole("link", { name: "My reports" }));
+    fireEvent.click(screen.getByRole("link", { name: "My activity" }));
     fireEvent.click(await screen.findByText("Graffiti by the bus stop"));
     expect(await screen.findByText(/2 joined/)).toBeInTheDocument();
   });
@@ -176,9 +176,9 @@ describe("Rabble, campaign, and problem pages", () => {
     fireEvent.click(screen.getByRole("link", { name: "Copy and open the form" }));
     submissionPrompt = within(await screen.findByRole("dialog", { name: "Did you submit the form?" }, WAIT));
     fireEvent.click(submissionPrompt.getByRole("button", { name: "Yes, I submitted it" }));
-    expect(await screen.findByRole("heading", { name: "Added to the rabble and My reports" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "Added to the rabble and My activity" })).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Done" }));
-    fireEvent.click(await screen.findByRole("link", { name: "My reports" }));
+    fireEvent.click(await screen.findByRole("link", { name: "My activity" }));
     fireEvent.click(screen.getByText("Pothole in the bike lane"));
     const reports = within(await screen.findByRole("region", { name: "Reports" }));
     expect(reports.getByText("The bike lane is blocked by a deep pothole.")).toBeInTheDocument();

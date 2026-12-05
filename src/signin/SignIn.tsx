@@ -38,7 +38,7 @@ const SignInContext = createContext<{
   needed: boolean;
   /** Runs `act` now when no sign-in is needed; otherwise opens the sign-in prompt, and sends `ask.action` on return. */
   guard: (ask: SignInAsk, act: () => void) => void;
-  /** Sign in with no action waiting (My reports, Settings). Resolves false, without leaving, when Google can't be reached. */
+  /** Sign in with no action waiting (My activity, Settings). Resolves false, without leaving, when Google can't be reached. */
   signInFrom: (path: string) => Promise<boolean>;
   /** True while app start is reading back an action from before Google, so a page waits instead of moving on. */
   checkingReturn: boolean;
@@ -65,7 +65,7 @@ function doneMessage(action: PendingAction): string {
     case "startRabble": return "You started a rabble";
     case "startCampaign": return "You started a campaign";
     case "addComment": return "Comment posted";
-    case "recordReport": return "Saved to My reports";
+    case "recordReport": return "Saved to My activity";
     default: return "Done";
   }
 }

@@ -45,7 +45,7 @@ The older screens still use the classes in `src/styles.css`, but those classes' 
 | A section with nothing in it yet | `EmptyState` (`icon`, `title`, and the next step as its children), in place of the section's list. Signed out, the next step is Sign in with Google; never sample content in its place |
 | A photo at the top of its own page (Report detail, rabble, campaign, problem) | `ReportPhoto` (`photos` for a count, no `src` for an empty box, `after` for Before and After side by side once fixed) |
 | A report in a list | `ReportRow` in a `Group` (one status line: Sent and the date, or Reported fixed with `fixed`) |
-| A problem, rabble, or campaign in a feed (Near you, My reports) | `FeedCard` in a `Feed`; `header` at the top of its own page. Set `reportedFixed` to show the green Fixed chip while the newest problem update marks it fixed; there is no other status. |
+| A problem, rabble, or campaign in a feed (Near you, My activity) | `FeedCard` in a `Feed`; `header` at the top of its own page. Set `reportedFixed` to show the green Fixed chip while the newest problem update marks it fixed; there is no other status. |
 | One report summed up, not opening (Sent) | `SummaryRow` in `Rows` |
 | Report status: where a report was sent and when, then the latest problem update (green check and green text once it is marked fixed). No steps: FixFinder can't see the city's case | `ReportStatus` (`compact` on a card, where `sentOn` gets its own line). On a page, `action` (Add update) and `history` (the Problem updates link) sit under it |
 | All reports and updates, in date order (Problem updates) | `HistoryTimeline` |

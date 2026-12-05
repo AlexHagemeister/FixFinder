@@ -616,8 +616,8 @@ describe("Report flow", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent(NOTICES.locationFailed);
 
     const tabBar = screen.getByRole("navigation", { name: "Main" });
-    fireEvent.click(within(tabBar).getByRole("link", { name: "My reports" }));
-    expect(await screen.findByRole("heading", { level: 1, name: "My reports" })).toBeInTheDocument();
+    fireEvent.click(within(tabBar).getByRole("link", { name: "My activity" }));
+    expect(await screen.findByRole("heading", { level: 1, name: "My activity" })).toBeInTheDocument();
     fireEvent.click(within(screen.getByRole("navigation", { name: "Main" })).getByRole("link", { name: "Home" }));
 
     expect(await screen.findByRole("heading", { level: 1, name: "See something broken?" })).toBeInTheDocument();
@@ -1580,14 +1580,14 @@ describe("Check the report", () => {
 
     // Nothing answers for the shared data here, so Sent says the report couldn't be saved, never a sample preview.
     const saved = screen.getByRole("region", { name: "Saved report" });
-    expect(within(saved).getByRole("heading", { name: "Not saved to My reports" })).toBeInTheDocument();
+    expect(within(saved).getByRole("heading", { name: "Not saved to My activity" })).toBeInTheDocument();
     expect(within(saved).getByRole("alert")).toHaveTextContent("FixFinder can’t reach its data right now");
     expect(within(saved).queryByText("Sample")).not.toBeInTheDocument();
     expect(within(saved).getByRole("img", { name: "Your photo" })).toHaveAttribute("src", "blob:photo");
     expect(within(saved).getByText("Overflowing trash can")).toBeInTheDocument();
     expect(within(saved).getByText("2160 Shattuck Avenue, Berkeley")).toBeInTheDocument();
     // It can't be saved, so Sent offers only Done.
-    expect(screen.queryByRole("button", { name: /My reports/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /My activity/ })).not.toBeInTheDocument();
 
     // Sent replaced Check the report in history, so Back can't reopen a live Submit for a report already sent.
     await act(() => router.navigate(-1));

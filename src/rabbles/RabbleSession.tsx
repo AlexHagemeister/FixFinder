@@ -15,7 +15,7 @@ import { formatDate, type ProblemUpdate, type ProblemUpdateKind } from "./update
 
 export type { FiledRabbleReport, SessionItem } from "./items.ts";
 
-// The demo's shared data for every screen: Near you, My reports, the problem, rabble, and campaign pages, problem
+// The demo's shared data for every screen: Near you, My activity, the problem, rabble, and campaign pages, problem
 // updates, campaign comments, and filed reports (issue #74).
 //
 // Everything comes from the Worker's /api/data/* routes (src/data/client.ts); there is no sample content. It is fetched
@@ -71,7 +71,7 @@ const NOT_DONE: Partial<Record<DataRouteName, string>> = {
   startRabble: "The rabble wasn’t started.",
   startCampaign: "Your campaign wasn’t started.",
   addComment: "Your comment wasn’t posted.",
-  recordReport: "Your report wasn’t saved to My reports.",
+  recordReport: "Your report wasn’t saved to My activity.",
 };
 
 const WHY: Partial<Record<DataErrorCode, string>> = {
@@ -330,7 +330,7 @@ const RabbleSessionContext = createContext<{
   nearby: SessionItem[];
   /** Home's Is this still there?. Null when there is nothing to ask about. */
   stillThere: StillThere | null;
-  /** My reports: the user's reports and the rabbles and campaigns they joined or started. Empty signed out. */
+  /** My activity: the user's reports and the rabbles and campaigns they joined or started. Empty signed out. */
   myItems: SessionItem[];
   /** Home's Your latest reports. Empty signed out. */
   latestReports: FiledRabbleReport[];
