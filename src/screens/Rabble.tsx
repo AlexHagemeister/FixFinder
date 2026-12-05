@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Navigate, useLocation, useNavigate, useParams, useSearchParams } from "react-router";
 import { useReportFlow } from "../flow/flow-context.ts";
 import { communityPhotoCount, useRabbleSession } from "../rabbles/RabbleSession.tsx";
-import { findItem, isOwnReport, type SampleItem } from "../rabbles/samples.ts";
+import { isOwnReport, type SampleItem } from "../rabbles/samples.ts";
 import { keptSummary, summarize, type Summary } from "../rabbles/summarize-rabble.ts";
 import {
   BackButton,
@@ -122,10 +122,10 @@ function SummarySection({ item, fail }: { item: SampleItem; fail: boolean }) {
 
 export function CommunityPage({ kind }: { kind: FeedKind }) {
   const { id } = useParams();
-  const { activity } = useRabbleSession();
-  const entry = activity.find((item) => item.id === id);
+  const { findItem } = useRabbleSession();
   // An earlier link to a problem still opens its detail after the problem becomes a rabble.
-  const item = entry?.kind === kind || (kind === "Problem" && entry?.kind === "Rabble") ? entry : findItem(kind, id);
+  const item = findItem(kind, id);
+  if (item === "loading") return null;
   if (!item) return <Navigate to="/reports" replace />;
   return <CommunityDetail key={`${kind}/${item.id}`} item={item} />;
 }

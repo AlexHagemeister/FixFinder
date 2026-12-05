@@ -22,6 +22,8 @@ export interface MemberPost {
   when: string;
   /** True for the user's own. */
   yours?: boolean;
+  /** True for made-up sample content, which the screens mark as a sample. */
+  sample?: boolean;
 }
 
 export interface SampleItem {
