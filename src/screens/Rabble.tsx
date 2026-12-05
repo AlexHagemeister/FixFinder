@@ -37,9 +37,9 @@ type CommunityEntry = Partial<OpenedFrom> & { offerReport?: boolean };
 // update). Then what members wrote: a rabble's or problem's reports, or a campaign's comments. Everything comes from
 // the shared demo data (RabbleSession).
 
-const WORDS: Record<FeedKind, { posts: string; join?: string }> = {
-  Rabble: { posts: "Reports", join: "Join the rabble" },
-  Campaign: { posts: "Comments", join: "Join campaign" },
+const WORDS: Record<FeedKind, { posts: string; join?: string; leave?: string }> = {
+  Rabble: { posts: "Reports", join: "Join the rabble", leave: "Leave rabble" },
+  Campaign: { posts: "Comments", join: "Join campaign", leave: "Leave campaign" },
   Problem: { posts: "Report" },
 };
 
@@ -62,7 +62,7 @@ function CommunityDetail({ item }: { item: SessionItem }) {
   const state = location.state as CommunityEntry | null;
   const navigate = useNavigate();
   const back = useBack("My activity", "/reports");
-  const { startRabble, join, filedReports, updates, refusal } = useRabbleSession();
+  const { startRabble, join, leave, joining, filedReports, updates, refusal } = useRabbleSession();
   const { guard } = useSignIn();
   const ownReports = filedReports.filter((report) => report.problemId === item.id);
   const { startReport } = useReportFlow();
@@ -71,6 +71,7 @@ function CommunityDetail({ item }: { item: SessionItem }) {
   const [offerReport, setOfferReport] = useState(Boolean(state?.offerReport));
   const [choosingPhoto, setChoosingPhoto] = useState(false);
   const [addingComment, setAddingComment] = useState(false);
+  const [askingLeave, setAskingLeave] = useState(false);
   const [rabblePhotoStatus, setRabblePhotoStatus] = useState<"loading" | "failed" | null>(null);
   const reportLocation = item.locationDetail && { location: item.place, detail: item.locationDetail };
   const rabblePhoto = PHOTO_URL.test(item.thumb) ? item.thumb : undefined;
@@ -116,6 +117,11 @@ function CommunityDetail({ item }: { item: SessionItem }) {
   }
 
   const words = WORDS[item.kind];
+  const yourReportHere = ownReports.length > 0 || item.posts.some((post) => post.yours);
+  // A report is public and part of its rabble, so a rabble the user filed a report in offers no Leave (decision, Dec 5).
+  const reportKeepsYou = item.kind === "Rabble" && (yourReportHere || Boolean(item.yourReport));
+  // Not while the join is still saving: a leave sent first would arrive before the join (Nielsen 5).
+  const canLeave = item.joinedByYou && Boolean(words.leave) && !reportKeepsYou && !joining[item.id];
   // The problem's reports from the Worker, plus any the user filed here that it hasn't confirmed yet.
   const reportTotal = (item.reportCount ?? item.posts.length) + ownReports.filter((report) => !report.saved).length;
 
@@ -145,7 +151,7 @@ function CommunityDetail({ item }: { item: SessionItem }) {
     })}>Start a rabble</Button>;
   }
 
-  // A refused join, start, or comment shows right above the button it came from (Nielsen 1).
+  // A refused join, leave, start, or comment shows right above the button it came from (Nielsen 1).
   const refusedHere = refusal && refusal.route !== "addUpdate" && refusal.route !== "undoUpdate" ? refusal.message : null;
   const actions = action || refusedHere ? <>{refusedHere && <Notice>{refusedHere}</Notice>}{action}</> : undefined;
 
@@ -165,9 +171,9 @@ function CommunityDetail({ item }: { item: SessionItem }) {
       <div className="ui-title-head">
         <div className="ui-title-row">
           <Chip tone="kind">{item.kind}</Chip>
-          {(ownReports.length > 0 || item.posts.some((post) => post.yours)) && <Chip tone="yours">Your report</Chip>}
+          {yourReportHere && <Chip tone="yours">Your report</Chip>}
           {item.joinedByYou && (
-            <Chip tone="ok" icon="check">
+            <Chip tone="ok" icon="check" onClick={canLeave ? () => setAskingLeave(true) : undefined}>
               Joined
             </Chip>
           )}
@@ -176,6 +182,7 @@ function CommunityDetail({ item }: { item: SessionItem }) {
         <Small>
           {item.place} · {item.joined === undefined ? reportsLabel(reportTotal) : `${item.joined} joined`}
         </Small>
+        {item.joinedByYou && reportKeepsYou && <Small>Your report is part of this rabble, so you stay in it.</Small>}
       </div>
       {item.kind !== "Campaign" && (
         <ProblemUpdateStatus problemId={item.id} backLabel={item.kind} sent={ownReports[0] ? sentLine(ownReports[0].responsibleParty, ownReports[0].filedAt) : item.submitted} />
@@ -212,6 +219,17 @@ function CommunityDetail({ item }: { item: SessionItem }) {
         </>
       )}>
         <Small>You’ve joined the rabble.</Small>
+      </Sheet>
+      <Sheet open={askingLeave && canLeave} onClose={() => setAskingLeave(false)} title={item.kind === "Campaign" ? "Leave this campaign?" : "Leave this rabble?"} actions={(
+        <>
+          <Button onClick={() => {
+            setAskingLeave(false);
+            leave(item);
+          }}>{words.leave}</Button>
+          <Button variant="text" onClick={() => setAskingLeave(false)}>Cancel</Button>
+        </>
+      )}>
+        <Small>{item.kind === "Campaign" ? "Your comments stay. " : ""}You can join again later.</Small>
       </Sheet>
       <Sheet open={choosingPhoto} onClose={closePhotoChoice} title="Photo for your report" actions={(
         <>

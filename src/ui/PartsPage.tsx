@@ -179,6 +179,12 @@ export function PartsPage() {
         </div>
       </Part>
 
+      <Part name="Tappable chip" rule="A chip with onClick is a button that opens a sheet about its state, like Joined opening Leave. The blue chevron says it opens; its tap target is 40 px tall.">
+        <div className="ui-part-row">
+          <Chip tone="ok" icon="check" onClick={() => {}}>Joined</Chip>
+        </div>
+      </Part>
+
       <Part name="Notice" rule="When something went wrong or needs the user. Says what happened and what to do next. Amber, never red.">
         <Notice alert={false}>FixFinder couldn't tell what the problem is from this photo.</Notice>
       </Part>

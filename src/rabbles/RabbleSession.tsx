@@ -68,6 +68,7 @@ const NOT_DONE: Partial<Record<DataRouteName, string>> = {
   addUpdate: "Your update wasn’t saved.",
   undoUpdate: "Your update wasn’t undone.",
   join: "You weren’t added.",
+  leave: "You didn’t leave.",
   startRabble: "The rabble wasn’t started.",
   startCampaign: "Your campaign wasn’t started.",
   addComment: "Your comment wasn’t posted.",
@@ -81,6 +82,7 @@ const WHY: Partial<Record<DataErrorCode, string>> = {
   "photo-too-large": "The photo is too large to save.",
   "not-a-member": "Only members can do that. Join first.",
   "not-found": "It isn’t there anymore.",
+  "has-report": "Your report is part of this rabble.",
 };
 
 /** The notice for an action the Worker refused for any reason other than sign-in. */
@@ -294,6 +296,10 @@ const RabbleSessionContext = createContext<{
   filedReports: FiledRabbleReport[];
   startRabble: (problem: SessionItem) => void;
   join: (item: SessionItem) => void;
+  /** Leaves a rabble or campaign the user joined. Shows straight away; taken back with a notice if the Worker refuses. */
+  leave: (item: SessionItem) => void;
+  /** Rabbles and campaigns whose join is still waiting on the Worker, which can't be left until it answers. */
+  joining: Record<string, true>;
   startCampaign: (goal: string, location: string, photo: File | null) => void;
   addUpdate: (problemId: string, kind: ProblemUpdateKind, text?: string) => string;
   undoUpdate: (problemId: string, updateId: string) => void;
@@ -367,6 +373,9 @@ export function RabbleSession({ children }: { children: ReactNode }) {
   const [needsSignIn, setNeedsSignIn] = useState<PendingAction | null>(null);
   const [ready, setReady] = useState(false);
   const [refusal, setRefusal] = useState<Refusal | null>(null);
+  /** Rabbles and campaigns the user is leaving, until the Worker answers: the joined count to show meanwhile. */
+  const [leaving, setLeaving] = useState<Record<string, number>>({});
+  const [joining, setJoining] = useState<Record<string, true>>({});
 
   const liveRef = useRef(liveData);
   liveRef.current = liveData;
@@ -480,7 +489,33 @@ export function RabbleSession({ children }: { children: ReactNode }) {
     if (item.kind === "Problem") return;
     const body = { kind: item.kind, id: item.id };
     const targets = item.kind === "Campaign" ? { campaign: item.id } : { problem: item.id };
-    void send({ route: "join", body }, () => client.join(body), targets, () => drop(item.id));
+    setJoining((current) => ({ ...current, [item.id]: true }));
+    void send({ route: "join", body }, () => client.join(body), targets, () => {
+      setJoining((current) => {
+        const next = { ...current };
+        delete next[item.id];
+        return next;
+      });
+      drop(item.id);
+    });
+  }
+
+  function leave(item: SessionItem) {
+    if (item.kind === "Problem" || item.joined === undefined || !item.joinedByYou) return;
+    // A join or start still on screen from this phone comes off too, and comes back if the Worker refuses the leave.
+    const earlier = activity.find((entry) => entry.id === item.id);
+    drop(item.id);
+    setLeaving((current) => ({ ...current, [item.id]: Math.max(0, item.joined! - 1) }));
+    const body = { kind: item.kind, id: item.id };
+    const targets = item.kind === "Campaign" ? { campaign: item.id } : { problem: item.id };
+    void send({ route: "leave", body }, () => client.leave(body), targets, (ok) => {
+      setLeaving((current) => {
+        const next = { ...current };
+        delete next[item.id];
+        return next;
+      });
+      if (!ok && earlier) add(earlier);
+    });
   }
 
   function startCampaign(goal: string, location: string, photo: File | null) {
@@ -619,7 +654,9 @@ export function RabbleSession({ children }: { children: ReactNode }) {
 
   // What the screens see: the Worker's data, with this phone's actions on top.
   const derived = useMemo(() => {
-    const overlay = (item: SessionItem) => activity.find((entry) => entry.id === item.id) ?? item;
+    // A leave the Worker hasn't confirmed yet shows as left: one fewer joined, and Join offered again.
+    const left = (item: SessionItem): SessionItem => leaving[item.id] === undefined ? item : { ...item, joined: leaving[item.id], joinedByYou: false };
+    const overlay = (item: SessionItem) => left(activity.find((entry) => entry.id === item.id) ?? item);
     const mine = (item: SessionItem, reports: FiledRabbleReport[]): SessionItem => ({
       ...item,
       reportCount: item.reportCount ?? item.posts.length,
@@ -663,6 +700,7 @@ export function RabbleSession({ children }: { children: ReactNode }) {
       } : null,
       myItems: me
         ? [...activity.filter((item) => !me.items.some((entry) => entry.id === item.id)), ...me.items.map((item) => overlay(fromFeed(item)))]
+          .filter((item) => leaving[item.id] === undefined)
           .map((item) => mine(item, filedReports))
         : [],
       filedReports,
@@ -681,7 +719,7 @@ export function RabbleSession({ children }: { children: ReactNode }) {
         // The problem route serves both a problem and its rabble, so either page opens it, as whatever it is now.
         if ((kind === "Campaign") !== (item.kind === "Campaign")) return undefined;
         // A join or start the Worker hasn't confirmed yet shows over the loaded page, keeping its reports and location.
-        return entry ? { ...item, kind: entry.kind, joined: entry.joined, joinedByYou: entry.joinedByYou } : item;
+        return left(entry ? { ...item, kind: entry.kind, joined: entry.joined, joinedByYou: entry.joinedByYou } : item);
       },
       findReport: (id: string | undefined): FiledRabbleReport | Pending | undefined => {
         const report = allReports.find((entry) => entry.id === id) ?? allReports.find((entry) => entry.problemId === id);
@@ -689,7 +727,7 @@ export function RabbleSession({ children }: { children: ReactNode }) {
         return me === undefined ? pending : undefined;
       },
     };
-  }, [liveData, activity, localReports, failed]);
+  }, [liveData, activity, localReports, failed, leaving]);
 
   const updates = useMemo(
     () => mergeUpdates(derived.baseUpdates, addedUpdates, removedUpdates),
@@ -697,7 +735,7 @@ export function RabbleSession({ children }: { children: ReactNode }) {
   );
 
   return <RabbleSessionContext.Provider value={{
-    activity, updates, campaignComments, filedReports: derived.filedReports, startRabble, join, startCampaign,
+    activity, updates, campaignComments, filedReports: derived.filedReports, startRabble, join, leave, joining, startCampaign,
     addUpdate, undoUpdate, lastSavedUpdate, rememberSavedUpdate, historyOpenFor, setHistoryOpenFor, addCampaignComment, recordRabbleReport,
     live,
     ready,

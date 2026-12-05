@@ -35,6 +35,12 @@ export const DATA_ROUTES = {
   startRabble: { method: "POST", path: "/api/data/rabbles", signIn: true },
   /** Join a rabble or campaign. Body: JoinRequest. Returns JoinResponse. Joining twice changes nothing. */
   join: { method: "POST", path: "/api/data/joins", signIn: true },
+  /**
+   * Leave a rabble or campaign: removes only the caller's own join. Body: LeaveRequest. Returns JoinResponse. Leaving
+   * twice, or leaving one never joined, changes nothing. A rabble the caller filed a report in can't be left: 409
+   * "has-report", since that report is part of the rabble. A campaign's starter can leave; the campaign stays.
+   */
+  leave: { method: "POST", path: "/api/data/leaves", signIn: true },
   /** Start a campaign; the starter is its first member. Body: StartCampaignRequest. Returns CampaignDetail. */
   startCampaign: { method: "POST", path: "/api/data/campaigns", signIn: true },
   /** Add a problem update. No sign-in and no author; rate-limited. Body: AddUpdateRequest. Returns AddUpdateResponse. */
@@ -98,13 +104,14 @@ export const LIMITS = {
 
 /**
  * Why a request failed. Status codes: sign-in-required 401; not-a-member 403; not-found 404; already-exists 409 (an id
- * taken by someone else); photo-too-large 413; rate-limited 429; too-long, empty, and invalid 400.
+ * taken by someone else); has-report 409 (leaving a rabble the user filed a report in); photo-too-large 413; rate-limited 429; too-long, empty, and invalid 400.
  */
 export type DataErrorCode =
   | "sign-in-required"
   | "not-a-member"
   | "not-found"
   | "already-exists"
+  | "has-report"
   | "photo-too-large"
   | "rate-limited"
   | "too-long"
@@ -257,7 +264,7 @@ export interface MyActivity {
   user: { id: string; name: string };
   /** The user's own reports, for Home's Your latest reports and Report detail. */
   reports: FiledReport[];
-  /** Problems the user reported, and rabbles and campaigns they joined or started. */
+  /** Problems the user reported, and rabbles and campaigns they are in (joined or started, and not left). */
   items: FeedItem[];
 }
 
@@ -270,6 +277,10 @@ export interface JoinRequest {
   id: string;
 }
 
+/** The same body as JoinRequest. */
+export type LeaveRequest = JoinRequest;
+
+/** Returned by join and leave: how many members it has now. */
 export interface JoinResponse {
   joinedCount: number;
 }

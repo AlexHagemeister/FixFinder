@@ -7,8 +7,17 @@ import { Icon, type IconName } from "./Icon.tsx";
  * yours: the user changed it (Your edit, Your pick). Told apart by an outline, not a new color.
  * ok: a step worked, or a problem was fixed.
  * kind: what something is in a feed (Rabble, Campaign, Problem). Grey, since it is a name, not a state.
+ * With onClick it is a button that opens a sheet about that state (Joined opens Leave): a blue chevron is its signifier,
+ * and its tap target is 40 px tall though it looks the same size.
  */
-export function Chip({ tone, icon, children }: { tone: "sample" | "yours" | "ok" | "kind"; icon?: IconName; children: ReactNode }) {
+export function Chip({ tone, icon, children, onClick }: { tone: "sample" | "yours" | "ok" | "kind"; icon?: IconName; children: ReactNode; onClick?: () => void }) {
+  if (onClick) return (
+    <button type="button" className={`ui-chip is-${tone} ui-chip-button`} onClick={onClick} aria-haspopup="dialog">
+      {icon && <Icon name={icon} size={11} strokeWidth={2.2} />}
+      {children}
+      <span className="ui-chip-chevron"><Icon name="chevron" size={11} strokeWidth={2.4} /></span>
+    </button>
+  );
   return (
     <span className={`ui-chip is-${tone}`}>
       {icon && <Icon name={icon} size={11} strokeWidth={2.2} />}

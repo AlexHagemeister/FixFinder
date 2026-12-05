@@ -333,6 +333,56 @@ describe("POST startRabble and join", () => {
   });
 });
 
+describe("POST leave", () => {
+  const memberIds = async (table: "rabble_members" | "campaign_members", column: "rabble_id" | "campaign_id", id: string) =>
+    (await db.prepare(`SELECT user_id FROM ${table} WHERE ${column} = ? ORDER BY user_id`).bind(id).all<{ user_id: string }>()).results.map((m) => m.user_id);
+
+  it("needs sign-in", async () => {
+    await fails(await call("POST", "/api/data/leaves", { body: { kind: "Campaign", id: "restrooms" } }), 401, "sign-in-required");
+  });
+
+  it("removes only the caller's join from a rabble, and repeating changes nothing", async () => {
+    await call("POST", "/api/data/joins", { as: "carol", body: { kind: "Rabble", id: "shelter" } });
+    expect(await ok<JoinResponse>(await call("POST", "/api/data/leaves", { as: "carol", body: { kind: "Rabble", id: "shelter" } }))).toEqual({ joinedCount: 2 });
+    expect(await ok<JoinResponse>(await call("POST", "/api/data/leaves", { as: "carol", body: { kind: "Rabble", id: "shelter" } }))).toEqual({ joinedCount: 2 });
+    expect(await memberIds("rabble_members", "rabble_id", "shelter")).toEqual(["u-alice", "u-bob"]);
+    const detail = await ok<ProblemDetail>(await call("GET", "/api/data/problems/shelter", { as: "carol" }));
+    expect(detail.item).toMatchObject({ kind: "Rabble", joinedCount: 2, joinedByYou: false });
+  });
+
+  it("refuses to let someone leave a rabble they filed a report in, and keeps their join", async () => {
+    await fails(await call("POST", "/api/data/leaves", { as: "alice", body: { kind: "Rabble", id: "shelter" } }), 409, "has-report");
+    await fails(await call("POST", "/api/data/leaves", { as: "bob", body: { kind: "Rabble", id: "shelter" } }), 409, "has-report");
+    expect(await memberIds("rabble_members", "rabble_id", "shelter")).toEqual(["u-alice", "u-bob"]);
+  });
+
+  it("lets a campaign's starter leave; the campaign, its starter, and its comments stay", async () => {
+    await call("POST", "/api/data/joins", { as: "carol", body: { kind: "Campaign", id: "restrooms" } });
+    expect(await ok<JoinResponse>(await call("POST", "/api/data/leaves", { as: "bob", body: { kind: "Campaign", id: "restrooms" } }))).toEqual({ joinedCount: 1 });
+    expect(await memberIds("campaign_members", "campaign_id", "restrooms")).toEqual(["u-carol"]);
+    const detail = await ok<CampaignDetail>(await call("GET", "/api/data/campaigns/restrooms", { as: "bob" }));
+    expect(detail.item).toMatchObject({ kind: "Campaign", joinedCount: 1, joinedByYou: false });
+    expect(detail.comments.map((c) => c.id)).toEqual(["c-1"]);
+    const campaign = await db.prepare("SELECT started_by FROM campaigns WHERE id = 'restrooms'").first<{ started_by: string }>();
+    expect(campaign!.started_by).toBe("u-bob");
+  });
+
+  it("takes the item off My activity", async () => {
+    await call("POST", "/api/data/joins", { as: "carol", body: { kind: "Campaign", id: "restrooms" } });
+    await call("POST", "/api/data/joins", { as: "carol", body: { kind: "Rabble", id: "shelter" } });
+    await call("POST", "/api/data/leaves", { as: "carol", body: { kind: "Campaign", id: "restrooms" } });
+    await call("POST", "/api/data/leaves", { as: "carol", body: { kind: "Rabble", id: "shelter" } });
+    const me = await ok<MyActivity>(await call("GET", "/api/data/me", { as: "carol" }));
+    expect(me.items.map((item) => item.id)).toEqual(["pothole"]);
+  });
+
+  it("refuses a problem with no rabble, an unknown campaign, or a bad kind", async () => {
+    await fails(await call("POST", "/api/data/leaves", { as: "carol", body: { kind: "Rabble", id: "pothole" } }), 404, "not-found");
+    await fails(await call("POST", "/api/data/leaves", { as: "carol", body: { kind: "Campaign", id: "nope" } }), 404, "not-found");
+    await fails(await call("POST", "/api/data/leaves", { as: "carol", body: { kind: "Problem", id: "pothole" } }), 400, "invalid");
+  });
+});
+
 describe("POST startCampaign", () => {
   const campaign = { id: "fountain", goal: "A drinking fountain", location: "Oakes Field", latitude: 37.88, longitude: -122.27, photoId: "ph-1" };
 
