@@ -9,7 +9,7 @@ import { joinAction, startRabbleAction } from "../signin/actions.ts";
 import { useSignIn } from "../signin/SignIn.tsx";
 import {
   BrandRow, Button, Carousel, Chip, Display, Feed, FeedCard, Highlight, Notice, ReportCard, Row, Rows, Screen, SectionHead,
-  SeeAllCard,
+  SeeAllCard, Small,
 } from "../ui/index.ts";
 import { ProblemUpdateEditor, UpdateAction, UpdateConfirmation, updatePreview, useUpdateConfirmation } from "./ProblemUpdates.tsx";
 import { submittedLine } from "./samples.ts";
@@ -25,7 +25,7 @@ const UPDATE_ROUTES: ReadonlySet<DataRouteName> = new Set(["addUpdate", "undoUpd
 
 export function Home() {
   const { notice } = useReportFlow();
-  const { live, nearby, stillThere, latestReports, join, startRabble, filedReports, updates, refusal } = useRabbleSession();
+  const { live, ready, nearby, stillThere, latestReports, join, startRabble, filedReports, updates, refusal } = useRabbleSession();
   const { guard } = useSignIn();
   const navigate = useNavigate();
   const { hash } = useLocation();
@@ -51,6 +51,10 @@ export function Home() {
 
       <section className="ui-bleed" aria-label="Your latest reports">
         <SectionHead title="Your latest reports" />
+        {/* Signed in with no reports yet: say so, instead of a lone See all card that leads to an empty list. */}
+        {ready && latestReports.length === 0 ? (
+          <Small>You haven’t sent any reports yet. Tap the camera to report a problem.</Small>
+        ) : (
         <Carousel>
           {latestReports.map((report) => {
             const update = updates[report.problemId ?? report.id]?.[0];
@@ -71,6 +75,7 @@ export function Home() {
           })}
           <SeeAllCard to="/reports">See all your reports</SeeAllCard>
         </Carousel>
+        )}
       </section>
 
       <section id="near-you" ref={nearbySection} aria-label="Near you">

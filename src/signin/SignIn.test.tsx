@@ -237,6 +237,14 @@ describe("Names, My reports, and Settings", () => {
     expect(screen.queryByRole("button", { name: "Sign in with Google" })).not.toBeInTheDocument();
   });
 
+  it("signed in with no reports, Home says so instead of a lone See all card", async () => {
+    signedIn = true;
+    await renderAt("/");
+    const latest = within(await screen.findByRole("region", { name: "Your latest reports" }));
+    expect(await latest.findByText(/haven’t sent any reports yet/)).toBeInTheDocument();
+    expect(latest.queryByText("See all your reports")).not.toBeInTheDocument();
+  });
+
   it("signed in, Settings shows the account's name and signs out", async () => {
     signedIn = true;
     await renderAt("/settings");
