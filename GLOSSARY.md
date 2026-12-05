@@ -117,15 +117,12 @@ The page for one report the user sent, opened from Home's Your latest reports: i
 FixFinder's own settings tab and screen: the account (Sign in with Google, or the account's name and Sign out) and the Privacy page. It has no rows that do nothing. The phone's settings are always "the Settings app" or "your phone's settings", never just "Settings".
 _Avoid_: preferences, options
 
-**Can't reach FixFinder**:
-What Home, My reports, and the pages for a report, rabble, campaign, or problem show when the Worker doesn't answer for the shared demo data: a notice that FixFinder can't reach its data, and Try again. No screen shows made-up content in its place. Not the same as "can't reach the photo reader", which is about the AI step on Result.
-
 **Parts page**:
 The page at `/parts` that shows every part of the design system in `src/ui/`, each with its rule. It is for the team and its agents, not for users. See [DESIGN-SYSTEM.md](DESIGN-SYSTEM.md).
 _Avoid_: storybook, style guide, component gallery
 
 **Try again**:
-Result's main next step when FixFinder couldn't reach the photo reader. It reads the same photo again. When a lookup of the responsible party fails, Try again in that row looks it up again. On Can't reach FixFinder, it asks the Worker for the shared demo data again.
+Result's main next step when FixFinder couldn't reach the photo reader. It reads the same photo again. When a lookup of the responsible party fails, Try again in that row looks it up again.
 _Avoid_: retry, reload
 
 **Describe it yourself**:

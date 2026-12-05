@@ -56,7 +56,7 @@ export function Settings() {
         </section>
       )}
       <Group label="About">
-        <GroupRow icon="user" title="Privacy" onClick={() => navigate("/privacy", { state: { backLabel: "Settings" } })} />
+        <GroupRow icon="shield" title="Privacy" onClick={() => navigate("/privacy", { state: { backLabel: "Settings" } })} />
       </Group>
     </Screen>
   );
