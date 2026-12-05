@@ -8,6 +8,7 @@ const STATUS: Record<DataErrorCode, number> = {
   "not-a-member": 403,
   "not-found": 404,
   "already-exists": 409,
+  "has-report": 409,
   "photo-too-large": 413,
   "rate-limited": 429,
   "too-long": 400,

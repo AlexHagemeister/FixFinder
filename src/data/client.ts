@@ -24,6 +24,7 @@ import {
   type FeedResponse,
   type JoinRequest,
   type JoinResponse,
+  type LeaveRequest,
   type MyActivity,
   type ProblemDetail,
   type RecordReportRequest,
@@ -44,7 +45,7 @@ export type DataResult<T> =
   | { ok: false; reason: "unavailable" };
 
 const ERROR_CODES: ReadonlySet<string> = new Set<DataErrorCode>([
-  "sign-in-required", "not-a-member", "not-found", "already-exists", "photo-too-large", "rate-limited", "too-long",
+  "sign-in-required", "not-a-member", "not-found", "already-exists", "has-report", "photo-too-large", "rate-limited", "too-long",
   "empty", "invalid",
 ]);
 
@@ -135,6 +136,10 @@ export function startRabble(body: StartRabbleRequest) {
 
 export function join(body: JoinRequest) {
   return request<JoinResponse>("join", { body });
+}
+
+export function leave(body: LeaveRequest) {
+  return request<JoinResponse>("leave", { body });
 }
 
 export function startCampaign(body: StartCampaignRequest) {

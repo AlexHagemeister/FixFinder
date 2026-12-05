@@ -1,8 +1,9 @@
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import * as photoReader from "../lookup/describe-photo.ts";
 import * as portalHandoff from "../flow/portal-handoff.ts";
+import { refusalMessage } from "../rabbles/RabbleSession.tsx";
 import { routes } from "../routes.tsx";
 import { fakeWorker, type FakeWorker } from "../test/fake-worker.ts";
 
@@ -226,4 +227,85 @@ describe("Rabble, campaign, and problem pages", () => {
     fireEvent.click(card);
     expect(await screen.findByLabelText("3 photos")).toBeInTheDocument();
   }, 10_000);
+});
+
+describe("Leaving a rabble or campaign (#82)", () => {
+  it("Joined opens a sheet with Leave rabble and Cancel; Cancel keeps the join", async () => {
+    await renderAt("/rabble/university-bus-shelter");
+    expect(screen.getByText(/3 joined/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Joined" }));
+    const sheet = within(screen.getByRole("dialog", { name: "Leave this rabble?" }));
+    expect(sheet.getByRole("button", { name: "Leave rabble" })).toBeInTheDocument();
+    fireEvent.click(sheet.getByRole("button", { name: "Cancel" }));
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Joined" })).toBeInTheDocument();
+    expect(screen.getByText(/3 joined/)).toBeInTheDocument();
+    expect(worker.calls).not.toContain("POST /api/data/leaves");
+  });
+
+  it("Leave drops the count by one, offers Join again, and takes the rabble off My activity", async () => {
+    const router = await renderAt("/rabble/university-bus-shelter");
+    fireEvent.click(screen.getByRole("button", { name: "Joined" }));
+    fireEvent.click(within(screen.getByRole("dialog", { name: "Leave this rabble?" })).getByRole("button", { name: "Leave rabble" }));
+    expect(screen.getByText(/2 joined/)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Join the rabble" })).toBeInTheDocument();
+    expect(screen.queryByText("Joined")).not.toBeInTheDocument();
+    await waitFor(() => expect(worker.calls).toContain("POST /api/data/leaves"));
+    // Still left once the Worker's answer has come back.
+    const loads = () => worker.calls.filter((call) => call === "GET /api/data/problems/university-bus-shelter").length;
+    await waitFor(() => expect(loads()).toBeGreaterThan(1));
+    expect(screen.getByText(/2 joined/)).toBeInTheDocument();
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+
+    await router.navigate("/reports");
+    const activity = within(await screen.findByRole("list", { name: "Your activity" }));
+    expect(activity.queryByText("Bus shelter smashed")).not.toBeInTheDocument();
+    expect(activity.getByText("Public restrooms open")).toBeInTheDocument();
+  });
+
+  it("a refused leave says so on the page and keeps the join", async () => {
+    await renderAt("/campaign/civic-center-restrooms");
+    expect(screen.getByText(/6 joined/)).toBeInTheDocument();
+    worker.setDown(true);
+    fireEvent.click(screen.getByRole("button", { name: "Joined" }));
+    fireEvent.click(within(screen.getByRole("dialog", { name: "Leave this campaign?" })).getByRole("button", { name: "Leave campaign" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("You didn’t leave. FixFinder couldn’t reach its server. Try again.");
+    expect(screen.getByRole("button", { name: "Joined" })).toBeInTheDocument();
+    expect(screen.getByText(/6 joined/)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Add comment" })).toBeInTheDocument();
+  });
+
+  it("names why a leave was refused when the Worker says the user's report is part of the rabble", () => {
+    expect(refusalMessage("leave", { ok: false, reason: "error", status: 409, error: "has-report" }))
+      .toBe("You didn’t leave. Your report is part of this rabble.");
+  });
+
+  it("a rabble you filed a report in offers no Leave, and says why in one line", async () => {
+    await renderAt("/rabble/telegraph-streetlight");
+    expect(screen.getByText("Joined")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Joined" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Leave/ })).not.toBeInTheDocument();
+    expect(screen.getByText("Your report is part of this rabble, so you stay in it.")).toBeInTheDocument();
+  });
+
+  it("a campaign's starter can leave it, and the campaign stays", async () => {
+    worker = fakeWorker({ user: "seed-marcus" });
+    const router = await renderAt("/campaign/civic-center-restrooms");
+    expect(screen.getByText(/6 joined/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Joined" }));
+    fireEvent.click(within(screen.getByRole("dialog", { name: "Leave this campaign?" })).getByRole("button", { name: "Leave campaign" }));
+    expect(screen.getByText(/5 joined/)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Join campaign" })).toBeInTheDocument();
+    await waitFor(() => expect(worker.calls).toContain("POST /api/data/leaves"));
+
+    // Opened again, from the Worker's copy: the campaign and its comments stay, one member fewer.
+    await router.navigate("/reports");
+    await screen.findByRole("list", { name: "Your activity" });
+    expect(screen.queryByText("Public restrooms open")).not.toBeInTheDocument();
+    await router.navigate("/campaign/civic-center-restrooms");
+    expect(await screen.findByRole("heading", { level: 1, name: "Public restrooms open" })).toBeInTheDocument();
+    expect(await screen.findByText(/5 joined/)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Join campaign" })).toBeInTheDocument();
+    expect(within(screen.getByRole("region", { name: "Comments" })).getByText("4")).toBeInTheDocument();
+  });
 });

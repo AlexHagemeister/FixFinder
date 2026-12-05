@@ -53,6 +53,7 @@ The older screens still use the classes in `src/styles.css`, but those classes' 
 | Steps the user takes elsewhere | `NumberedSteps` |
 | Text the user sent, shown back | `Quote` |
 | A label beside a field name | `Chip` (`sample`, `yours`, `ok`, `kind` for Rabble, Campaign, Problem) |
+| A state chip that opens a sheet about it (Joined opens Leave) | `Chip` with `onClick`: a button with a blue chevron and a 40 px tap target |
 | Something went wrong | `Notice`; `BigMark` at the top of a screen that stops the flow |
 | A question FixFinder can't answer | `Sheet` |
 | A quick confirmation | `Toast` |

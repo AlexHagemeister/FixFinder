@@ -285,6 +285,17 @@ export function fakeWorker({ user = "seed-sam" }: FakeWorkerOptions = {}): FakeW
       members.add(me);
       return json({ joinedCount: members.size });
     }
+    if (path === "/api/data/leaves") {
+      const request = body() as unknown as JoinRequest;
+      const members = request.kind === "Campaign" ? campaigns.get(request.id)?.members : rabbles.get(request.id);
+      if (!members) return fail("not-found", 404);
+      // As the Worker: a rabble the user filed a report in can't be left.
+      if (request.kind === "Rabble" && reports.some((report) => report.problemId === request.id && report.userId === me)) {
+        return fail("has-report", 409);
+      }
+      members.delete(me);
+      return json({ joinedCount: members.size });
+    }
     if (path === "/api/data/campaigns") {
       const request = body() as unknown as StartCampaignRequest;
       const campaign: Campaign = {

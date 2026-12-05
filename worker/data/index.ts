@@ -270,6 +270,41 @@ const join: Handler = async ({ request, env, user }) => {
   throw new DataRequestError("invalid", 'kind must be "Rabble" or "Campaign".');
 };
 
+// Leaving removes only the caller's own join, never their reports, photos, comments, or problem updates. A rabble the
+// caller filed a report in can't be left, since that report is public and part of the rabble. A campaign's starter
+// leaves like any member; the campaign and its started_by stay. Leaving one not joined changes nothing, so a replay
+// after sign-in is safe.
+const leave: Handler = async ({ request, env, user }) => {
+  const me = signedIn(user);
+  const body = await readJsonObject(request);
+  const id = requiredId(body, "id");
+  const db = env.DEMO_DB;
+  if (body.kind === "Rabble") {
+    const exists = await db.prepare("SELECT 1 AS one FROM rabbles WHERE problem_id = ?").bind(id).first();
+    if (!exists) throw new DataRequestError("not-found", "No rabble with that id.");
+    const reported = await db
+      .prepare("SELECT 1 AS one FROM reports WHERE problem_id = ? AND user_id = ? UNION SELECT 1 FROM problems WHERE id = ? AND reported_by = ?")
+      .bind(id, me.id, id, me.id)
+      .first();
+    if (reported) throw new DataRequestError("has-report", "Your report is part of this rabble.");
+    const [, count] = await db.batch<{ n: number }>([
+      db.prepare("DELETE FROM rabble_members WHERE rabble_id = ? AND user_id = ?").bind(id, me.id),
+      db.prepare("SELECT COUNT(*) AS n FROM rabble_members WHERE rabble_id = ?").bind(id),
+    ]);
+    return json<JoinResponse>({ joinedCount: count!.results[0]!.n });
+  }
+  if (body.kind === "Campaign") {
+    const exists = await db.prepare("SELECT 1 AS one FROM campaigns WHERE id = ?").bind(id).first();
+    if (!exists) throw new DataRequestError("not-found", "No campaign with that id.");
+    const [, count] = await db.batch<{ n: number }>([
+      db.prepare("DELETE FROM campaign_members WHERE campaign_id = ? AND user_id = ?").bind(id, me.id),
+      db.prepare("SELECT COUNT(*) AS n FROM campaign_members WHERE campaign_id = ?").bind(id),
+    ]);
+    return json<JoinResponse>({ joinedCount: count!.results[0]!.n });
+  }
+  throw new DataRequestError("invalid", 'kind must be "Rabble" or "Campaign".');
+};
+
 async function photoExists(db: D1Database, photoId: string): Promise<boolean> {
   return (await db.prepare("SELECT 1 AS one FROM photos WHERE id = ?").bind(photoId).first()) !== null;
 }
@@ -541,6 +576,7 @@ const HANDLERS: Record<DataRouteName, Handler> = {
   myActivity,
   startRabble,
   join,
+  leave,
   startCampaign,
   addUpdate,
   undoUpdate,

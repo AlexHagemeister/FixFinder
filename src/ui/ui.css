@@ -110,6 +110,10 @@
 .ui-chip.is-yours { border: 1px solid var(--ui-edge-strong); color: var(--ui-fg); }
 .ui-chip.is-ok { background: var(--ui-success-soft); color: var(--ui-success); }
 .ui-chip.is-kind { background: var(--ui-surface-2); color: var(--ui-fg); text-transform: uppercase; letter-spacing: 0.06em; font-size: 10px; }
+/* A chip you can tap: same look, a blue chevron pointing down at the sheet it opens, and a 40 px tap target (rule 8). */
+.ui-chip-button { position: relative; cursor: pointer; font-family: inherit; border: 0; background: transparent; }
+.ui-chip-button::before { content: ""; position: absolute; inset: -9px -4px; }
+.ui-chip-chevron { display: inline-flex; color: var(--ui-accent); transform: rotate(90deg); }
 .ui-fixed-check { display: inline-grid; place-items: center; flex-shrink: 0; width: 1.2em; height: 1.2em; border-radius: 50%; background: var(--ui-success); color: var(--ui-ink); }
 
 /* ---------- Notice and big mark ---------- */
