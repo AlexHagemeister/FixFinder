@@ -6,7 +6,8 @@
 // Modeled on Potato's config (sliding 60-day sessions, Google's account picker, telemetry off).
 
 import { betterAuth } from "better-auth";
-import { ALLOWED_HOSTS, isAllowedHost, isLoopbackHostname, requestHostname } from "./hosts.ts";
+import { oAuthProxy } from "better-auth/plugins";
+import { ALLOWED_HOSTS, isAllowedHost, isLoopbackHostname, LIVE_ORIGIN, requestHostname } from "./hosts.ts";
 import { handleTestSession, TEST_SESSION_PATH, type TestSessionEnv } from "./test-session.ts";
 
 export interface AuthEnv extends TestSessionEnv {
@@ -16,6 +17,11 @@ export interface AuthEnv extends TestSessionEnv {
   BETTER_AUTH_SECRET?: string;
   GOOGLE_CLIENT_ID?: string;
   GOOGLE_CLIENT_SECRET?: string;
+  /**
+   * The key the live site and previews share to pass a Google sign-in from one to the other (the relay below). Set on
+   * both; without it they fall back to BETTER_AUTH_SECRET, which works only if theirs match.
+   */
+  OAUTH_PROXY_SECRET?: string;
 }
 
 export const AUTH_BASE_PATH = "/api/auth";
@@ -37,6 +43,7 @@ export function createAuth(request: Request, env: AuthEnv) {
   if (!secret || !clientId || !clientSecret) {
     throw new AuthNotConfiguredError("BETTER_AUTH_SECRET, GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET must all be set");
   }
+  const local = isLoopbackHostname(requestHostname(request));
   return betterAuth({
     appName: "FixFinder",
     secret,
@@ -44,7 +51,7 @@ export function createAuth(request: Request, env: AuthEnv) {
       allowedHosts: ALLOWED_HOSTS,
       // Set the protocol rather than leave it on "auto". With "auto", Better Auth picks secure cookies by NODE_ENV,
       // which a Worker doesn't have, so the live site would get cookies without Secure. Only localhost is plain http.
-      protocol: isLoopbackHostname(requestHostname(request)) ? "http" : "https",
+      protocol: local ? "http" : "https",
     },
     basePath: AUTH_BASE_PATH,
     // The D1 binding itself: Better Auth detects it and uses its Kysely D1 dialect, with batch() for atomic writes.
@@ -57,6 +64,11 @@ export function createAuth(request: Request, env: AuthEnv) {
         prompt: "select_account",
       },
     },
+    // The relay: Google accepts only a few callback addresses, so a preview sends Google's answer to the live site,
+    // which passes it back to the preview, encrypted with OAUTH_PROXY_SECRET, to sign in there. On the live site the
+    // relay only passes answers on, and its own sign-in is unchanged. Localhost is registered with Google itself and
+    // has no copy of the shared secret, so it signs in directly.
+    plugins: local ? [] : [oAuthProxy({ productionURL: LIVE_ORIGIN, secret: env.OAUTH_PROXY_SECRET || undefined })],
     session: {
       expiresIn: SESSION_EXPIRES_IN,
       updateAge: SESSION_UPDATE_AGE,

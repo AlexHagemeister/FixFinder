@@ -15,11 +15,12 @@ export function isLoopbackHostname(hostname: string): boolean {
 }
 
 const LIVE_HOST = "fixfinder.alexhagemeister.workers.dev";
+/** The live site, where Google sends every sign-in from the live site and previews (the relay in index.ts). */
+export const LIVE_ORIGIN = `https://${LIVE_HOST}`;
 
 /**
  * The hosts sign-in answers on, as Better Auth patterns: live, every branch preview, and any localhost port. Google
- * accepts only the live host, the issue-74 preview, and localhost:5173 as callbacks, so sign-in on other previews
- * fails at Google.
+ * accepts only a few callbacks, so previews sign in through the live site's (the relay in index.ts).
  */
 export const ALLOWED_HOSTS = [LIVE_HOST, `*-${LIVE_HOST}`, "localhost:*"];
 

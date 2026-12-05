@@ -1,7 +1,7 @@
 // @vitest-environment node
 // Sign-in on the Worker (issue #74) against a real local D1 with the migrations-demo/ schema (see data/test-db.ts).
 // Placeholder secrets only: nothing here reaches Google.
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { emptyTestDb, startTestDb } from "../data/test-db.ts";
 import { isAllowedHost } from "./hosts.ts";
 import { currentUser, handleAuthRequest, type AuthEnv } from "./index.ts";
@@ -227,7 +227,8 @@ describe("Better Auth's routes", () => {
   it("uses https and Secure cookies on the live site and previews, even for a request that arrived over http", async () => {
     for (const host of [LIVE, PREVIEW]) {
       const { url, setCookie } = await socialSignIn(host, "http");
-      expect(url.searchParams.get("redirect_uri")).toBe(`https://${host}/api/auth/callback/google`);
+      // Previews too send Google back to the live site, which Google accepts (the relay).
+      expect(url.searchParams.get("redirect_uri")).toBe(`https://${LIVE}/api/auth/callback/google`);
       expect(setCookie).toContain("__Secure-better-auth.");
       expect(setCookie).toContain("Secure");
     }
@@ -244,6 +245,91 @@ describe("Better Auth's routes", () => {
   it("answers 503 when a secret is missing, rather than signing with a default secret", async () => {
     const response = await handleAuthRequest(localRequest("/api/auth/ok"), env({ GOOGLE_CLIENT_SECRET: undefined }));
     expect(response.status).toBe(503);
+  });
+});
+
+describe("Signing in on a preview through the live site (the relay)", () => {
+  const RELAY_ENV = () => env({ OAUTH_PROXY_SECRET: "test-relay-secret-shared-by-live-and-previews" });
+  /** An unsigned id token: the Google provider only decodes the one Google's token endpoint returns. */
+  const idToken = (claims: Record<string, unknown>) =>
+    ["{\"alg\":\"none\"}", JSON.stringify(claims)].map((part) => Buffer.from(part).toString("base64url")).join(".") + ".";
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it("signs the user in on the preview, and creates no session on the live site", async () => {
+    // Google's token endpoint, as the live site calls it with the code.
+    const tokenCalls: string[] = [];
+    vi.stubGlobal("fetch", vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      tokenCalls.push(String(init?.body ?? ""));
+      expect(String(input instanceof Request ? input.url : input)).toBe("https://oauth2.googleapis.com/token");
+      return Response.json({
+        access_token: "test-access-token",
+        token_type: "Bearer",
+        expires_in: 3600,
+        id_token: idToken({ sub: "google-123", email: "new.person@example.com", email_verified: true, name: "New Person" }),
+      });
+    }));
+
+    // 1. Sign-in starts on the preview.
+    const start = await handleAuthRequest(
+      new Request(`https://${PREVIEW}/api/auth/sign-in/social`, {
+        method: "POST",
+        headers: { host: PREVIEW, origin: `https://${PREVIEW}`, "content-type": "application/json" },
+        body: JSON.stringify({ provider: "google", callbackURL: "/sent?signed-in=1" }),
+      }),
+      RELAY_ENV(),
+    );
+    const google = new URL(((await start.json()) as { url: string }).url);
+    expect(google.searchParams.get("redirect_uri")).toBe(`https://${LIVE}/api/auth/callback/google`);
+
+    // 2. Google answers at the live site, which passes the answer back to the preview without signing anyone in.
+    const atLive = await handleAuthRequest(
+      new Request(`https://${LIVE}/api/auth/callback/google?code=test-code&state=${encodeURIComponent(google.searchParams.get("state")!)}`, {
+        headers: { host: LIVE },
+      }),
+      RELAY_ENV(),
+    );
+    expect(atLive.status).toBe(302);
+    const back = new URL(atLive.headers.get("location")!);
+    expect(back.origin).toBe(`https://${PREVIEW}`);
+    expect(back.pathname).toBe("/api/auth/callback/google/oauth-proxy");
+    expect(atLive.headers.get("set-cookie") ?? "").not.toContain("session_token");
+    expect(tokenCalls[0]).toContain(encodeURIComponent(`https://${LIVE}/api/auth/callback/google`));
+
+    // 3. The preview opens the answer, signs the user in there, and lands where sign-in started.
+    const atPreview = await handleAuthRequest(
+      new Request(back, { headers: { host: PREVIEW, cookie: start.headers.get("set-cookie")?.split(";")[0] ?? "" } }),
+      RELAY_ENV(),
+    );
+    expect(atPreview.status).toBe(302);
+    expect(atPreview.headers.get("location")).toBe("/sent?signed-in=1");
+    const cookie = /__Secure-better-auth\.session_token=[^;]+/.exec(atPreview.headers.get("set-cookie") ?? "")![0];
+    const previewRequest = new Request(`https://${PREVIEW}/api/data/me`, { headers: { host: PREVIEW, cookie } });
+    expect(await currentUser(previewRequest, RELAY_ENV())).toMatchObject({ name: "New Person" });
+  });
+
+  it("refuses an answer sealed with another secret", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => Response.json({
+      access_token: "t", token_type: "Bearer", expires_in: 3600,
+      id_token: idToken({ sub: "google-9", email: "x@example.com", email_verified: true, name: "X" }),
+    })));
+    const start = await handleAuthRequest(
+      new Request(`https://${PREVIEW}/api/auth/sign-in/social`, {
+        method: "POST",
+        headers: { host: PREVIEW, origin: `https://${PREVIEW}`, "content-type": "application/json" },
+        body: JSON.stringify({ provider: "google", callbackURL: "/" }),
+      }),
+      RELAY_ENV(),
+    );
+    const state = new URL(((await start.json()) as { url: string }).url).searchParams.get("state")!;
+    const atLive = await handleAuthRequest(
+      new Request(`https://${LIVE}/api/auth/callback/google?code=c&state=${encodeURIComponent(state)}`, { headers: { host: LIVE } }),
+      env({ OAUTH_PROXY_SECRET: "a-different-secret-on-the-live-site" }),
+    );
+    // The live site can't open the preview's state, so nothing goes back to the preview.
+    expect(atLive.headers.get("location") ?? "").not.toContain(PREVIEW);
   });
 });
 
