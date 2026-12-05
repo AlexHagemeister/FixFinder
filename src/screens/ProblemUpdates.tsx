@@ -2,7 +2,7 @@ import { useEffect, useId, useLayoutEffect, useRef, useState, type FormEvent } f
 import { Navigate, useParams } from "react-router";
 import { formatDate, updateStages, updateText, type ProblemUpdate } from "../rabbles/updates.ts";
 import { useRabbleSession } from "../rabbles/RabbleSession.tsx";
-import { Button, ButtonPair, Checkbox, Chip, HistoryTimeline, Screen, SectionHead, Sheet, Small, StatusTimeline, TextArea, Title, type HistoryEntry } from "../ui/index.ts";
+import { Button, ButtonPair, Checkbox, Chip, HistoryTimeline, Notice, Screen, SectionHead, Sheet, Small, StatusTimeline, TextArea, Title, type HistoryEntry } from "../ui/index.ts";
 import { useBack } from "./use-back.ts";
 
 export function updatePreview(update: ProblemUpdate) {
@@ -115,7 +115,7 @@ export function ProblemUpdateEditor({ problemId, onClose, onSave }: {
 }
 
 export function ProblemUpdateStatus({ problemId, backLabel, submitted }: { problemId: string; backLabel: string; submitted?: string }) {
-  const { updates } = useRabbleSession();
+  const { updates, refusal } = useRabbleSession();
   const [adding, setAdding] = useState(false);
   const confirmation = useUpdateConfirmation(problemId, "page");
   const { update, fixed } = updateStages(updates[problemId] ?? []);
@@ -133,6 +133,7 @@ export function ProblemUpdateStatus({ problemId, backLabel, submitted }: { probl
         <UpdateAction saved={confirmation.saved} onAdd={() => setAdding(true)} onUndo={confirmation.undo} />
         {confirmation.saved && <UpdateConfirmation />}
       </div>
+      {refusal && (refusal.route === "addUpdate" || refusal.route === "undoUpdate") && <Notice>{refusal.message}</Notice>}
       {adding && <ProblemUpdateEditor problemId={problemId} onSave={confirmation.onSave} onClose={() => setAdding(false)} />}
     </section>
   );

@@ -1,24 +1,43 @@
+import { useState } from "react";
 import { useNavigate } from "react-router";
 import { communityPhotoCount, useRabbleSession } from "../rabbles/RabbleSession.tsx";
 import { itemPath } from "../rabbles/samples.ts";
 import { reportStatus } from "../rabbles/updates.ts";
-import { Chip, Display, Feed, FeedCard, FeedStatus, Screen } from "../ui/index.ts";
+import { usePageRestored, useSignIn } from "../signin/SignIn.tsx";
+import { Button, Chip, Display, Feed, FeedCard, FeedStatus, Notice, Screen, Small } from "../ui/index.ts";
 
-// My reports: one list, newest first, of your reports and the rabbles and campaigns you've joined (issue #44's
-// mockup). Each card opens its page, with FixFinder's summary at the top. A report of yours that became a rabble shows
-// as the rabble, tagged Your report, with its report status. Everything here is sample content for now and says so,
-// quietly, so it doesn't stand out in a demo video.
+// My reports: one list, newest first, of your reports and the rabbles and campaigns you've joined or started (issue
+// #44's mockup). Each card opens its page, with FixFinder's summary at the top. A report of yours that became a rabble
+// shows as the rabble, tagged Your report, with its report status.
+// Signed in, the list is the user's own (issue #74). Signed out, it is sample content, marked Sample, with Sign in with
+// Google below it; that sign-in has no action waiting, so the user simply comes back here.
 
 export function MyReports() {
   const navigate = useNavigate();
-  const { myItems: items, filedReports, updates } = useRabbleSession();
+  const { myItems: items, filedReports, updates, user, ready } = useRabbleSession();
+  const { signInFrom } = useSignIn();
+  const [opening, setOpening] = useState(false);
+  const [couldNotOpen, setCouldNotOpen] = useState(false);
+  usePageRestored(() => setOpening(false));
+  // Until the Worker says who is signed in, neither the Sample chip nor Sign in shows, so a signed-in user never sees them flash.
+  const signedOut = ready && !user;
+
+  async function signIn() {
+    setOpening(true);
+    setCouldNotOpen(false);
+    if (await signInFrom("/reports")) return; // On its way to Google.
+    setOpening(false);
+    setCouldNotOpen(true);
+  }
+
   return (
     <Screen label="My reports">
       <div className="ui-title-row">
         <Display>My reports</Display>
-        <Chip tone="sample">Sample</Chip>
+        {signedOut && <Chip tone="sample">Sample</Chip>}
       </div>
-      <Feed label="Sample reports">
+      {user && items.length === 0 && <Small>Your reports, and the rabbles and campaigns you join or start, show here.</Small>}
+      <Feed label={user ? "Your reports" : "Sample reports"}>
         {items.map((item) => {
           const hasReport = Boolean(item.yourReport);
           return (
@@ -38,6 +57,15 @@ export function MyReports() {
           );
         })}
       </Feed>
+      {signedOut && (
+        <section aria-label="Sign in" className="ui-title-head">
+          <Small>Sign in to see your own reports, and the rabbles and campaigns you join or start.</Small>
+          {couldNotOpen && <Notice>FixFinder couldn’t open Google sign-in. Try again in a moment.</Notice>}
+          <Button variant="outline" icon="user" onClick={() => void signIn()} disabled={opening}>
+            {opening ? "Opening Google…" : "Sign in with Google"}
+          </Button>
+        </section>
+      )}
     </Screen>
   );
 }

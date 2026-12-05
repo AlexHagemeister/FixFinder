@@ -3,7 +3,7 @@ import { useLocation } from "react-router";
 import * as client from "../data/client.ts";
 import type { DataResult } from "../data/client.ts";
 import type {
-  CampaignDetail, DataRouteName, FeedItem, FeedResponse, FiledReport, MyActivity, ProblemDetail,
+  CampaignDetail, DataErrorCode, DataRouteName, LocationDetailData, FeedItem, FeedResponse, FiledReport, MyActivity, ProblemDetail,
   ProblemUpdate as SharedUpdate, RecordReportRequest, StartCampaignRequest, UploadPhotoResponse,
 } from "../data/types.ts";
 import type { LocationDetail } from "../location/location-detail.ts";
@@ -68,6 +68,45 @@ export interface PendingAction {
 }
 
 type Mode = "loading" | "live" | "samples";
+
+export interface Refusal {
+  route: DataRouteName;
+  message: string;
+}
+
+function refused(route: DataRouteName, result: DataResult<unknown>): Refusal {
+  return { route, message: refusalMessage(route, result) };
+}
+
+// What an action was, for the notice when the Worker refuses it (Nielsen 1 and 9: never taken back silently).
+const NOT_DONE: Partial<Record<DataRouteName, string>> = {
+  addUpdate: "Your update wasn’t saved.",
+  undoUpdate: "Your update wasn’t undone.",
+  join: "You weren’t added.",
+  startRabble: "The rabble wasn’t started.",
+  startCampaign: "Your campaign wasn’t started.",
+  addComment: "Your comment wasn’t posted.",
+  recordReport: "Your report wasn’t saved to My reports.",
+};
+
+const WHY: Partial<Record<DataErrorCode, string>> = {
+  "rate-limited": "Too many in a short time. Try again in a few minutes.",
+  "too-long": "It’s too long. Shorten it and try again.",
+  empty: "It was empty.",
+  "photo-too-large": "The photo is too large to save.",
+  "not-a-member": "Only members can do that. Join first.",
+  "not-found": "It isn’t there anymore.",
+};
+
+/** The notice for an action the Worker refused for any reason other than sign-in. */
+export function refusalMessage(route: DataRouteName, result: DataResult<unknown>): string {
+  const what = NOT_DONE[route] ?? "That didn’t go through.";
+  if (result.ok || result.reason === "sign-in") return what;
+  const why = result.reason === "unavailable"
+    ? "FixFinder couldn’t reach its server. Try again."
+    : WHY[result.error] ?? "Try again.";
+  return `${what} ${why}`;
+}
 /** Remembers that the last load on this phone reached the Worker, so the next app start doesn't flash samples. */
 const LIVE_FLAG = "fixfinder.sharedData";
 
@@ -281,10 +320,22 @@ const RabbleSessionContext = createContext<{
   historyOpenFor: string | undefined;
   setHistoryOpenFor: (problemId: string | undefined) => void;
   addCampaignComment: (item: SampleItem, text: string) => void;
-  recordRabbleReport: (report: Omit<FiledRabbleReport, "photo">, photo: File) => void;
+  /**
+   * Saves a report the user confirmed sending. Filed on a rabble when `problemId` is set; with an empty problemId it is
+   * the first report on a new problem, and `locationDetail` lets others file their own on its rabble.
+   */
+  recordRabbleReport: (report: Omit<FiledRabbleReport, "photo">, photo: File, locationDetail?: LocationDetailData) => void;
 
   /** True when the data comes from the Worker, false while it shows the samples. */
   live: boolean;
+  /** True once the first load has settled, so `live` and `user` say what they will say (not "not asked yet"). */
+  ready: boolean;
+  /**
+   * The last action the Worker refused for any reason but sign-in: its route, so the section that owns the action shows
+   * it, and why, as a sentence for a Notice. Cleared on the next screen.
+   */
+  refusal: Refusal | null;
+  clearRefusal: () => void;
   /** The signed-in user. Null when signed out, or before the Worker has said. */
   user: { id: string; name: string } | null;
   /** Home's Near you. */
@@ -327,6 +378,8 @@ export function RabbleSession({ children }: { children: ReactNode }) {
   const [lastSavedUpdate, setLastSavedUpdate] = useState<Record<string, string>>({});
   const [historyOpenFor, setHistoryOpenFor] = useState<string>();
   const [needsSignIn, setNeedsSignIn] = useState<PendingAction | null>(null);
+  const [ready, setReady] = useState(false);
+  const [refusal, setRefusal] = useState<Refusal | null>(null);
 
   const modeRef = useRef(mode);
   modeRef.current = mode;
@@ -370,10 +423,13 @@ export function RabbleSession({ children }: { children: ReactNode }) {
       } catch { /* As above. */ }
     }
     after?.();
+    setReady(true);
   }, []);
 
-  // Fetch again whenever a screen opens, and when the app comes back into focus.
+  // Fetch again whenever a screen opens, and when the app comes back into focus. A refusal belongs to the screen it
+  // happened on, so the next screen starts without it.
   useEffect(() => {
+    setRefusal(null);
     void refresh(targetsFor(pathname));
   }, [pathname, refresh]);
   useEffect(() => {
@@ -401,6 +457,7 @@ export function RabbleSession({ children }: { children: ReactNode }) {
       return result;
     }
     if (result.reason === "sign-in") setNeedsSignIn(pending);
+    else setRefusal(refused(pending.route, result));
     settle(false);
     return result;
   }
@@ -411,6 +468,7 @@ export function RabbleSession({ children }: { children: ReactNode }) {
       const uploaded = await upload(photo);
       if (!uploaded.ok) {
         if (uploaded.reason === "sign-in") setNeedsSignIn({ ...pending, photo });
+        else setRefusal(refused(pending.route, uploaded));
         settle(false);
         return;
       }
@@ -463,7 +521,10 @@ export function RabbleSession({ children }: { children: ReactNode }) {
       ...current, [problemId]: (current[problemId] ?? []).filter((entry) => entry.id !== update.id),
     }));
     const added = client.addUpdate(problemId, { kind, ...(text ? { text } : {}) }).then(async (result) => {
-      if (!result.ok) return takeBack();
+      if (!result.ok) {
+        setRefusal(refused("addUpdate", result));
+        return takeBack();
+      }
       // The screens keep the id they were given: the Worker's copy shows under it, and Undo finds its token.
       updateAliases.current.set(result.data.update.id, update.id);
       undoTokens.current.set(update.id, { serverId: result.data.update.id, token: result.data.undoToken });
@@ -487,7 +548,10 @@ export function RabbleSession({ children }: { children: ReactNode }) {
       const saved = undoTokens.current.get(updateId);
       if (!saved) return;
       const result = await client.undoUpdate(saved.serverId, { undoToken: saved.token });
-      if (!result.ok) return restore();
+      if (!result.ok) {
+        setRefusal(refused("undoUpdate", result));
+        return restore();
+      }
       undoTokens.current.delete(updateId);
       await refresh({ problem: problemId });
     })();
@@ -515,7 +579,7 @@ export function RabbleSession({ children }: { children: ReactNode }) {
       })));
   }
 
-  function recordRabbleReport(report: Omit<FiledRabbleReport, "photo">, file: File) {
+  function recordRabbleReport(report: Omit<FiledRabbleReport, "photo">, file: File, locationDetail?: LocationDetailData) {
     if (recordedReportIds.current.has(report.id)) return;
     const photo = URL.createObjectURL(file);
     recordedReportIds.current.add(report.id);
@@ -529,7 +593,8 @@ export function RabbleSession({ children }: { children: ReactNode }) {
       : undefined;
     const body: Omit<RecordReportRequest, "photoId"> = {
       id: report.id,
-      problemId: report.problemId,
+      ...(report.problemId ? { problemId: report.problemId } : {}),
+      ...(locationDetail ? { locationDetail } : {}),
       description: report.category,
       location: report.location,
       responsibleParty: report.responsibleParty,
@@ -545,7 +610,7 @@ export function RabbleSession({ children }: { children: ReactNode }) {
       recordedReportIds.current.delete(report.id);
       setLocalReports((current) => current.filter((entry) => entry.id !== report.id));
     };
-    const targets = { problem: report.problemId };
+    const targets = report.problemId ? { problem: report.problemId } : {};
     if (rabblePhotoId) {
       const full = { ...body, photoId: rabblePhotoId };
       void send({ route: "recordReport", body: full }, () => client.recordReport(full), targets, settle);
@@ -561,11 +626,17 @@ export function RabbleSession({ children }: { children: ReactNode }) {
     let body = pending.body;
     if (pending.photo) {
       const uploaded = await upload(pending.photo);
-      if (!uploaded.ok) return false;
+      if (!uploaded.ok) {
+        if (uploaded.reason !== "sign-in") setRefusal(refused(pending.route, uploaded));
+        return false;
+      }
       body = { ...(body as object), photoId: uploaded.data.photoId };
     }
     const result = await client.request(pending.route, { params: pending.params, body });
-    if (!result.ok) return false;
+    if (!result.ok) {
+      if (result.reason !== "sign-in") setRefusal(refused(pending.route, result));
+      return false;
+    }
     setNeedsSignIn(null);
     await refresh(targetsFor(pathRef.current));
     return true;
@@ -702,6 +773,9 @@ export function RabbleSession({ children }: { children: ReactNode }) {
     activity, updates, campaignComments, filedReports: derived.filedReports, startRabble, join, startCampaign,
     addUpdate, undoUpdate, lastSavedUpdate, rememberSavedUpdate, historyOpenFor, setHistoryOpenFor, addCampaignComment, recordRabbleReport,
     live: mode === "live",
+    ready,
+    refusal,
+    clearRefusal: () => setRefusal(null),
     user: mode === "live" && liveData.me ? liveData.me.user : null,
     nearby: derived.nearby,
     stillThere: derived.stillThere,

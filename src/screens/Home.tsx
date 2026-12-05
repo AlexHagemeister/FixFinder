@@ -1,9 +1,12 @@
 import { useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router";
+import type { DataRouteName } from "../data/types.ts";
 import { useReportFlow } from "../flow/flow-context.ts";
 import { communityPhotoCount, useRabbleSession } from "../rabbles/RabbleSession.tsx";
 import { itemPath } from "../rabbles/samples.ts";
 import { formatDate } from "../rabbles/updates.ts";
+import { joinAction, startRabbleAction } from "../signin/actions.ts";
+import { useSignIn } from "../signin/SignIn.tsx";
 import {
   BrandRow, Button, Carousel, Chip, Display, Feed, FeedCard, Highlight, Notice, ReportCard, Row, Rows, Screen, SectionHead,
   SeeAllCard,
@@ -17,10 +20,13 @@ import type { OpenedFrom } from "./use-back.ts";
 // (design/system/prototype.html). The buttons answer a tap so the sections feel real, but nothing is saved or sent.
 // Pages opened from Home say so on their Back button.
 const FROM_HOME: OpenedFrom = { backLabel: "Home" };
+const NEAR_YOU_ROUTES: ReadonlySet<DataRouteName> = new Set(["join", "startRabble", "startCampaign"]);
+const UPDATE_ROUTES: ReadonlySet<DataRouteName> = new Set(["addUpdate", "undoUpdate"]);
 
 export function Home() {
   const { notice } = useReportFlow();
-  const { live, nearby, stillThere, latestReports, join, startRabble, filedReports, updates } = useRabbleSession();
+  const { live, nearby, stillThere, latestReports, join, startRabble, filedReports, updates, refusal } = useRabbleSession();
+  const { guard } = useSignIn();
   const navigate = useNavigate();
   const { hash } = useLocation();
   const nearbySection = useRef<HTMLElement>(null);
@@ -69,6 +75,8 @@ export function Home() {
 
       <section id="near-you" ref={nearbySection} aria-label="Near you">
         <SectionHead title="Near you" end={!live && <Chip tone="sample">Sample</Chip>} />
+        {/* A refused join or start shows here, by the cards it came from (Nielsen 1). */}
+        {refusal && NEAR_YOU_ROUTES.has(refusal.route) && <Notice>{refusal.message}</Notice>}
         <Feed label="Nearby problems, rabbles, and campaigns">
           {nearby.map((item) => {
             const action = item.kind === "Problem" ? "Start a rabble" : item.kind === "Rabble" ? "Join the rabble" : "Join campaign";
@@ -86,13 +94,18 @@ export function Home() {
                 onOpen={() => navigate(itemPath(item), { state: FROM_HOME })}
                 end={item.joinedByYou ? <span role="status"><Chip tone="ok" icon="check">Joined</Chip></span> : (
                   <Button variant="outline" aria-label={`${action}: ${item.title}`} onClick={() => {
+                    // Signed out, the sign-in prompt asks first, and the user lands back here in Near you after Google.
                     if (item.kind === "Problem") {
-                      startRabble(item);
-                      navigate(`/rabble/${item.id}`, { state: { ...FROM_HOME, offerReport: true } });
+                      guard({ action: startRabbleAction(item.id), after: "/#near-you" }, () => {
+                        startRabble(item);
+                        navigate(`/rabble/${item.id}`, { state: { ...FROM_HOME, offerReport: true } });
+                      });
                       return;
                     }
-                    join(item);
-                    if (item.kind === "Rabble") navigate(itemPath(item), { state: { ...FROM_HOME, offerReport: true } });
+                    guard({ action: joinAction({ kind: item.kind, id: item.id }), after: "/#near-you" }, () => {
+                      join(item);
+                      if (item.kind === "Rabble") navigate(itemPath(item), { state: { ...FROM_HOME, offerReport: true } });
+                    });
                   }}>{action}</Button>
                 )}
               />
@@ -103,6 +116,7 @@ export function Home() {
 
       {stillThere && <section aria-label="Is this still there?">
         <SectionHead title="Is this still there?" />
+        {refusal && UPDATE_ROUTES.has(refusal.route) && <Notice>{refusal.message}</Notice>}
         <Rows>
           <Row
             title={stillThere.category}
