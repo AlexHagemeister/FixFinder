@@ -98,11 +98,21 @@ export function Privacy() {
 
       <Section title="Deleting your data">
         <BodyText>
-          To have your account and what you posted deleted, email{" "}
+          Signed in, go to Settings and tap Delete account. FixFinder deletes your account, your saved reports with their
+          photos, the campaigns you started, your campaign comments, and your joins, all at once, and signs you out. It
+          can’t be undone.
+        </BodyText>
+        <BodyText>
+          A problem you reported first stays if others reported it too, with their reports. It takes the next report’s
+          description and location, and FixFinder forgets where you were standing. It keeps your photo only if their
+          reports used it and none has a photo of its own. Problem updates aren’t tied to you, so they stay.
+        </BodyText>
+        <BodyText>
+          You can also email{" "}
           <a className="ui-link" href={`mailto:${PRIVACY_CONTACT}?subject=${encodeURIComponent("FixFinder data deletion")}`}>
             {PRIVACY_CONTACT}
-          </a>
-          .
+          </a>{" "}
+          to have it deleted.
         </BodyText>
       </Section>
     </Screen>

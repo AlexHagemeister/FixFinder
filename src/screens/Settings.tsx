@@ -1,29 +1,45 @@
 import { useState } from "react";
 import { useNavigate } from "react-router";
+import { deleteAccount } from "../data/client.ts";
 import { currentDevice, isStandalone } from "../install/device.ts";
 import { HomeScreenSteps, markHomeScreenStepsSeen } from "../install/HomeScreenSteps.tsx";
 import { useRabbleSession } from "../rabbles/RabbleSession.tsx";
 import { goTo } from "../signin/go-to.ts";
-import { signOut } from "../signin/google.ts";
+import { signOut, stillSignedIn } from "../signin/google.ts";
 import { usePageRestored, useSignIn } from "../signin/SignIn.tsx";
-import { Button, Display, Group, GroupRow, Notice, Screen } from "../ui/index.ts";
+import { BodyText, Button, Display, Group, GroupRow, Notice, Screen, Sheet } from "../ui/index.ts";
 
 // Settings: FixFinder's own settings screen (the phone's settings are "the Settings app"). Account is real (issue
 // #74): Sign in with Google when signed out, the account's name and Sign out when signed in. Under it, About holds the
 // Privacy page. Nothing here is a row that does nothing: one that looks like a setting and isn't is a false signifier.
 // On a phone browser, Add to Home Screen reopens the Home Screen steps (#58); it hides once FixFinder runs from the
 // phone's Home Screen. On a computer the same row can't open anything, so it is a plain row that says to use a phone.
+//
+// Delete account (#83), signed in only, opens a sheet that names what goes and says it can't be undone. Deleting can't
+// be taken back, so the sheet guards against a slip (Nielsen 5): Cancel is its primary button and the easy way out,
+// and Delete account is the quieter text button under it. On success the app does a full load of Home, as sign-out
+// does, so every screen forgets the account. On failure the sheet closes and a notice says nothing changed.
+
+type Failure = "sign-in" | "sign-out" | "delete";
 
 export function Settings() {
   const navigate = useNavigate();
   const { user, ready } = useRabbleSession();
   const { signInFrom } = useSignIn();
   const [busy, setBusy] = useState(false);
-  const [failed, setFailed] = useState<"sign-in" | "sign-out" | null>(null);
+  const [failed, setFailed] = useState<Failure | null>(null);
   const [stepsOpen, setStepsOpen] = useState(false);
+  const [askingDelete, setAskingDelete] = useState(false);
+  const [deleting, setDeleting] = useState(false);
   const device = currentDevice();
   const standalone = isStandalone();
-  usePageRestored(() => setBusy(false));
+  // Back from the page this one left for (Google, or Home after deleting), the browser can restore this screen as it
+  // was: put the buttons and the sheet back, so nothing stays stuck on "Deleting…".
+  usePageRestored(() => {
+    setBusy(false);
+    setDeleting(false);
+    setAskingDelete(false);
+  });
 
   async function signIn() {
     setBusy(true);
@@ -42,6 +58,24 @@ export function Settings() {
     setFailed("sign-out");
   }
 
+  async function confirmDelete() {
+    setDeleting(true);
+    setFailed(null);
+    const result = await deleteAccount();
+    // A full load of Home, signed out. App start also drops any action left waiting on sign-in (src/signin/SignIn.tsx).
+    if (result.ok) return goTo("/");
+    // The answer can be lost after the Worker has deleted everything (a dropped connection). If the session is gone,
+    // the deletion went through, so carry on as if it had answered rather than say nothing changed (Nielsen 1).
+    if ((await stillSignedIn()) === false) return goTo("/");
+    setDeleting(false);
+    setAskingDelete(false);
+    setFailed("delete");
+  }
+
+  function cancelDelete() {
+    if (!deleting) setAskingDelete(false);
+  }
+
   return (
     <Screen label="Settings">
       <Display>Settings</Display>
@@ -53,8 +87,15 @@ export function Settings() {
           </Group>
           {failed === "sign-in" && <Notice>FixFinder couldn’t open Google sign-in. Try again in a moment.</Notice>}
           {failed === "sign-out" && <Notice>FixFinder couldn’t sign you out. Try again in a moment.</Notice>}
+          {failed === "delete" && <Notice>FixFinder couldn’t delete your account, so nothing changed. Try again in a moment.</Notice>}
           {user ? (
-            <Button variant="outline" onClick={() => void leave()} disabled={busy}>{busy ? "Signing out…" : "Sign out"}</Button>
+            <>
+              <Button variant="outline" onClick={() => void leave()} disabled={busy || deleting}>{busy ? "Signing out…" : "Sign out"}</Button>
+              <Group label="Delete account">
+                <GroupRow icon="trash" title="Delete account" value="Your account and everything you posted"
+                  onClick={() => { setFailed(null); setAskingDelete(true); }} />
+              </Group>
+            </>
           ) : (
             <Button variant="outline" icon="user" onClick={() => void signIn()} disabled={busy}>
               {busy ? "Opening Google…" : "Sign in with Google"}
@@ -76,6 +117,19 @@ export function Settings() {
         <GroupRow icon="shield" title="Privacy" onClick={() => navigate("/privacy", { state: { backLabel: "Settings" } })} />
       </Group>
       <HomeScreenSteps open={stepsOpen} onClose={() => { markHomeScreenStepsSeen(); setStepsOpen(false); }} device={device} />
+      <Sheet open={askingDelete && Boolean(user)} onClose={cancelDelete} title="Delete your account?" actions={(
+        <>
+          <Button onClick={cancelDelete} disabled={deleting}>Cancel</Button>
+          <Button variant="text" onClick={() => void confirmDelete()} disabled={deleting}>
+            {deleting ? "Deleting…" : "Delete account"}
+          </Button>
+        </>
+      )}>
+        <BodyText>
+          FixFinder deletes your account, your saved reports with their photos, the campaigns you started, your campaign
+          comments, and your joins. This can’t be undone.
+        </BodyText>
+      </Sheet>
     </Screen>
   );
 }

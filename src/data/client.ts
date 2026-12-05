@@ -20,6 +20,7 @@ import {
   type CampaignDetail,
   type DataErrorCode,
   type DataRouteName,
+  type DeleteAccountResponse,
   type FeedQuery,
   type FeedResponse,
   type JoinRequest,
@@ -165,6 +166,15 @@ export function recordReport(body: RecordReportRequest) {
 /** Uploads a photo's bytes. Send the shrunk JPEG (src/lookup/shrink-photo.ts); over MAX_PHOTO_BYTES gets "photo-too-large". */
 export function uploadPhoto(photo: Blob) {
   return request<UploadPhotoResponse>("uploadPhoto", { body: photo });
+}
+
+/**
+ * Delete account: deletes the signed-in user and everything they posted, and signs them out (the Worker clears the
+ * cookie). Only Settings calls it, and never replays it after sign-in. The Worker deletes all of it or none of it, so a
+ * failed answer means nothing was deleted (unless the connection dropped after the Worker finished).
+ */
+export function deleteAccount() {
+  return request<DeleteAccountResponse>("deleteAccount");
 }
 
 /** The photo id in a path from photoPath, or undefined when the URL isn't one. */

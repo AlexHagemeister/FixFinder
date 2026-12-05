@@ -43,6 +43,7 @@ interface Campaign {
   location: string;
   photoId: string | null;
   createdAt: string;
+  startedBy: string;
   members: Set<string>;
 }
 
@@ -120,6 +121,7 @@ export function fakeWorker({ user = "seed-sam" }: FakeWorkerOptions = {}): FakeW
   for (const campaign of CAMPAIGNS) {
     campaigns.set(campaign.id, {
       id: campaign.id, goal: campaign.goal, location: campaign.location, photoId: null, createdAt: campaign.at,
+      startedBy: campaign.startedBy,
       members: new Set([campaign.startedBy, ...campaign.members.map((member) => member.user)]),
     });
     for (const comment of campaign.comments) {
@@ -212,6 +214,10 @@ export function fakeWorker({ user = "seed-sam" }: FakeWorkerOptions = {}): FakeW
     const method = init?.method ?? "GET";
     const path = url.pathname;
     calls.push(`${method} ${path}`);
+    if (!down && method === "GET" && path === "/api/auth/get-session") {
+      // better-auth answers null when nobody is signed in; only whether there is a session matters here.
+      return json(viewer ? { user: { id: viewer } } : null);
+    }
     if (down || !path.startsWith("/api/data/")) throw new TypeError("Failed to fetch");
     const body = () => JSON.parse(String(init?.body ?? "{}")) as Record<string, unknown>;
     const match = (pattern: RegExp) => pattern.exec(path)?.[1];
@@ -299,7 +305,8 @@ export function fakeWorker({ user = "seed-sam" }: FakeWorkerOptions = {}): FakeW
     if (path === "/api/data/campaigns") {
       const request = body() as unknown as StartCampaignRequest;
       const campaign: Campaign = {
-        id: request.id, goal: request.goal, location: request.location, photoId: request.photoId ?? null, createdAt: now, members: new Set([me]),
+        id: request.id, goal: request.goal, location: request.location, photoId: request.photoId ?? null, createdAt: now,
+        startedBy: me, members: new Set([me]),
       };
       if (!campaigns.has(campaign.id)) campaigns.set(campaign.id, campaign);
       return json(campaignDetail(campaigns.get(campaign.id)!));
@@ -332,6 +339,29 @@ export function fakeWorker({ user = "seed-sam" }: FakeWorkerOptions = {}): FakeW
       };
       reports.push(report);
       return json({ report: toReport(report) }, 201);
+    }
+    if (path === "/api/data/account" && method === "DELETE") {
+      // As the Worker (worker/data/delete-account.ts), more simply: a problem whose first report was theirs takes the
+      // next report's photo, a problem left with no reports goes with its rabble and updates, and campaigns they
+      // started go. Then their joins, comments, and reports, and they are signed out.
+      for (const problem of [...problems.values()]) {
+        const filed = reports.filter((report) => report.problemId === problem.id).sort((a, b) => a.filedAt.localeCompare(b.filedAt));
+        if (!filed.some((report) => report.userId === me)) continue;
+        const others = filed.filter((report) => report.userId !== me);
+        if (others.length === 0) {
+          problems.delete(problem.id);
+          rabbles.delete(problem.id);
+          updates.splice(0, updates.length, ...updates.filter((update) => update.problemId !== problem.id));
+        } else if (filed[0]!.userId === me) {
+          problem.photoId = others[0]!.photoId;
+        }
+      }
+      for (const [id, campaign] of campaigns) if (campaign.startedBy === me) campaigns.delete(id);
+      for (const members of [...rabbles.values(), ...[...campaigns.values()].map((campaign) => campaign.members)]) members.delete(me);
+      comments.splice(0, comments.length, ...comments.filter((comment) => comment.userId !== me && campaigns.has(comment.campaignId)));
+      reports.splice(0, reports.length, ...reports.filter((report) => report.userId !== me));
+      viewer = null;
+      return json({ deleted: true });
     }
     return fail("not-found", 404);
   }

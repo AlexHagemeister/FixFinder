@@ -49,6 +49,20 @@ export async function renewSession(): Promise<void> {
   }
 }
 
+/**
+ * Whether this phone still has a session: true or false, or null when the Worker can't be asked. Delete account uses it
+ * when its own answer didn't arrive, since the deletion may have gone through anyway.
+ */
+export async function stillSignedIn(): Promise<boolean | null> {
+  try {
+    const response = await fetch("/api/auth/get-session", { headers: { Accept: "application/json" }, credentials: "same-origin" });
+    if (!response.ok) return null;
+    return (await response.json()) !== null;
+  } catch {
+    return null;
+  }
+}
+
 /** Signs out. Resolves whether the Worker ended the session. */
 export async function signOut(): Promise<boolean> {
   try {

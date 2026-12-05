@@ -115,8 +115,12 @@ _Avoid_: My reports (it holds rabbles and campaigns too)
 The page for one report the user sent, opened from Home's Your latest reports: its photo, its report status, the responsible party, and what the user sent. A report the shared demo data doesn't have, or any report while signed out, goes to My activity instead.
 
 **Settings**:
-FixFinder's own settings tab and screen: the account (Sign in with Google, or the account's name and Sign out), the Add to Home Screen row, and the Privacy page. It has no rows that do nothing. The phone's settings are always "the Settings app" or "your phone's settings", never just "Settings".
+FixFinder's own settings tab and screen: the account (Sign in with Google, or the account's name, Sign out, and Delete account), the Add to Home Screen row, and the Privacy page. It has no rows that do nothing. The phone's settings are always "the Settings app" or "your phone's settings", never just "Settings".
 _Avoid_: preferences, options
+
+**Delete account**:
+The row in Settings, under the account and shown only when signed in, that deletes the account and everything the user posted. It opens a sheet that names what goes (the account, saved reports with their photos, campaigns they started, campaign comments, and joins) and says it can't be undone; Cancel is the sheet's main button. Confirming deletes all of it or none of it, signs the user out, and opens Home. A rabble whose first report was theirs keeps going on the next report, and a problem left with no reports goes. Problem updates carry no author, so they stay. Not the same as Sign out, which keeps everything, or leaving a rabble or campaign, which removes one join.
+_Avoid_: close account, remove account, delete my data
 
 **Home Screen steps**:
 The sheet with the steps for adding FixFinder to the phone's Home Screen, written for the browser it is open in: Safari on iPhone, Chrome on iPhone, and Chrome on Android each get their own, a page inside another app (or another browser on iPhone) is told how to open it in one that can add it, and any other phone browser gets general steps. Where Chrome offers its own install prompt, an Install button opens it in one tap, with the written steps below as the fallback. Home opens it by itself once per device, the first time FixFinder opens in a phone browser, and never when FixFinder runs from the phone's Home Screen, during the report flow, or over a notice or another sheet. Home is FixFinder's first screen; the Home Screen is the phone's.
