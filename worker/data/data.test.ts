@@ -222,7 +222,7 @@ describe("GET feed", () => {
     expect(feed.items.find((item) => item.id === "restrooms")).toMatchObject({ joinedByYou: false, yourReport: false });
   });
 
-  it("orders nearest first with a position, items with no coordinates last", async () => {
+  it("orders nearest first with a position, items with no position last", async () => {
     const feed = await ok<FeedResponse>(await call("GET", `/api/data/feed?latitude=${BERKELEY.latitude}&longitude=${BERKELEY.longitude}`));
     expect(feed.items.map((item) => item.id)).toEqual(["shelter", "pothole", "restrooms"]);
     expect(feed.items[0]!.distanceMiles).toBe(0);

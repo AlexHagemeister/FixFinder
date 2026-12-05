@@ -171,19 +171,19 @@ function toCampaignItem(row: CampaignRow): CampaignItem {
   };
 }
 
-/** A feed item with the coordinates the Worker orders by. The coordinates never go to the app. */
-export interface PlacedItem {
+/** A feed item with the position the Worker orders by. The position never goes to the app. */
+export interface PositionedItem {
   item: FeedItem;
   position: { latitude: number; longitude: number } | null;
 }
 
-function placed(item: FeedItem, row: { latitude: number | null; longitude: number | null }): PlacedItem {
+function positioned(item: FeedItem, row: { latitude: number | null; longitude: number | null }): PositionedItem {
   const position = row.latitude !== null && row.longitude !== null ? { latitude: row.latitude, longitude: row.longitude } : null;
   return { item, position };
 }
 
 /** Every problem, rabble, and campaign, as feed items, in no particular order. */
-export async function allItems(db: D1Database, viewer: ViewerId): Promise<PlacedItem[]> {
+export async function allItems(db: D1Database, viewer: ViewerId): Promise<PositionedItem[]> {
   const viewerKey = viewer ?? "";
   const [problems, campaigns, latest] = await Promise.all([
     db.prepare(PROBLEM_SELECT).bind(viewerKey).all<ProblemRow>(),
@@ -191,8 +191,8 @@ export async function allItems(db: D1Database, viewer: ViewerId): Promise<Placed
     latestUpdates(db),
   ]);
   return [
-    ...problems.results.map((row) => placed(toProblemItem(row, latest.get(row.id) ?? null), row)),
-    ...campaigns.results.map((row) => placed(toCampaignItem(row), row)),
+    ...problems.results.map((row) => positioned(toProblemItem(row, latest.get(row.id) ?? null), row)),
+    ...campaigns.results.map((row) => positioned(toCampaignItem(row), row)),
   ];
 }
 

@@ -47,7 +47,7 @@ import {
   readReport,
   readUpdate,
   reportsBy,
-  type PlacedItem,
+  type PositionedItem,
 } from "./read.ts";
 
 export interface DataEnv {
@@ -143,18 +143,18 @@ function feedPosition(url: URL): { latitude: number; longitude: number } | null 
 
 const feed: Handler = async ({ request, env, user }) => {
   const position = feedPosition(new URL(request.url));
-  const placedItems = await allItems(env.DEMO_DB, user?.id ?? null);
-  for (const entry of placedItems) {
+  const positionedItems = await allItems(env.DEMO_DB, user?.id ?? null);
+  for (const entry of positionedItems) {
     entry.item.distanceMiles = position && entry.position ? milesBetween(position, entry.position) : null;
   }
-  const items = sortForFeed(placedItems, position !== null);
+  const items = sortForFeed(positionedItems, position !== null);
   return json<FeedResponse>({ items, stillThere: pickStillThere(items) });
 };
 
-/** Nearest first with a position (items with no coordinates last, newest first among them); newest first without. */
-function sortForFeed(placedItems: PlacedItem[], byDistance: boolean): FeedItem[] {
+/** Nearest first with a position (items with no position last, newest first among them); newest first without. */
+function sortForFeed(positionedItems: PositionedItem[], byDistance: boolean): FeedItem[] {
   const newestFirst = (a: FeedItem, b: FeedItem) => b.createdAt.localeCompare(a.createdAt);
-  return placedItems
+  return positionedItems
     .map((entry) => entry.item)
     .sort((a, b) => {
       if (byDistance) {
@@ -204,13 +204,13 @@ const campaign: Handler = async ({ env, params, user }) => json<CampaignDetail>(
 
 const myActivity: Handler = async ({ env, user }) => {
   const me = signedIn(user);
-  const [reports, placedItems, times] = await Promise.all([
+  const [reports, positionedItems, times] = await Promise.all([
     reportsBy(env.DEMO_DB, me.id),
     allItems(env.DEMO_DB, me.id),
     activityTimes(env.DEMO_DB, me.id),
   ]);
   const activityAt = (item: FeedItem) => times.get(`${item.kind === "Campaign" ? "campaign" : "problem"}:${item.id}`);
-  const items = placedItems
+  const items = positionedItems
     .map((entry) => entry.item)
     .filter((item) => item.yourReport || item.joinedByYou)
     .sort((a, b) => (activityAt(b) ?? b.createdAt).localeCompare(activityAt(a) ?? a.createdAt));

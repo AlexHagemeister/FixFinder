@@ -63,7 +63,7 @@ const USERS = [
 ] as const;
 type UserId = (typeof USERS)[number]["id"];
 
-/** Seed photos: the images in src/ui/parts/, stored once each and shared by every row that uses them. */
+/** Seed photos: the photos in src/ui/parts/, stored once each and shared by every row that uses them. */
 const PHOTOS = ["bus-shelter", "graffiti", "pothole", "sidewalk", "street-sign", "street-sign-fixed", "streetlight"] as const;
 type PhotoName = (typeof PHOTOS)[number];
 const photoId = (name: PhotoName) => `seed-photo-${name}`;
