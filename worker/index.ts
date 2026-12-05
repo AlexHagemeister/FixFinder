@@ -3,9 +3,15 @@
 import { handleDescribePhoto, type DescribePhotoEnv } from "./describe-photo.ts";
 import { handleFindResponsibleParty } from "./find-responsible-party.ts";
 import { listModelCalls, totalModelCalls } from "./model-calls.ts";
+import { handleDataRequest, type CurrentUser, type DataEnv } from "./data/index.ts";
+
+type Env = DescribePhotoEnv & DataEnv;
+
+// Who is signed in. Sign-in is not wired yet (issue #74), so nobody is, and routes that need sign-in answer 401.
+const currentUser: CurrentUser = async () => null;
 
 export default {
-  async fetch(request: Request, env: DescribePhotoEnv): Promise<Response> {
+  async fetch(request: Request, env: Env): Promise<Response> {
     const url = new URL(request.url);
 
     // The record of every model call and its totals (issue #12). Open to anyone with the link: it holds only
@@ -25,6 +31,11 @@ export default {
       return handleFindResponsibleParty(request, env);
     }
 
+    // The demo's shared data (issue #74): problems, rabbles, campaigns, joins, updates, comments, reports, photos.
+    if (url.pathname.startsWith("/api/data/")) {
+      return handleDataRequest(request, env, currentUser);
+    }
+
     return Response.json({ error: "Not found" }, { status: 404 });
   },
-} satisfies ExportedHandler<DescribePhotoEnv>;
+} satisfies ExportedHandler<Env>;
