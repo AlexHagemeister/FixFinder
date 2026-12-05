@@ -4,6 +4,9 @@ import { configDefaults } from "vitest/config";
 import react from "@vitejs/plugin-react";
 import { VitePWA } from "vite-plugin-pwa";
 
+// `bun run dev:worker` sets this to the Worker running on this machine (scripts/dev-worker.ts).
+const localWorker = process.env.FIXFINDER_LOCAL_WORKER;
+
 export default defineConfig({
   plugins: [
     react(),
@@ -48,6 +51,14 @@ export default defineConfig({
     // #12). Locally, /api requests go to the live Worker, so nobody needs a key to run the app. FIXFINDER_API_TARGET
     // points them at a branch preview instead, to try a Worker route that has not merged yet.
     proxy: {
+      // With a local Worker, its data and sign-in routes run on this machine against the local D1. These come before
+      // "/api" so they win. Sign-in keeps the browser's Host (changeOrigin: false) so its cookie lands on localhost.
+      ...(localWorker
+        ? {
+            "^/api/data(/|$)": { target: localWorker, changeOrigin: false },
+            "^/api/auth(/|$)": { target: localWorker, changeOrigin: false },
+          }
+        : {}),
       "/api": {
         target: process.env.FIXFINDER_API_TARGET || "https://fixfinder.alexhagemeister.workers.dev",
         changeOrigin: true,

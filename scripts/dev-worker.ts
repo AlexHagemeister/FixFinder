@@ -1,0 +1,29 @@
+// `bun run dev:worker`: the app against a Worker running on this machine, with its own local D1 database.
+// Starts `wrangler dev` and Vite together. Vite sends /api/data/* and /api/auth/* to the local Worker (see
+// vite.config.ts); the AI routes still go to the live Worker, so nobody needs an OpenRouter key.
+import { spawn } from "node:child_process";
+import { existsSync, mkdirSync } from "node:fs";
+
+const WORKER_PORT = 8787;
+const WORKER_URL = `http://localhost:${WORKER_PORT}`;
+
+// wrangler.jsonc serves ./dist, and `wrangler dev` refuses to start when that folder is missing. Only /api/* reaches
+// the Worker (run_worker_first), so an empty folder is enough: Vite serves the app itself. dist/ is gitignored.
+if (!existsSync("dist")) mkdirSync("dist");
+
+const run = (cmd: string, args: string[], env: Record<string, string> = {}) =>
+  spawn(cmd, args, { stdio: "inherit", env: { ...process.env, ...env } });
+
+const worker = run("bunx", ["wrangler", "dev", "--port", String(WORKER_PORT), "--ip", "127.0.0.1"]);
+const vite = run("bunx", ["vite"], { FIXFINDER_LOCAL_WORKER: WORKER_URL });
+
+const stop = () => {
+  worker.kill();
+  vite.kill();
+};
+process.on("SIGINT", stop);
+process.on("SIGTERM", stop);
+
+// If either process ends, take the other down with it.
+worker.on("exit", () => { stop(); process.exit(0); });
+vite.on("exit", () => { stop(); process.exit(0); });
