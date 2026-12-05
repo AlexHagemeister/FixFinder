@@ -232,10 +232,13 @@ describe("the Home Screen steps on Home", () => {
     expect(mayOpenHomeScreenSteps(false)).toBe(true);
   });
 
-  it("never opens during the report flow", async () => {
+  it("never opens over Home's can't-reach notice, and saves nothing, so it can open on a later visit", async () => {
     useUserAgent(UA.iosSafari);
-    await renderAt("/result");
+    fakeWorker().setDown(true);
+    await renderAt("/");
+    expect(screen.getByRole("region", { name: "Can’t reach FixFinder" })).toBeInTheDocument();
     expect(stepsSheet()).not.toBeInTheDocument();
+    expect(mayOpenHomeScreenSteps(false)).toBe(true);
   });
 });
 

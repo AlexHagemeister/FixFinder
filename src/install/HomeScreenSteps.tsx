@@ -62,10 +62,10 @@ export function HomeScreenSteps({ open, onClose, device }: { open: boolean; onCl
         <BodyText>FixFinder is made for the phone. Open {window.location.host} on your phone to add it to its Home Screen.</BodyText>
       ) : (
         <>
-          <Small>Then FixFinder opens from your Home Screen like any other app.</Small>
           {showInstall && <Small>Tap Install, or add it yourself:</Small>}
           <BodyText>{content.intro}</BodyText>
           <NumberedSteps label="Steps to add FixFinder" steps={content.steps} />
+          <Small>Once it’s added, FixFinder opens from your Home Screen like any other app.</Small>
           {content.kind === "open-elsewhere" && (
             <ActionButton icon={copied ? "check" : "copy"} onClick={() => void copyLink()}>{copied ? "Link copied" : "Copy link"}</ActionButton>
           )}

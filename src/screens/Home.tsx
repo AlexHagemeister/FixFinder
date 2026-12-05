@@ -49,8 +49,9 @@ export function Home() {
   const nearbySection = useRef<HTMLElement>(null);
   const [addingUpdate, setAddingUpdate] = useState(false);
   const [stepsOpen, setStepsOpen] = useState(false);
-  // A notice, a report in progress, a sign-in being picked back up, or another sheet keeps the steps from opening.
-  const stepsBlocked = Boolean(notice) || photo !== null || checkingReturn || returned !== null || addingUpdate;
+  // Home still loading, the can't-reach notice, a notice, a report in progress, a sign-in being picked back up, or
+  // another sheet keeps the steps from opening.
+  const stepsBlocked = !ready || unreachable || Boolean(notice) || photo !== null || checkingReturn || returned !== null || addingUpdate;
   useEffect(() => {
     if (!stepsOpen && mayOpenHomeScreenSteps(stepsBlocked)) setStepsOpen(true);
     // Only opens; closing is the user's, and once open a later blocker doesn't take it away.
