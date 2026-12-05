@@ -394,10 +394,15 @@ describe("Home", () => {
 
   it("starts a campaign with a goal and location and shows a pin when it has no photo", async () => {
     await renderHome();
-    const checkNearby = screen.getByRole("region", { name: "Is this still there?" });
+    // Near the top (#79): after Your latest reports, before the long Near you feed.
+    const latest = screen.getByRole("region", { name: "Your latest reports" });
     const campaign = screen.getByRole("region", { name: "Start a campaign" });
-    expect(checkNearby.compareDocumentPosition(campaign) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    fireEvent.click(within(campaign).getByRole("button", { name: "Start a campaign" }));
+    const nearYou = screen.getByRole("region", { name: "Near you" });
+    expect(latest.compareDocumentPosition(campaign) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(campaign.compareDocumentPosition(nearYou) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    const start = within(campaign).getByRole("listitem");
+    expect(start).toHaveTextContent("Start a campaign");
+    fireEvent.click(start);
     const submit = screen.getByRole("button", { name: "Start a campaign" });
     expect(within(screen.getByRole("group", { name: "Photo (optional)" })).getByRole("button", { name: "Take a photo" })).toBeInTheDocument();
     fireEvent.change(screen.getByRole("textbox", { name: "What do you want here?" }), { target: { value: "A bench at the playground" } });

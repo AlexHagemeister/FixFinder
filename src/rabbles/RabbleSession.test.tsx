@@ -156,7 +156,7 @@ describe("RabbleSession with the Worker's data", () => {
     signedIn = true;
     await renderAt("/");
     await within(await screen.findByRole("region", { name: "Near you" })).findByText("Broken bench");
-    fireEvent.click(screen.getByRole("button", { name: "Start a campaign" }));
+    fireEvent.click(within(screen.getByRole("region", { name: "Start a campaign" })).getByRole("listitem"));
     fireEvent.change(screen.getByRole("textbox", { name: "What do you want here?" }), { target: { value: "A bench" } });
     fireEvent.change(screen.getByRole("textbox", { name: "Location" }), { target: { value: "Cedar Rose Park" } });
     const photo = new File(["jpeg"], "bench.jpg", { type: "image/jpeg" });
