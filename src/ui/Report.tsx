@@ -123,7 +123,7 @@ export function ReportPhoto({
   word,
   after,
 }: {
-  /** Without one, an empty box stands in, with `icon` and `word` (a campaign's map pin, a sample with no photo). */
+  /** Without one, an empty box stands in, with `icon` and `word` (a campaign's map pin). */
   src?: string;
   alt?: string;
   scanning?: boolean;

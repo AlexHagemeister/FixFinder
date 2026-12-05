@@ -55,7 +55,7 @@
 .ui-body { flex: 1; display: flex; flex-direction: column; gap: 28px; padding: calc(16px + env(safe-area-inset-top)) 0 28px; }
 .ui-body > :not(.ui-bleed) { margin-inline: var(--ui-gutter); }
 /* A section that holds a Carousel runs edge to edge; its heading keeps the screen's edge. */
-.ui-bleed > .ui-section-head, .ui-bleed > .ui-empty { margin-inline: var(--ui-gutter); }
+.ui-bleed > .ui-section-head, .ui-bleed > .ui-empty, .ui-bleed > .ui-title-head { margin-inline: var(--ui-gutter); }
 .ui-actions { position: sticky; bottom: 0; display: flex; flex-direction: column; gap: 4px; padding: 12px var(--ui-gutter) calc(24px + env(safe-area-inset-bottom)); border-top: 1px solid var(--ui-line); background: var(--ui-bg); }
 .ui-topbar { display: flex; align-items: center; justify-content: space-between; margin-bottom: -14px; }
 

@@ -4,8 +4,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { FeedItem, ProblemDetail, ProblemUpdate } from "../data/types.ts";
 import { routes } from "../routes.tsx";
 
-// The session in live mode: a stand-in Worker answers the /api/data/* routes. The screen tests run in samples mode,
-// since nothing answers there, so this is what checks that the Worker's data reaches the screens and actions reach it.
+// The session against a stand-in Worker for the /api/data/* routes, built here for each case, so these tests check
+// exactly how the Worker's answers reach the screens and how actions reach it. The screen tests use the seed-data
+// stand-in in src/test/fake-worker.ts.
 
 const BENCH: FeedItem = {
   kind: "Rabble", id: "bench", title: "Broken bench", location: "Cedar & Oxford", photoUrl: "/api/data/photos/bench-photo",
@@ -173,8 +174,7 @@ describe("RabbleSession with the Worker's data", () => {
   });
 });
 
-// The seeded demo's ids, as the Worker sends them: the signed-out samples share these ids, so their cards and pages
-// should take the Worker's counts and photos.
+// The seeded demo's ids, as the Worker sends them.
 const POTHOLE: FeedItem = {
   kind: "Problem", id: "shattuck-pothole", title: "Pothole", location: "2160 Shattuck Ave", photoUrl: "/api/data/photos/seed-photo-pothole",
   photoCount: 1, reportCount: 3, joinedCount: null, joinedByYou: false, yourReport: false, latestUpdate: null,
@@ -200,7 +200,7 @@ function withSeededFeed() {
   });
 }
 
-describe("RabbleSession uses the shared data, not the samples, where it has them", () => {
+describe("RabbleSession shows the Worker's data and nothing else", () => {
   afterEach(() => {
     Object.defineProperty(navigator, "permissions", { configurable: true, value: undefined });
     Object.defineProperty(navigator, "geolocation", { configurable: true, value: undefined });
@@ -237,31 +237,25 @@ describe("RabbleSession uses the shared data, not the samples, where it has them
     expect(calls("/api/data/feed", "GET").length).toBeGreaterThan(0);
   });
 
-  it("builds the signed-out My reports samples from the shared items with the same ids", async () => {
-    withSeededFeed();
-    await renderAt("/reports");
-    const list = within(await screen.findByRole("list", { name: "Sample reports" }));
-    const restrooms = (await list.findByText("Public restrooms open")).closest<HTMLElement>('[role="listitem"]')!;
-    await waitFor(() => expect(within(restrooms).getByText("6 joined")).toBeInTheDocument());
-    expect(list.queryByText("34 joined")).not.toBeInTheDocument();
-    // Still the user's own report, so it says so and opens the report detail.
-    const pothole = list.getByText("Pothole").closest<HTMLElement>('[role="listitem"]')!;
-    expect(within(pothole).getByText("Your report")).toBeInTheDocument();
-    expect(within(pothole).getByText("3 reports")).toBeInTheDocument();
-  });
-
-  it("marks the signed-out Your latest reports as samples, with the shared photo and no sample update", async () => {
-    withSeededFeed();
-    await renderAt("/");
-    const latest = within(await screen.findByRole("region", { name: "Your latest reports" }));
-    expect(await latest.findByText("Sample")).toBeInTheDocument();
-    const pothole = latest.getByText("Pothole").closest("button")!;
-    await waitFor(() => expect(within(pothole).getByRole("img")).toHaveAttribute("src", "/api/data/photos/seed-photo-pothole"));
-    expect(latest.queryByText("The pothole still fills with water after rain.")).not.toBeInTheDocument();
-  });
-
-  it("leaves a problem the Worker doesn't have, instead of opening its old sample page", async () => {
+  it("leaves a problem the Worker doesn't have", async () => {
     const router = await renderAt("/rabble/vine-sidewalk");
     await waitFor(() => expect(router.state.location.pathname).toBe("/reports"));
+  });
+
+  it("says so on a page when the Worker can't be reached, and loads it on Try again", async () => {
+    let down = true;
+    const fallback = vi.mocked(fetch).getMockImplementation()!;
+    vi.mocked(fetch).mockImplementation(async (input, init) => {
+      if (down) throw new TypeError("Failed to fetch");
+      return fallback(input, init);
+    });
+    const router = await renderAt("/rabble/bench");
+    const notice = within(await screen.findByRole("region", { name: "Can’t reach FixFinder" }));
+    expect(router.state.location.pathname).toBe("/rabble/bench");
+    expect(screen.queryByText("Sample")).not.toBeInTheDocument();
+
+    down = false;
+    fireEvent.click(notice.getByRole("button", { name: "Try again" }));
+    expect(await screen.findByRole("heading", { level: 1, name: "Broken bench" })).toBeInTheDocument();
   });
 });

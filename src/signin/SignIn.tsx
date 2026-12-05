@@ -16,8 +16,8 @@ import {
 // address. App start sees the marker, picks the action back up, waits for the Worker to say who is signed in, and sends
 // it, so the user lands where they were with the action done and a toast saying so (Nielsen 1).
 //
-// Only while the data is live: with no Worker (the samples), nobody can sign in, and actions last for the session as
-// before #74.
+// Only once the Worker has answered: before that nobody can sign in, and an action goes to the Worker as it is, which
+// refuses it with a notice if it still can't be reached.
 
 /** What a sign-in prompt waits on, and where the user lands after Google. */
 export interface SignInAsk {

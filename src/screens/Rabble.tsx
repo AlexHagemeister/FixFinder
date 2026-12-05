@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Navigate, useLocation, useNavigate, useParams } from "react-router";
 import { useReportFlow } from "../flow/flow-context.ts";
 import { communityPhotoCount, reportsLabel, useRabbleSession, type SessionItem } from "../rabbles/RabbleSession.tsx";
-import { isOwnReport } from "../rabbles/samples.ts";
+import { isOwnReport, sentLine } from "../rabbles/items.ts";
 import {
   BackButton,
   Button,
@@ -23,7 +23,7 @@ import {
 import { PhotoInput } from "./PhotoInput.tsx";
 import { ProblemUpdateStatus } from "./ProblemUpdates.tsx";
 import { CampaignCommentEditor, CampaignComments } from "./CampaignComments.tsx";
-import { submittedLine } from "./samples.ts";
+import { UnreachableScreen } from "./Unreachable.tsx";
 import { afterPhoto, formatDate } from "../rabbles/updates.ts";
 import { useBack, type OpenedFrom } from "./use-back.ts";
 import { joinAction, startRabbleAction } from "../signin/actions.ts";
@@ -48,9 +48,11 @@ const PHOTO_URL = /^(\/|data:|blob:|https?:)/;
 export function CommunityPage({ kind }: { kind: FeedKind }) {
   const { id } = useParams();
   const { findItem } = useRabbleSession();
+  const back = useBack("My reports", "/reports");
   // An earlier link to a problem still opens its detail after the problem becomes a rabble.
   const item = findItem(kind, id);
   if (item === "loading") return <Screen label="Loading"><Small><span role="status">Loading…</span></Small></Screen>;
+  if (item === "unreachable") return <UnreachableScreen back={back} />;
   if (!item) return <Navigate to="/reports" replace />;
   return <CommunityDetail key={`${kind}/${item.id}`} item={item} />;
 }
@@ -176,7 +178,7 @@ function CommunityDetail({ item }: { item: SessionItem }) {
         </Small>
       </div>
       {item.kind !== "Campaign" && (
-        <ProblemUpdateStatus problemId={item.id} backLabel={item.kind} sent={ownReports[0] ? submittedLine(ownReports[0]) : item.submitted} />
+        <ProblemUpdateStatus problemId={item.id} backLabel={item.kind} sent={ownReports[0] ? sentLine(ownReports[0].responsibleParty, ownReports[0].filedAt) : item.submitted} />
       )}
       {item.kind === "Campaign" ? <CampaignComments item={item} /> : <section className="posts" aria-labelledby="posts-title">
         <SectionHead title={<span id="posts-title">{words.posts}</span>} end={item.posts.length + ownReports.length} />

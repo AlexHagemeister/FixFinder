@@ -3,24 +3,21 @@ import { Navigate, useParams } from "react-router";
 import { formatDate, updateText, type ProblemUpdate } from "../rabbles/updates.ts";
 import { useRabbleSession } from "../rabbles/RabbleSession.tsx";
 import {
-  Button, ButtonPair, Checkbox, Chip, HistoryTimeline, Notice, ReportStatus, Screen, SectionHead, Sheet, Small, TextArea, Title,
+  Button, ButtonPair, Checkbox, HistoryTimeline, Notice, ReportStatus, Screen, SectionHead, Sheet, Small, TextArea, Title,
   type HistoryEntry, type LatestUpdate,
 } from "../ui/index.ts";
+import { UnreachableScreen } from "./Unreachable.tsx";
 import { useBack } from "./use-back.ts";
 
 /**
- * A problem update as Report status shows it. Its byline names the author only where updates have one (the samples;
- * live updates carry none), then the date. On a report's own page the full text shows, with the Sample chip on a
- * sample; Home's card shows the first line or so.
+ * A problem update as Report status shows it. Problem updates carry no author, so its byline is the date. On a report's
+ * own page the full text shows; Home's card shows the first line or so.
  */
 export function latestUpdate(update: ProblemUpdate, { preview }: { preview?: boolean } = {}): LatestUpdate {
   return {
     text: preview ? updatePreview(update) : updateText(update),
     byline: (
-      <>
-        <span>{update.author && `${update.author} · `}{formatDate(update.updatedAt)}</span>
-        {!preview && update.sample && <Chip tone="sample">Sample</Chip>}
-      </>
+      <span>{formatDate(update.updatedAt)}</span>
     ),
     fixed: update.kind === "fixed",
   };
@@ -31,19 +28,19 @@ export function updatePreview(update: ProblemUpdate) {
   return text.length > 96 ? `${text.slice(0, 95).trimEnd()}…` : text;
 }
 
-function TimelineNote({ text, author, at, sample }: { text: string; author?: string; at: string; sample?: boolean }) {
+function TimelineNote({ text, author, at }: { text: string; author?: string; at: string }) {
   return (
     <>
       <span className="ui-body-text ui-status-message">{text}</span>
       <span className="ui-small ui-status-byline">
-        {author && `${author} · `}{formatDate(at)} {sample && <Chip tone="sample">Sample</Chip>}
+        {author && `${author} · `}{formatDate(at)}
       </span>
     </>
   );
 }
 
 function UpdateNote({ entry }: { entry: ProblemUpdate }) {
-  return <TimelineNote text={updateText(entry)} author={entry.author} at={entry.updatedAt} sample={entry.sample} />;
+  return <TimelineNote text={updateText(entry)} at={entry.updatedAt} />;
 }
 
 const OTHER_UPDATE_CHOICE = { id: "other", label: "Other" } as const;
@@ -174,6 +171,7 @@ export function ProblemUpdateHistory() {
     bottom.current?.scrollIntoView?.({ block: "end", behavior: "instant" });
   }, [id]);
   if (item === "loading") return null;
+  if (item === "unreachable") return <UnreachableScreen back={back} />;
   if (!item || item.kind === "Campaign") return <Navigate to="/reports" replace />;
 
   const [original, ...memberReports] = item.posts;
@@ -184,7 +182,7 @@ export function ProblemUpdateHistory() {
     })),
     ...memberReports.map((report): HistoryEntry & { at: string } => ({
       id: `${report.when}-${report.text}`, at: report.when, title: "Report filed", icon: "send",
-      detail: <TimelineNote text={report.text} author={report.yours ? "You" : report.name ?? "A member"} at={report.when} sample={report.sample} />,
+      detail: <TimelineNote text={report.text} author={report.yours ? "You" : report.name ?? "A member"} at={report.when} />,
     })),
     ...filedReports.filter((report) => report.problemId === item.id).map((report): HistoryEntry & { at: string } => ({
       id: report.id, at: report.filedAt, title: "Report filed", icon: "send",
@@ -200,7 +198,7 @@ export function ProblemUpdateHistory() {
           id: "submission", title: "Report filed", icon: "send", detail: (
             <>
               {item.submitted}
-              {original && <TimelineNote text={original.text} author={original.yours ? "You" : original.name ?? "A member"} at={original.when} sample={original.sample} />}
+              {original && <TimelineNote text={original.text} author={original.yours ? "You" : original.name ?? "A member"} at={original.when} />}
             </>
           ),
         },

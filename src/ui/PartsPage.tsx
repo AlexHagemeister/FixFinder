@@ -170,7 +170,7 @@ export function PartsPage() {
         <Checkbox label="Mark as fixed" />
       </Part>
 
-      <Part name="Chips" rule="Small labels beside a field name. Sample: not FixFinder's real answer. Your edit and Your pick: the user changed it, told apart by an outline, not a color.">
+      <Part name="Chips" rule="Small labels beside a field name. Sample: the stand-in's answer, not FixFinder's real one (bun run dev only). Your edit and Your pick: the user changed it, told apart by an outline, not a color.">
         <div className="ui-part-row">
           <Chip tone="sample">Sample</Chip>
           <Chip tone="yours" icon="pencil">Your edit</Chip>
@@ -215,8 +215,8 @@ export function PartsPage() {
 
       <Part name="Summary row" rule="One report summed up, photo beside what and where (Sent). It doesn't open, so it sits in Rows with no chevron. A note under a section heading sits right under it.">
         <div>
-          <SectionHead title="Will be saved to My reports" end={<Chip tone="sample">Sample</Chip>} />
-          <Small>Saving isn&apos;t built yet.</Small>
+          <SectionHead title="Added to My reports" />
+          <Small>Saved reports show on the problem&apos;s page, where anyone can see them.</Small>
           <Rows>
             <SummaryRow photo={pothole} alt="Your photo" title="Pothole" meta="2160 Shattuck Avenue, Berkeley" />
           </Rows>
@@ -271,7 +271,7 @@ export function PartsPage() {
         <Label>No update yet</Label>
         <ReportStatus sent="Sent to Caltrans · Nov 30" />
         <Label>With the latest update</Label>
-        <ReportStatus sent="Sent to Berkeley Public Works · Nov 12" update={{ text: "The streetlight is still out.", byline: <><span>Maya R. · Nov 14</span><Chip tone="sample">Sample</Chip></> }} />
+        <ReportStatus sent="Sent to Berkeley Public Works · Nov 12" update={{ text: "The streetlight is still out.", byline: <span>Nov 14</span> }} />
         <Label>Reported fixed</Label>
         <ReportStatus sent="Sent to Berkeley Public Works · Oct 28" update={{ text: "The street sign is back on its post.", byline: "Nov 6", fixed: true }} />
         <Label>On a page, with Add update and the way to Problem updates</Label>
@@ -283,7 +283,7 @@ export function PartsPage() {
       <Part name="History timeline" rule="Every report and problem update about a problem, dated, oldest first, with the first report at the top (Problem updates).">
         <HistoryTimeline entries={[
           { id: "sent", title: "Report filed", icon: "send", detail: "Sent to Berkeley Public Works · Nov 12" },
-          { id: "update", title: "Update", icon: "message", detail: <>The streetlight is still out.<span className="ui-small">Maya R. · Nov 14</span></> },
+          { id: "update", title: "Update", icon: "message", detail: <>The streetlight is still out.<span className="ui-small">Nov 14</span></> },
         ]} />
       </Part>
 

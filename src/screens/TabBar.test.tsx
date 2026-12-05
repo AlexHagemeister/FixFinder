@@ -1,7 +1,13 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { createMemoryRouter, RouterProvider } from "react-router";
-import { describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 import { routes } from "../routes.tsx";
+import { fakeWorker } from "../test/fake-worker.ts";
+
+// A stand-in Worker serving the seed data, signed in as Sam Park (seed-sam) unless a test says otherwise.
+beforeEach(() => {
+  fakeWorker();
+});
 
 // Renders the app at `path` and waits out app start's look for a saved photo (none here: jsdom has no IndexedDB).
 async function renderAt(path: string) {
@@ -47,12 +53,13 @@ describe("Tab bar", () => {
   });
 });
 
-describe("Placeholder screens", () => {
-  it("My reports shows one list of your reports, rabbles, and campaigns, marked as sample", async () => {
+describe("My reports and Settings", () => {
+  it("My reports shows one list of your reports, rabbles, and campaigns, with no Sample chip", async () => {
     await renderAt("/reports");
 
-    const items = within(screen.getByRole("list", { name: "Sample reports" })).getAllByRole("listitem");
-    expect(await screen.findByRole("heading", { name: "Sample reports" })).toBeInTheDocument();
+    const items = within(await screen.findByRole("list", { name: "Your reports" })).getAllByRole("listitem");
+    expect(screen.queryByText("Sample")).not.toBeInTheDocument();
+    // Sam's three reports (one became the streetlight rabble), the bus shelter rabble, and the restrooms campaign.
     expect(items).toHaveLength(5);
     // The user's own reports from Home are here too, each opening its report detail page.
     const pothole = items.find((item) => item.textContent?.includes("2160 Shattuck Ave"));
@@ -71,7 +78,35 @@ describe("Placeholder screens", () => {
     expect(await screen.findByRole("heading", { level: 1, name: "Pothole" })).toBeInTheDocument();
   });
 
+  it("signed out, My reports invites sign-in instead of listing anything", async () => {
+    fakeWorker({ user: null });
+    await renderAt("/reports");
+
+    expect(await screen.findByText("Sign in to see your reports")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Sign in with Google" })).toBeInTheDocument();
+    expect(screen.queryByRole("list", { name: /reports/ })).not.toBeInTheDocument();
+    expect(screen.queryByText("Sample")).not.toBeInTheDocument();
+  });
+
+  it("signed in with nothing yet, My reports says No reports yet", async () => {
+    fakeWorker({ user: "seed-new" });
+    await renderAt("/reports");
+
+    expect(await screen.findByText("No reports yet")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Sign in with Google" })).not.toBeInTheDocument();
+  });
+
+  it("says when it can't reach its data, with Try again", async () => {
+    fakeWorker().setDown(true);
+    await renderAt("/reports");
+
+    const notice = within(await screen.findByRole("region", { name: "Can’t reach FixFinder" }));
+    expect(notice.getByRole("button", { name: "Try again" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Sign in with Google" })).not.toBeInTheDocument();
+  });
+
   it("Settings has only rows that do something: the account and Privacy", async () => {
+    fakeWorker({ user: null });
     await renderAt("/settings");
 
     // Signed out, the account section offers sign-in (issue #74).
