@@ -3,12 +3,10 @@
 import { handleDescribePhoto, type DescribePhotoEnv } from "./describe-photo.ts";
 import { handleFindResponsibleParty } from "./find-responsible-party.ts";
 import { listModelCalls, totalModelCalls } from "./model-calls.ts";
-import { handleDataRequest, type CurrentUser, type DataEnv } from "./data/index.ts";
+import { handleDataRequest, type DataEnv } from "./data/index.ts";
+import { currentUser, handleAuthRequest, type AuthEnv } from "./auth/index.ts";
 
-type Env = DescribePhotoEnv & DataEnv;
-
-// Who is signed in. Sign-in is not wired yet (issue #74), so nobody is, and routes that need sign-in answer 401.
-const currentUser: CurrentUser = async () => null;
+type Env = DescribePhotoEnv & DataEnv & AuthEnv;
 
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
@@ -33,7 +31,12 @@ export default {
 
     // The demo's shared data (issue #74): problems, rabbles, campaigns, joins, updates, comments, reports, photos.
     if (url.pathname.startsWith("/api/data/")) {
-      return handleDataRequest(request, env, currentUser);
+      return handleDataRequest(request, env, (req) => currentUser(req, env));
+    }
+
+    // Sign-in (issue #74): Better Auth's routes, and the local-only test session. See worker/auth/.
+    if (url.pathname === "/api/auth" || url.pathname.startsWith("/api/auth/")) {
+      return handleAuthRequest(request, env);
     }
 
     return Response.json({ error: "Not found" }, { status: 404 });
