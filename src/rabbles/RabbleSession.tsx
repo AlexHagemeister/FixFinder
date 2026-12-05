@@ -7,7 +7,7 @@ import type {
   ProblemUpdate as SharedUpdate, RecordReportRequest, StartCampaignRequest, UploadPhotoResponse,
 } from "../data/types.ts";
 import type { LocationDetail } from "../location/location-detail.ts";
-import { knownPosition, positionWithoutPrompt, type Position } from "../location/position.ts";
+import { knownPosition, positionWithoutPrompt, roughPosition, type Position } from "../location/position.ts";
 import { shrinkPhoto } from "../lookup/shrink-photo.ts";
 import type { FeedKind } from "../ui/index.ts";
 import { sentLine, type FiledRabbleReport, type MemberPost, type SessionItem } from "./items.ts";
@@ -246,9 +246,9 @@ function applyPatch(current: LiveData, patch: LivePatch): LiveData {
 /** Fetches the feed, the user's activity, and whatever the targets name. `live` is false when the Worker didn't answer. */
 async function load(targets: Targets, known: LiveData, position: Position | null): Promise<{ live: boolean; patch: LivePatch }> {
   const [feed, me, problem, campaign] = await Promise.all([
-    // With the viewer's position, the Worker sorts Near you nearest first, gives each item its distance, and picks
-    // the nearest problem for Is this still there?.
-    client.getFeed(position ? { latitude: position.latitude, longitude: position.longitude } : {}),
+    // With the viewer's position, rounded to about 100 m, the Worker sorts Near you nearest first, gives each item its
+    // distance, and picks the nearest problem for Is this still there?.
+    client.getFeed(position ? roughPosition(position) : {}),
     client.getMyActivity(),
     targets.problem ? client.getProblem(targets.problem) : undefined,
     targets.campaign ? client.getCampaign(targets.campaign) : undefined,

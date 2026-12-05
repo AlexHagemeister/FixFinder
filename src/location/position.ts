@@ -89,3 +89,12 @@ export async function positionWithoutPrompt(): Promise<Position | null> {
 export function forgetPosition(): void {
   lastPosition = null;
 }
+
+/**
+ * A position rounded to three decimal places, about 100 m, for sorting Near you. The feed needs only roughly where the
+ * viewer is, so it never gets the exact spot (Privacy says so).
+ */
+export function roughPosition({ latitude, longitude }: { latitude: number; longitude: number }) {
+  const round = (value: number) => Math.round(value * 1000) / 1000;
+  return { latitude: round(latitude), longitude: round(longitude) };
+}

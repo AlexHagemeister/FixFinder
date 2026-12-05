@@ -16,6 +16,8 @@ describe("Privacy", () => {
 
     expect(screen.getByRole("heading", { level: 1, name: "Privacy" })).toBeInTheDocument();
     expect(screen.getByText(/CS 160/)).toBeInTheDocument();
+    // Near you sends a rounded position (RabbleSession), and Privacy says so.
+    expect(screen.getByText(/to within about 100 m/)).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "hagemeister.alex@gmail.com" }).getAttribute("href")).toMatch(
       /^mailto:hagemeister\.alex@gmail\.com\?/,
     );

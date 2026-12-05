@@ -216,13 +216,15 @@ describe("RabbleSession shows the Worker's data and nothing else", () => {
 
   it("asks for Near you nearest first when the phone already allows location, and shows each distance", async () => {
     withSeededFeed();
-    const getCurrentPosition = vi.fn((success: (position: unknown) => void) => success({ coords: { latitude: 37.87, longitude: -122.27, accuracy: 10 } }));
+    // An exact reading: the feed gets it rounded to three places, about 100 m, as Privacy says.
+    const getCurrentPosition = vi.fn((success: (position: unknown) => void) => success({ coords: { latitude: 37.870_412, longitude: -122.269_871, accuracy: 10 } }));
     Object.defineProperty(navigator, "permissions", { configurable: true, value: { query: vi.fn(async () => ({ state: "granted" })) } });
     Object.defineProperty(navigator, "geolocation", { configurable: true, value: { getCurrentPosition } });
     await renderAt("/");
     const nearby = within(await screen.findByRole("region", { name: "Near you" }));
     expect(await nearby.findByText("Cedar & Oxford · 0.3 mi")).toBeInTheDocument();
     expect(calls("/api/data/feed?latitude=37.87&longitude=-122.27", "GET").length).toBeGreaterThan(0);
+    expect(vi.mocked(fetch).mock.calls.some(([input]) => String(input).includes("37.8704"))).toBe(false);
   });
 
   it("never asks the phone for location just for Near you", async () => {

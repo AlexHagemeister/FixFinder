@@ -78,6 +78,10 @@ export function Privacy() {
           Your phone looks up the address of a location with OpenStreetMap’s Nominatim and loads maps from
           OpenStreetMap. FixFinder runs on Cloudflare, and Google handles sign-in.
         </BodyText>
+        <BodyText>
+          If you’ve already let FixFinder use your location, Home sends roughly where you are, to within about 100 m, so
+          it can list nearby problems first. FixFinder uses it only to sort that list and doesn’t keep it.
+        </BodyText>
       </Section>
 
       <Section title="Sending a report">
