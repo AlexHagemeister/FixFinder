@@ -80,6 +80,18 @@ export function createAuth(request: Request, env: AuthEnv) {
 
 export type Auth = ReturnType<typeof createAuth>;
 
+/**
+ * The relay's last step, where a preview opens the answer the live site passed back and signs the user in. The live
+ * site only passes answers on, so it refuses this step: otherwise someone could take the answer to their own sign-in,
+ * point it at the live site, and get a visitor signed in to their account there. The step skips Better Auth's
+ * state-cookie check, and the live site and previews share one database.
+ */
+function isRelayCompletionOnLive(request: Request): boolean {
+  if (requestHostname(request) !== new URL(LIVE_ORIGIN).hostname) return false;
+  const path = new URL(request.url).pathname;
+  return path === `${AUTH_BASE_PATH}/oauth-proxy-callback` || new RegExp(`^${AUTH_BASE_PATH}/callback/[^/]+/oauth-proxy/?$`).test(path);
+}
+
 /** Answers every /api/auth/* request: Better Auth's own routes, plus the local-only test session. */
 export async function handleAuthRequest(request: Request, env: AuthEnv): Promise<Response> {
   try {
@@ -88,6 +100,9 @@ export async function handleAuthRequest(request: Request, env: AuthEnv): Promise
     }
     if (!isAllowedHost(request)) {
       return Response.json({ error: "Sign-in isn't available on this host." }, { status: 404 });
+    }
+    if (isRelayCompletionOnLive(request)) {
+      return Response.json({ error: "Not found." }, { status: 404 });
     }
     return await createAuth(request, env).handler(request);
   } catch (error) {

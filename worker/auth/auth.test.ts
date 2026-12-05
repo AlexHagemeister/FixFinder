@@ -312,6 +312,36 @@ describe("Signing in on a preview through the live site (the relay)", () => {
     expect(await currentUser(previewRequest, RELAY_ENV())).toMatchObject({ name: "New Person" });
   });
 
+  it("refuses the last step on the live site, so a relayed answer can't sign a visitor in there", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => Response.json({
+      access_token: "t", token_type: "Bearer", expires_in: 3600,
+      id_token: idToken({ sub: "attacker-1", email: "attacker@example.com", email_verified: true, name: "Attacker" }),
+    })));
+    const start = await handleAuthRequest(
+      new Request(`https://${NEW_PREVIEW}/api/auth/sign-in/social`, {
+        method: "POST",
+        headers: { host: NEW_PREVIEW, origin: `https://${NEW_PREVIEW}`, "content-type": "application/json" },
+        body: JSON.stringify({ provider: "google", callbackURL: "/" }),
+      }),
+      RELAY_ENV(),
+    );
+    const state = new URL(((await start.json()) as { url: string }).url).searchParams.get("state")!;
+    const atLive = await handleAuthRequest(
+      new Request(`https://${LIVE}/api/auth/callback/google?code=c&state=${encodeURIComponent(state)}`, { headers: { host: LIVE } }),
+      RELAY_ENV(),
+    );
+    const back = new URL(atLive.headers.get("location")!);
+    // The attacker points the answer meant for the preview at the live site instead, on either path the relay serves.
+    for (const path of [back.pathname, "/api/auth/oauth-proxy-callback"]) {
+      const replay = await handleAuthRequest(
+        new Request(new URL(path + back.search, `https://${LIVE}`), { headers: { host: LIVE } }),
+        RELAY_ENV(),
+      );
+      expect(replay.status).toBe(404);
+      expect(replay.headers.get("set-cookie") ?? "").not.toContain("session_token");
+    }
+  });
+
   it("refuses an answer sealed with another secret", async () => {
     vi.stubGlobal("fetch", vi.fn(async () => Response.json({
       access_token: "t", token_type: "Bearer", expires_in: 3600,
