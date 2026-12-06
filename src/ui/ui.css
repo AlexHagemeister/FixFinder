@@ -422,6 +422,8 @@
 .ui-icon-cell { display: flex; flex-direction: column; align-items: center; gap: 6px; font-size: 10px; color: var(--ui-faint); }
 .ui-icon-cell .ui-icon { color: var(--ui-fg); }
 .ui-part .ui-carousel { margin-inline: calc(-1 * var(--ui-gutter)); }
+.ui-part-bleed { margin-inline: calc(-1 * var(--ui-gutter)); }
+.ui-part-bleed .ui-detail-photo { border-radius: 0; }
 
 /* ---------- Feed card ---------- */
 .ui-feed { display: flex; flex-direction: column; gap: 12px; }
