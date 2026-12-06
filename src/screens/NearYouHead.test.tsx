@@ -42,6 +42,11 @@ function stubPermission(state: PermissionState) {
   Object.defineProperty(navigator, "permissions", { value: { query: vi.fn(async () => ({ state })) }, configurable: true });
 }
 
+/** The settings steps don't open: the sheet would open within a render or two, so give it that long. */
+async function expectNoSheet() {
+  await expect(screen.findByRole("dialog", { name: "Turn on location" }, { timeout: 300 })).rejects.toThrow();
+}
+
 async function renderHome() {
   const router = createMemoryRouter(routes, { initialEntries: ["/"] });
   render(<RouterProvider router={router} />);
@@ -129,6 +134,19 @@ describe("Near you's line", () => {
 
     expect(await nearYou.findByText("Newest first. FixFinder couldn’t find your location.")).toBeInTheDocument();
     expect(nearYou.getByRole("button", { name: "Use my location" })).toBeInTheDocument();
+  });
+
+  it("with location allowed but the reading refused on opening, says location is off without opening the steps", async () => {
+    stubPermission("granted");
+    const phone = stubGeolocation();
+    const { nearYou } = await renderHome();
+    await waitFor(() => expect(phone.getCurrentPosition).toHaveBeenCalledTimes(1));
+    phone.deny();
+
+    expect(await nearYou.findByText("Newest first. Location is off for FixFinder.")).toBeInTheDocument();
+    expect(nearYou.getByRole("button", { name: "How to turn it on" })).toBeInTheDocument();
+    // Nobody tapped, so nothing opens on its own.
+    await expectNoSheet();
   });
 
   it("never asks on opening when the browser can't say whether location is allowed", async () => {
@@ -248,9 +266,11 @@ describe("Near you's line", () => {
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
 
     await router.navigate("/reports");
+    await waitFor(() => expect(screen.queryByRole("region", { name: "Near you" })).not.toBeInTheDocument());
     await router.navigate("/");
-    expect(await screen.findByText("Newest first. Location is off for FixFinder.")).toBeInTheDocument();
-    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    const back = within(await screen.findByRole("region", { name: "Near you" }));
+    expect(await back.findByText("Newest first. Location is off for FixFinder.")).toBeInTheDocument();
+    await expectNoSheet();
   });
 
   it("says so when the browser can't share a location, with nothing to tap", async () => {

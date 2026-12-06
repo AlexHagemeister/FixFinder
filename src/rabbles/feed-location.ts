@@ -90,7 +90,8 @@ export function useFeedLocation(pathname: string, onPosition: () => void) {
     setFeedLocation({ status: "near", location });
   }, []);
 
-  const ask = useCallback(async () => {
+  /** Asks the phone for its position. `tapped` is true when this answers a tap on Use my location (or its reload). */
+  const ask = useCallback(async (tapped: boolean) => {
     setFeedLocation({ status: "finding" });
     const askedAt = Date.now();
     try {
@@ -101,7 +102,7 @@ export function useFeedLocation(pathname: string, onPosition: () => void) {
       const reason = error instanceof PositionError ? error.reason : "unavailable";
       if (reason === "denied") {
         const phoneWillNotAsk = await phoneWillNotAskAgain(Date.now() - askedAt);
-        setFeedLocation({ status: "newest", off: "denied", phoneWillNotAsk, afterTap: true });
+        setFeedLocation({ status: "newest", off: "denied", phoneWillNotAsk, afterTap: tapped });
       } else {
         const off = reason === "unsupported" ? "unsupported" : "failed";
         setFeedLocation({ status: "newest", off, phoneWillNotAsk: false, afterTap: false });
@@ -114,7 +115,7 @@ export function useFeedLocation(pathname: string, onPosition: () => void) {
     if (started.current) return;
     started.current = true;
     if (takeAskAfterReload()) {
-      void ask();
+      void ask(true);
       return;
     }
     const known = knownPosition();
@@ -134,7 +135,7 @@ export function useFeedLocation(pathname: string, onPosition: () => void) {
       // nothing (permission.ts), and a browser without the API can't say, so those offer Use my location, and a
       // denial on tap tells them apart.
       if (state === "granted") {
-        void ask();
+        void ask(false);
         return;
       }
       const denied = state === "denied";
@@ -161,7 +162,7 @@ export function useFeedLocation(pathname: string, onPosition: () => void) {
       reloadPage();
       return;
     }
-    void ask();
+    void ask(true);
   }, [ask]);
 
   return { feedLocation, askForLocation };
