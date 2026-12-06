@@ -252,6 +252,19 @@ describe("the joined moment", () => {
     expect(screen.getByRole("button", { name: "Joined" })).toBeInTheDocument();
   });
 
+  it("a rejoin during the chip's fade-out still plays its beat and settles", async () => {
+    animating(".ui-joined-slot");
+    const settled = vi.fn();
+    const chip = (joined: boolean, fresh: boolean) => <JoinedChip joined={joined} fresh={fresh} onSettled={settled} />;
+    const { container, rerender } = render(chip(true, false));
+    settled.mockClear();
+    rerender(chip(false, false));
+    expect(container.querySelector(".ui-joined-slot")).toHaveAttribute("data-state", "closing");
+    rerender(chip(true, true));
+    // Nothing plays on the chip itself in jsdom, so its beat settles at once: it did start again.
+    expect(settled).toHaveBeenCalledTimes(1);
+  });
+
   it("Swap keeps the old content leaving beside the new only when the change was played", async () => {
     animating(".ui-swap-out");
     const swap = (id: string, play: boolean) => <Swap id={id} play={play}>{id}</Swap>;

@@ -87,10 +87,14 @@ export function Count({ value, from, play, afterSheet }: { value: number; from?:
  */
 export function JoinedChip({ joined = true, fresh = false, onSettled, onLeave }: { joined?: boolean; fresh?: boolean; onSettled?: () => void; onLeave?: () => void }) {
   const view = usePresence<null, HTMLSpanElement>(joined, null);
+  // Each time it turns joined again counts as arriving again, even when that happens during its fade-out (a quick
+  // rejoin), so a fresh join still plays its beat and settles.
+  const [arrivals, setArrivals] = useState({ joined, count: 0 });
+  if (joined !== arrivals.joined) setArrivals({ joined, count: arrivals.count + (joined ? 1 : 0) });
   if (!view.present) return null;
   return (
     <span className="ui-joined-slot" role="status" data-state={view.state} ref={view.ref} inert={view.closing}>
-      <JoinedChipBody fresh={fresh} onSettled={onSettled} onLeave={onLeave} />
+      <JoinedChipBody key={arrivals.count} fresh={fresh} onSettled={onSettled} onLeave={onLeave} />
     </span>
   );
 }
