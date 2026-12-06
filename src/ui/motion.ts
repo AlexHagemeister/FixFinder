@@ -58,11 +58,21 @@ function playing(element: HTMLElement) {
 }
 
 /**
- * For content that can arrive after its page opened, like a rabble's reports: gives "ui-appear" (a fade in place) once
- * it arrives, if the page first showed without it. Content that was there when the page opened doesn't fade.
+ * For content that can arrive after its page opened, like a rabble's reports. Returns `appear(key)`, which gives
+ * "ui-appear" (a fade in place) to a piece of content once the page's data has arrived, but only if that piece wasn't
+ * showing while the page waited. Call it with a stable key (an id) for each piece as it renders. Content that was there
+ * from the start, or that showed during the wait, doesn't fade again: nothing changed for it (Nielsen 1).
  * Pair it with held space where the content sits above other content, so nothing is pushed down (Nielsen 8).
  */
 export function useAppear(loaded: boolean) {
   const [late] = useState(!loaded);
-  return late && loaded ? "ui-appear" : undefined;
+  // Keys rendered while waiting. Only added to, and only while not loaded, so a repeated render (StrictMode) is harmless.
+  const shown = useRef(new Set<string>());
+  return (key: string) => {
+    if (!loaded) {
+      shown.current.add(key);
+      return undefined;
+    }
+    return late && !shown.current.has(key) ? "ui-appear" : undefined;
+  };
 }

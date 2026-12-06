@@ -43,7 +43,7 @@ export function ReportStatus({ sent, sentOn, update, compact, action, history, p
 }) {
   const Root = compact ? "span" : "div";
   const appear = useAppear(!pending);
-  const itemClass = (name: string) => appear ? `${name} ${appear}` : name;
+  const itemClass = (name: string, key: string) => [name, appear(key)].filter(Boolean).join(" ");
   return (
     <Root className={compact ? "ui-report-status is-compact" : "ui-report-status"}>
       {pending && !sent && (
@@ -53,7 +53,7 @@ export function ReportStatus({ sent, sentOn, update, compact, action, history, p
         </span>
       )}
       {sent && (
-        <span className={itemClass("ui-status-item")}>
+        <span className={itemClass("ui-status-item", "sent")}>
           <span className="ui-status-mark"><Icon name="send" size={compact ? 14 : 16} /></span>
           {compact && sentOn ? (
             <span className="ui-latest-update">
@@ -66,7 +66,7 @@ export function ReportStatus({ sent, sentOn, update, compact, action, history, p
         </span>
       )}
       {update && (
-        <span className={itemClass(update.fixed ? "ui-status-item is-update is-ok" : "ui-status-item is-update")}>
+        <span className={itemClass(update.fixed ? "ui-status-item is-update is-ok" : "ui-status-item is-update", "update")}>
           <span className="ui-status-mark">
             {update.fixed
               ? <span className="ui-fixed-check" role="img" aria-label="Reported fixed"><Icon name="check" size={compact ? 10 : 12} strokeWidth={2.4} /></span>

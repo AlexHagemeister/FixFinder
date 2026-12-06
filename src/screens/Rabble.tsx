@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Navigate, useLocation, useNavigate, useParams } from "react-router";
 import { useReportFlow } from "../flow/flow-context.ts";
 import { communityPhotoCount, reportsLabel, useRabbleSession, type SessionItem } from "../rabbles/RabbleSession.tsx";
-import { isOwnReport, sentLine } from "../rabbles/items.ts";
+import { isOwnReport, postKey, sentLine } from "../rabbles/items.ts";
 import {
   BackButton,
   Button,
@@ -201,8 +201,8 @@ function CommunityDetail({ item }: { item: SessionItem }) {
           ))}
           {item.posts.map((post) => (
             <Row
-              className={postsAppear}
-              key={post.when + post.text}
+              className={postsAppear(postKey(post))}
+              key={postKey(post)}
               title={post.yours ? "Your report" : (post.name ?? "A member")}
               action={<Small>{formatDate(post.when)}</Small>}
             >

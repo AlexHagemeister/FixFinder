@@ -18,6 +18,11 @@ export interface MemberPost {
   yours?: boolean;
 }
 
+/** A post's stable key: the Worker's id, or, for one without an id yet, when it was posted and what it says. */
+export function postKey(post: MemberPost) {
+  return post.id ?? `${post.when}-${post.text}`;
+}
+
 /** A problem, rabble, or campaign, as a card in a feed and on its own page. */
 export interface SessionItem {
   id: string;

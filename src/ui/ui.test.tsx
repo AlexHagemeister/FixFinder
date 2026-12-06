@@ -203,4 +203,12 @@ describe("exits (usePresence)", () => {
     expect(container.querySelector(".is-held")).toBeNull();
     expect(screen.getByText("Sent to Berkeley Public Works · Nov 12").closest(".ui-status-item")).toHaveClass("ui-appear");
   });
+
+  it("doesn't fade again what was already showing while the detail was coming", () => {
+    const update = { text: "The raised slab is still there.", byline: "Nov 16" };
+    const { rerender } = render(<ReportStatus pending update={update} />);
+    rerender(<ReportStatus sent="Sent to Berkeley Public Works · Nov 12" update={update} />);
+    expect(screen.getByText("Sent to Berkeley Public Works · Nov 12").closest(".ui-status-item")).toHaveClass("ui-appear");
+    expect(screen.getByText("The raised slab is still there.").closest(".ui-status-item")).not.toHaveClass("ui-appear");
+  });
 });

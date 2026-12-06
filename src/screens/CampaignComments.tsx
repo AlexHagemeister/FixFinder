@@ -1,6 +1,6 @@
 import { useId, useState, type FormEvent } from "react";
 import { useRabbleSession } from "../rabbles/RabbleSession.tsx";
-import type { SessionItem } from "../rabbles/items.ts";
+import { postKey, type SessionItem } from "../rabbles/items.ts";
 import { formatDate } from "../rabbles/updates.ts";
 import { commentAction } from "../signin/actions.ts";
 import { useSignIn } from "../signin/SignIn.tsx";
@@ -19,13 +19,13 @@ export function CampaignComments({ item }: { item: SessionItem }) {
       {!item.joinedByYou && <Small>Join the campaign to comment.</Small>}
       <Rows>
         {comments.map((comment) => (
-          <Row key={comment.id ?? `${comment.when}-${comment.text}`} className={appear} title={comment.yours ? "You" : comment.name ?? "A member"}
+          <Row key={postKey(comment)} className={appear(postKey(comment))} title={comment.yours ? "You" : comment.name ?? "A member"}
             meta={formatDate(comment.when)}
           >
             <p className="post-text">{comment.text}</p>
           </Row>
         ))}
-        {loaded && comments.length === 0 && <Row className={appear} title="No comments yet." />}
+        {loaded && comments.length === 0 && <Row className={appear("no-comments")} title="No comments yet." />}
       </Rows>
     </section>
   );
