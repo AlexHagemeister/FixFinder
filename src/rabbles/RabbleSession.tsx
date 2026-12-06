@@ -10,7 +10,7 @@ import type { LocationDetail } from "../location/location-detail.ts";
 import { knownPosition, roughPosition, type Position } from "../location/position.ts";
 import { shrinkPhoto } from "../lookup/shrink-photo.ts";
 import type { FeedKind } from "../ui/index.ts";
-import { sentLine, type FiledRabbleReport, type MemberPost, type SessionItem } from "./items.ts";
+import { hasYourReport, sentLine, type FiledRabbleReport, type MemberPost, type SessionItem } from "./items.ts";
 import { useFeedLocation, type FeedLocation } from "./feed-location.ts";
 import { formatDate, type ProblemUpdate, type ProblemUpdateKind } from "./updates.ts";
 
@@ -691,8 +691,7 @@ export function RabbleSession({ children }: { children: ReactNode }) {
     const mine = (item: SessionItem, reports: FiledRabbleReport[]): SessionItem => ({
       ...item,
       reportCount: item.reportCount ?? item.posts.length,
-      yourReport: Boolean(item.yourReport) || item.posts.some((post) => post.yours)
-        || reports.some((report) => report.problemId === item.id),
+      yourReport: hasYourReport(item, reports),
     });
     // Nothing known yet: still loading, or the Worker couldn't be reached.
     const pending: Pending = failed ? "unreachable" : "loading";
