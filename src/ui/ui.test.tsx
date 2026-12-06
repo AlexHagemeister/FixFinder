@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { Button, PhotoButton, ReportCard, ReportPhoto, ReportRow, ReportStatus, Sheet, StepList, Toast } from "./index.ts";
+import { Button, Count, JoinedChip, PhotoButton, ReportCard, ReportPhoto, ReportRow, ReportStatus, Sheet, StepList, Swap, Toast, ToastProvider, useToast } from "./index.ts";
 import { PartsPage } from "./PartsPage.tsx";
 
 describe("design system parts", () => {
@@ -210,5 +210,149 @@ describe("exits (usePresence)", () => {
     rerender(<ReportStatus sent="Sent to Berkeley Public Works · Nov 12" update={update} />);
     expect(screen.getByText("Sent to Berkeley Public Works · Nov 12").closest(".ui-status-item")).toHaveClass("ui-appear");
     expect(screen.getByText("The raised slab is still there.").closest(".ui-status-item")).not.toHaveClass("ui-appear");
+  });
+});
+
+// The "that worked" moment (Joined.tsx). Without CSS nothing plays, so a beat settles at once; animating() stands in a
+// running animation on the parts named, as a browser has from ui.css.
+describe("the joined moment", () => {
+  let finish: () => void;
+  afterEach(() => {
+    delete (HTMLElement.prototype as Partial<HTMLElement>).getAnimations;
+  });
+  function animating(selector: string) {
+    const finished = new Promise<void>((resolve) => { finish = resolve; });
+    HTMLElement.prototype.getAnimations = function (this: HTMLElement) {
+      return (this.matches(selector) ? [{ playState: "running", pending: false, finished }] : []) as unknown as Animation[];
+    };
+  }
+
+  it("a fresh Joined chip draws its check, holds Leave, and settles once its beat has played", async () => {
+    animating(".ui-joined");
+    const settled = vi.fn();
+    const { container } = render(<JoinedChip fresh onSettled={settled} onLeave={() => {}} />);
+    expect(container.querySelector(".ui-joined")).toHaveClass("is-fresh");
+    expect(container.querySelector(".ui-drawn-check")).not.toBeNull();
+    // Leave waits for the beat.
+    expect(screen.queryByRole("button", { name: "Joined" })).toBeNull();
+    expect(settled).not.toHaveBeenCalled();
+    await act(async () => finish());
+    expect(settled).toHaveBeenCalledTimes(1);
+    expect(container.querySelector(".ui-joined")).not.toHaveClass("is-fresh");
+    expect(screen.getByRole("button", { name: "Joined" })).toBeInTheDocument();
+  });
+
+  it("a Joined chip that was already there plays nothing and settles at once", () => {
+    animating(".ui-joined");
+    const settled = vi.fn();
+    const { container } = render(<JoinedChip onSettled={settled} onLeave={() => {}} />);
+    expect(container.querySelector(".ui-joined")).not.toHaveClass("is-fresh");
+    expect(container.querySelector(".ui-drawn-check")).toBeNull();
+    expect(settled).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole("button", { name: "Joined" })).toBeInTheDocument();
+  });
+
+  it("a rejoin during the chip's fade-out still plays its beat and settles", async () => {
+    animating(".ui-joined-slot");
+    const settled = vi.fn();
+    const chip = (joined: boolean, fresh: boolean) => <JoinedChip joined={joined} fresh={fresh} onSettled={settled} />;
+    const { container, rerender } = render(chip(true, false));
+    settled.mockClear();
+    rerender(chip(false, false));
+    expect(container.querySelector(".ui-joined-slot")).toHaveAttribute("data-state", "closing");
+    rerender(chip(true, true));
+    // Nothing plays on the chip itself in jsdom, so its beat settles at once: it did start again.
+    expect(settled).toHaveBeenCalledTimes(1);
+  });
+
+  it("Swap keeps the old content leaving beside the new only when the change was played", async () => {
+    animating(".ui-swap-out");
+    const swap = (id: string, play: boolean) => <Swap id={id} play={play}>{id}</Swap>;
+    const { container, rerender } = render(swap("Join", false));
+    rerender(swap("Joined", false));
+    expect(container.querySelector(".ui-swap-out")).toBeNull();
+    expect(container.querySelector(".ui-swap-in")).not.toHaveClass("is-entering");
+    rerender(swap("Join", true));
+    expect(container.querySelector(".ui-swap-out")).toHaveTextContent("Joined");
+    expect(container.querySelector(".ui-swap-in")).toHaveClass("is-entering");
+    await act(async () => finish());
+    expect(container.querySelector(".ui-swap-out")).toBeNull();
+  });
+
+  it("Swap says when a played change has finished, and not for a change it didn't play", async () => {
+    animating(".ui-swap-out");
+    const settled = vi.fn();
+    const swap = (id: number, play: boolean) => <Swap id={id} play={play} motion="tick" onSettled={settled}>{id}</Swap>;
+    const { rerender } = render(swap(4, false));
+    rerender(swap(5, false));
+    expect(settled).not.toHaveBeenCalled();
+    rerender(swap(4, true));
+    expect(settled).not.toHaveBeenCalled();
+    await act(async () => finish());
+    expect(settled).toHaveBeenCalledTimes(1);
+  });
+
+  it("Count clears its tick when the new number matches the tick's own key (leaving 2 for 1)", async () => {
+    animating(".ui-swap-out");
+    const { container, rerender } = render(<Count value={2} play />);
+    rerender(<Count value={1} play />);
+    rerender(<Count value={2} play />);
+    rerender(<Count value={1} play />);
+    expect(container.querySelectorAll(".ui-swap-out")).toHaveLength(1);
+    await act(async () => finish());
+    expect(container.querySelector(".ui-swap-out")).toBeNull();
+    expect(container.querySelector(".ui-swap")).toHaveTextContent(/^1$/);
+  });
+
+  it("Swap plays on arrival from what showed before the page opened", () => {
+    animating(".ui-swap-out");
+    const { container } = render(<Swap id="Rabble" from="Problem" play>Rabble</Swap>);
+    expect(container.querySelector(".ui-swap-out")).toHaveTextContent("Problem");
+    expect(container.querySelector(".ui-swap-in")).toHaveClass("is-entering");
+  });
+
+  it("Count ticks up on a join and down on a leave", () => {
+    animating(".ui-swap-out");
+    const { container, rerender } = render(<Count value={4} play />);
+    rerender(<Count value={5} play />);
+    expect(container.querySelector(".ui-swap")).not.toHaveClass("is-down");
+    rerender(<Count value={4} play afterSheet />);
+    expect(container.querySelector(".ui-swap")).toHaveClass("is-down", "is-after-sheet");
+    expect(container.querySelector(".ui-swap-in")).toHaveTextContent("4");
+  });
+
+  it("Count ticks from the number before when its page was opened by the join", () => {
+    const { container } = render(<Count value={5} from={4} play />);
+    expect(container.querySelector(".ui-swap-in")).toHaveClass("is-entering");
+    expect(container.querySelector(".ui-swap")).not.toHaveClass("is-down");
+  });
+});
+
+describe("the toast slot", () => {
+  function Leave() {
+    const say = useToast();
+    return <Button onClick={() => say("You left the rabble")}>Leave</Button>;
+  }
+
+  it("shows what a screen says, in the one slot", () => {
+    render(<ToastProvider><Leave /></ToastProvider>);
+    fireEvent.click(screen.getByRole("button", { name: "Leave" }));
+    fireEvent.click(screen.getByRole("button", { name: "Leave" }));
+    expect(screen.getAllByRole("status")).toHaveLength(1);
+    expect(screen.getByRole("status")).toHaveTextContent("You left the rabble");
+  });
+
+  it("goes away by itself", () => {
+    vi.useFakeTimers();
+    render(<ToastProvider><Leave /></ToastProvider>);
+    fireEvent.click(screen.getByRole("button", { name: "Leave" }));
+    act(() => vi.advanceTimersByTime(3000));
+    expect(screen.queryByRole("status")).toBeNull();
+    vi.useRealTimers();
+  });
+
+  it("needs a ToastProvider", () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    expect(() => render(<Leave />)).toThrow(/ToastProvider/);
   });
 });

@@ -43,7 +43,7 @@
   --ui-font: "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
 
   /* Motion (DESIGN-SYSTEM.md rule 9): short, and never in the way of a tap. Every animation and transition uses these. */
-  --ui-dur-press: 80ms;   /* a press answering a finger */
+  --ui-dur-press: 80ms;   /* a press answering a finger, and the pressed button giving way (Swap) */
   --ui-dur-fast: 150ms;   /* color changes; toast and dimmed-page exits */
   --ui-dur-base: 220ms;   /* rises, fades in, the sheet's exit */
   --ui-dur-slow: 300ms;   /* the sheet's slide up and its backdrop, nothing else */
@@ -52,15 +52,17 @@
   /* How far things move. Reduce Motion sets them to nothing, below. */
   --ui-slide: 100%;          /* a sheet's travel */
   --ui-slide-fade: 1;        /* a sheet's opacity at the start of its slide: it only fades under Reduce Motion */
-  --ui-rise: 10px;           /* a toast's or the photo menu's rise */
+  --ui-rise: 10px;           /* a toast's or the photo menu's rise, and a count's tick */
   --ui-press-scale: 0.97;    /* buttons, chips, tabs */
   --ui-press-scale-lg: 0.985; /* full-width cards, so they don't visibly shrink */
   --ui-turn: 90deg;          /* the photo button turning into x */
+  --ui-pop-scale: 0.85;      /* how small something that pops in starts (the Joined chip) */
+  --ui-draw: 1;              /* how much of a drawn check is still hidden when it starts drawing */
 }
 /* Reduce Motion for every change of state, in one place: slides become fades and nothing else moves. Presses keep
    their fill or dim. The looping progress marks (spinners, scan line) have their own small rules beside them. */
 @media (prefers-reduced-motion: reduce) {
-  :root { --ui-slide: 0px; --ui-slide-fade: 0; --ui-rise: 0px; --ui-press-scale: 1; --ui-press-scale-lg: 1; --ui-turn: 0deg; }
+  :root { --ui-slide: 0px; --ui-slide-fade: 0; --ui-rise: 0px; --ui-press-scale: 1; --ui-press-scale-lg: 1; --ui-turn: 0deg; --ui-pop-scale: 1; --ui-draw: 0; }
 }
 
 /* ---------- Motion ---------- */
@@ -70,6 +72,12 @@
 @keyframes ui-slide-in { from { transform: translateY(var(--ui-slide)); opacity: var(--ui-slide-fade); } }
 @keyframes ui-slide-out { to { transform: translateY(var(--ui-slide)); opacity: var(--ui-slide-fade); } }
 @keyframes ui-rise-in { from { opacity: 0; transform: translateY(var(--ui-rise)); } }
+/* "That worked": a chip pops in (and out), a check draws on, a number ticks up or down (--ui-tick-dir: 1 or -1). */
+@keyframes ui-pop-in { from { opacity: 0; scale: var(--ui-pop-scale); } }
+@keyframes ui-pop-out { to { opacity: 0; scale: var(--ui-pop-scale); } }
+@keyframes ui-draw { from { stroke-dashoffset: var(--ui-draw); } }
+@keyframes ui-tick-in { from { opacity: 0; transform: translateY(calc(var(--ui-rise) * var(--ui-tick-dir, 1))); } }
+@keyframes ui-tick-out { to { opacity: 0; transform: translateY(calc(var(--ui-rise) * var(--ui-tick-dir, 1) * -1)); } }
 /* Spinners: they turn, and under Reduce Motion pulse instead, so they still read as working (VISION invariant 7). */
 @keyframes ui-spin { to { transform: rotate(360deg); } }
 @keyframes ui-pulse { 50% { opacity: 0.35; } }
@@ -380,6 +388,7 @@
 .ui-part { display: flex; flex-direction: column; gap: 14px; padding-top: 24px; border-top: 1px solid var(--ui-line); }
 .ui-part-rule { margin: -6px 0 4px; }
 .ui-part-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.ui-part-check { display: inline-flex; color: var(--ui-success); }
 .ui-photo-demo { position: relative; height: 120px; border-radius: var(--ui-r-md); overflow: hidden; }
 .ui-photo-demo img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .ui-photo-demo .ui-float { position: absolute; top: 14px; left: 14px; }
@@ -419,3 +428,30 @@
 .ui-feed-badge { position: absolute; right: 6px; bottom: 6px; display: inline-flex; align-items: center; gap: 3px; height: 18px; padding: 0 6px; border-radius: var(--ui-r-pill); background: var(--ui-bg); color: var(--ui-fg); font-size: 10.5px; font-weight: 700; }
 .ui-feed-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 52px; padding: 0 14px 12px; }
 .ui-feed-count { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--ui-muted); }
+
+/* ---------- Joined: the "that worked" moment (Joined.tsx) ---------- */
+/* A drawn check: its one path (pathLength 1) draws from hidden to whole. Under Reduce Motion it is whole at once. */
+.ui-drawn-check path { stroke-dasharray: 1; animation: ui-draw var(--ui-dur-base) var(--ui-ease-out) both; }
+/* The Joined chip pops in, then its check draws on: the whole beat ends by about 370 ms (rule 9). */
+.ui-joined-slot, .ui-joined { display: inline-flex; }
+.ui-joined.is-fresh { animation: ui-pop-in var(--ui-dur-base) var(--ui-ease-out) both; }
+.ui-joined.is-fresh .ui-drawn-check path { animation-delay: var(--ui-dur-fast); }
+/* Leave arriving after the chip showed: its chevron fades in instead of appearing. */
+.ui-joined.is-leave-later .ui-chip-chevron { animation: ui-fade-in var(--ui-dur-fast) var(--ui-ease-out) both; }
+/* Leaving is quieter: the chip fades out, after the Leave sheet's exit (--ui-dur-base), so its backdrop doesn't hide it. */
+.ui-joined-slot[data-state="closing"] { animation: ui-fade-out var(--ui-dur-fast) var(--ui-ease-in) var(--ui-dur-base) both; }
+
+/* Swap: the old content leaves while the new arrives in the same spot. Both sit in one grid cell. */
+.ui-swap { display: inline-grid; align-items: center; justify-items: start; }
+.ui-swap.is-end { justify-items: end; }
+.ui-swap > * { grid-area: 1 / 1; }
+.ui-swap-out { pointer-events: none; }
+/* After a sheet: wait out its exit, then change quicker, so the whole change still ends by about 370 ms (rule 9). */
+.ui-swap.is-after-sheet { --ui-swap-delay: var(--ui-dur-base); --ui-swap-dur: var(--ui-dur-fast); }
+.ui-swap.is-pop > .ui-swap-in.is-entering { animation: ui-pop-in var(--ui-swap-dur, var(--ui-dur-base)) var(--ui-ease-out) var(--ui-swap-delay, 0s) both; }
+/* What popped away was usually just pressed (Join), so it gives way at the speed of a press, and the two don't sit on
+   top of each other while the new one pops in. */
+.ui-swap.is-pop > .ui-swap-out { animation: ui-pop-out var(--ui-dur-press) var(--ui-ease-in) var(--ui-swap-delay, 0s) both; }
+.ui-swap.is-tick > .ui-swap-in.is-entering { animation: ui-tick-in var(--ui-swap-dur, var(--ui-dur-base)) var(--ui-ease-out) var(--ui-swap-delay, 0s) both; }
+.ui-swap.is-tick > .ui-swap-out { animation: ui-tick-out var(--ui-swap-dur, var(--ui-dur-base)) var(--ui-ease-in) var(--ui-swap-delay, 0s) both; }
+.ui-swap.is-down { --ui-tick-dir: -1; }
