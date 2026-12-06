@@ -2030,6 +2030,39 @@ describe("Sounds in the report flow", () => {
     expect(audio.played()).toEqual(["found", "sent"]);
   });
 
+  // On an iPhone the user leaves FixFinder for the party's form or the mail app, and sound is interrupted while they're
+  // away. The tap that confirms brings it back, so Sent still plays.
+  it("plays sent after the user comes back from the party's online form, where sound was interrupted", async () => {
+    const audio = unlocked();
+    await reachAnswer();
+    audio.advance(1);
+    fireEvent.click(screen.getByRole("button", { name: "Draft the report" }));
+    await act(async () => {
+      fireEvent.click(await screen.findByRole("link", { name: "Copy and open the form" }));
+    });
+    const sheet = await screen.findByRole("dialog", { name: "Did you submit the form?" });
+    audio.background();
+    fireEvent.click(within(sheet).getByRole("button", { name: "Yes, I submitted it" }));
+    await screen.findByRole("heading", { name: "Sent to Berkeley Public Works" });
+    expect(audio.played()).toEqual(["found", "sent"]);
+    expect(audio.contexts().at(-1)).toBe("running");
+  });
+
+  it("plays sent after the user comes back from the mail app, where sound was interrupted", async () => {
+    vi.mocked(lookup).mockResolvedValue(EMAIL_SAMPLE);
+    const audio = unlocked();
+    await reachAnswer();
+    audio.advance(1);
+    fireEvent.click(screen.getByRole("button", { name: "Draft the report" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Submit by email" }));
+    const sheet = await screen.findByRole("dialog", { name: "Did you send the email?" });
+    audio.background();
+    fireEvent.click(within(sheet).getByRole("button", { name: /^Yes/ }));
+    await screen.findByRole("heading", { name: "Sent to Berkeley Public Works" });
+    expect(audio.played()).toEqual(["found", "sent"]);
+    expect(audio.contexts().at(-1)).toBe("running");
+  });
+
   it("plays fail when FixFinder can't tell what the problem is, and again when a retake fails too", async () => {
     vi.mocked(describePhoto).mockResolvedValue({ outcome: "unclear" });
     stubGeolocation();

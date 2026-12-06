@@ -6,8 +6,9 @@ import { CUES, resetChimeForTests, type Cue } from "../ui/chime.ts";
  * a browser: the first tap or key press unlocks it (chime.ts listens for one). `played()` lists the cues played, in
  * order, told apart by their notes (chime.ts's CUES); `chimes()` counts the positive ones (join, found, sent) and
  * `fails()` the fail cue. `advance(seconds)` moves the audio clock, as time passing between two joins would.
- * `suspended` starts the context asleep, as iOS leaves it after the app was in the background, so the waking tap has
- * to resume it first. Each test starts with Sounds on.
+ * `suspended` starts the context asleep, so the waking tap has to resume it first. `background()` does what an iPhone
+ * does while the user is in another app (the mail app, the party's form): every context so far turns "interrupted",
+ * and resume() on it fails. `contexts()` lists the contexts made, newest last. Each test starts with Sounds on.
  */
 export function fakeAudio({ suspended = false } = {}) {
   resetChimeForTests();
@@ -20,8 +21,15 @@ export function fakeAudio({ suspended = false } = {}) {
   const groups: number[][] = [];
   let time = 0;
   const param = () => ({ value: 1, setValueAtTime() {}, linearRampToValueAtTime() {}, exponentialRampToValueAtTime() {} });
+  const made: FakeAudioContext[] = [];
   class FakeAudioContext {
     state = suspended ? "suspended" : "running";
+    broken = false;
+    constructor() { made.push(this); }
+    close() {
+      this.state = "closed";
+      return Promise.resolve();
+    }
     destination = {};
     get currentTime() { return time; }
     createBuffer() { return {}; }
@@ -46,6 +54,7 @@ export function fakeAudio({ suspended = false } = {}) {
       };
     }
     resume() {
+      if (this.broken) return Promise.reject(new Error("InvalidStateError"));
       return Promise.resolve().then(() => { this.state = "running"; });
     }
   }
@@ -61,5 +70,12 @@ export function fakeAudio({ suspended = false } = {}) {
     chimes: () => played().filter((cue) => cue !== "fail").length,
     fails: () => played().filter((cue) => cue === "fail").length,
     advance: (seconds: number) => { time += seconds; },
+    background: () => {
+      for (const audio of made) {
+        audio.state = "interrupted";
+        audio.broken = true;
+      }
+    },
+    contexts: () => made.map((audio) => audio.state),
   };
 }

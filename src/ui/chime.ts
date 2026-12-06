@@ -104,26 +104,40 @@ function audioContextClass(): AudioContextClass | undefined {
 }
 
 /**
- * Called inside a tap or key press (the gestures iOS lets start audio). The first one creates the app's one audio
- * context and plays a silent sound to unlock it; later ones only wake it when iOS has suspended it (after the app was
- * in the background). So a cue can play after the tap, on the page the tap opened. It unlocks with Sounds off too, so
- * turning Sounds on plays at once.
+ * Makes the app's one audio context inside a tap, where iOS lets it start running, and plays a silent sound to unlock
+ * it. Any older context is closed first.
+ */
+function makeContext(Context: AudioContextClass) {
+  const old = context;
+  if (old) void old.close?.().catch(() => {});
+  // "ambient" follows the iPhone's silent switch and mixes with the user's music instead of stopping it (Safari 16.4+).
+  const session = (navigator as Navigator & { audioSession?: { type: string } }).audioSession;
+  if (session) session.type = "ambient";
+  const made = new Context();
+  context = made;
+  waking = null;
+  const silence = made.createBufferSource();
+  silence.buffer = made.createBuffer(1, 1, 22050);
+  silence.connect(made.destination);
+  silence.start();
+  return made;
+}
+
+/**
+ * Called inside a tap or key press (the gestures iOS lets start audio), so a cue can play after the tap, on the page
+ * the tap opened. The first one makes the app's audio context. Later ones find it running, or bring it back: after the
+ * app was in the background (the mail app, the party's form in another tab), iOS leaves it "interrupted" or
+ * "suspended", and resume() from there can fail or never answer. So a context that isn't running is replaced by a new
+ * one made in this tap, which starts running (a browser that still starts it asleep gets a resume too). The rest of
+ * the same tap (touchend, then click) finds it running and does nothing. It unlocks with Sounds off too, so turning
+ * Sounds on plays at once.
  */
 function unlock() {
   try {
-    if (!context) {
-      const Context = audioContextClass();
-      if (!Context) return;
-      // "ambient" follows the iPhone's silent switch and mixes with the user's music instead of stopping it (Safari 16.4+).
-      const session = (navigator as Navigator & { audioSession?: { type: string } }).audioSession;
-      if (session) session.type = "ambient";
-      context = new Context();
-      const silence = context.createBufferSource();
-      silence.buffer = context.createBuffer(1, 1, 22050);
-      silence.connect(context.destination);
-      silence.start();
-    }
-    if (context.state !== "running") wake(context);
+    const Context = audioContextClass();
+    if (!Context) return;
+    if (!context || context.state !== "running") makeContext(Context);
+    if (context && context.state !== "running") wake(context);
   } catch {
     // No sound is fine: a cue only adds to its moment.
   }
@@ -180,9 +194,12 @@ export function playCue(cue: Cue) {
   try {
     if (!soundsOn() || !context) return;
     if (context.state === "running") return ring(context, cue);
+    // Waits for the wake-up, but never longer than LATE_MS from now: a resume() that never answers drops the cue. It
+    // then plays on whichever context is current, since a tap may have replaced the one that was asleep.
     const asked = Date.now();
-    void (waking ?? wake(context)).then(() => {
-      if (context?.state === "running" && Date.now() - asked < LATE_MS) ring(context, cue);
+    const late = new Promise<void>((done) => setTimeout(done, LATE_MS));
+    void Promise.race([waking ?? wake(context), late]).then(() => {
+      if (context?.state === "running" && Date.now() - asked <= LATE_MS) ring(context, cue);
     });
   } catch {
     // No sound is fine.

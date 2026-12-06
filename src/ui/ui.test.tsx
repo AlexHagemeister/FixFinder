@@ -481,6 +481,25 @@ describe("the joined moment", () => {
     expect(audio.played()).toEqual(["fail", "join"]);
   });
 
+  it("a tap brings sound back after iOS interrupted it, in a new context, even though resume fails", () => {
+    const audio = fakeAudio();
+    fireEvent.click(document.body);
+    audio.background();
+    fireEvent.click(document.body);
+    expect(audio.contexts()).toEqual(["closed", "running"]);
+    playCue("sent");
+    expect(audio.played()).toEqual(["sent"]);
+  });
+
+  it("drops a cue while sound is interrupted and no tap has brought it back", async () => {
+    const audio = fakeAudio();
+    fireEvent.click(document.body);
+    audio.background();
+    playCue("found");
+    await act(async () => {});
+    expect(audio.played()).toEqual([]);
+  });
+
   it("does nothing without Web Audio", () => {
     resetChimeForTests();
     fireEvent.click(document.body);
