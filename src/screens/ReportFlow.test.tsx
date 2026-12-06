@@ -972,6 +972,27 @@ describe("Location needed", () => {
     expect(reloadPage).toHaveBeenCalledTimes(1);
   });
 
+  it("plays the fail cue once when location is denied, and once more only when Ask again is denied again", async () => {
+    vi.mocked(savePhoto).mockResolvedValue(false); // Ask again carries on in memory, with no reload.
+    const audio = fakeAudio();
+    fireEvent.click(document.body);
+    const geo = stubGeolocation();
+    await renderAt("/");
+    await takePhotoAndDeny(geo, A_PERSON_ANSWERING_MS);
+    expect(audio.played()).toEqual(["fail"]);
+    // Location needed showing again (a re-render) plays nothing more.
+    audio.advance(1);
+    await act(async () => {});
+    expect(audio.played()).toEqual(["fail"]);
+
+    fireEvent.click(screen.getByRole("button", { name: "Ask again" }));
+    await vi.waitFor(() => expect(geo.getCurrentPosition).toHaveBeenCalledTimes(2));
+    answerAfter(A_PERSON_ANSWERING_MS);
+    geo.fail(1);
+    expect(await screen.findByRole("alert")).toHaveTextContent("Location is still off for FixFinder.");
+    expect(audio.played()).toEqual(["fail", "fail"]);
+  });
+
   it("carries on with the same photo back to Result when the photo cannot be saved and Ask again succeeds", async () => {
     vi.mocked(savePhoto).mockResolvedValue(false); // No IndexedDB, as in private mode: the report stays in memory.
     const geo = stubGeolocation();

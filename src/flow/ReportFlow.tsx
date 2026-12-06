@@ -196,6 +196,9 @@ export function ReportFlow() {
           if (!isLatest()) return;
           // The description as Result shows it now, with any edit the user made while the location step ran.
           void savePhoto(file, { phoneWillNotAsk, resumeAtLocation: false, description: descriptionRef.current ?? description });
+          // The run stops here like stop()'s, so it plays the fail cue once, where the denial is recorded (rule 9), and
+          // never when Location needed shows again. Ask again denied again is a new action, so it plays again.
+          playCue("fail");
           // A denial that answers Ask again says so on screen, so the tap visibly did something (Nielsen 1).
           const stillOff = start.from === "location";
           setState((current) => ({ ...current, locationNeeded: { phoneWillNotAsk, stillOff } }));

@@ -491,6 +491,32 @@ describe("the joined moment", () => {
     expect(audio.played()).toEqual(["sent"]);
   });
 
+  it("one tap makes one context, even when the browser starts it suspended and the tap's click follows its touchend", async () => {
+    const audio = fakeAudio({ suspended: true });
+    fireEvent.touchEnd(document.body);
+    fireEvent.click(document.body);
+    expect(audio.contexts()).toEqual(["suspended"]);
+    await act(async () => {});
+    expect(audio.contexts()).toEqual(["running"]);
+    playCue("join");
+    expect(audio.played()).toEqual(["join"]);
+  });
+
+  it("a wake-up iOS never answers doesn't stop a later tap from bringing sound back", () => {
+    const audio = fakeAudio();
+    fireEvent.click(document.body);
+    audio.background({ hang: true });
+    // A cue asked for while interrupted starts a resume that never answers.
+    playCue("found");
+    const now = performance.now();
+    const clock = vi.spyOn(performance, "now").mockReturnValue(now + 2000);
+    fireEvent.click(document.body);
+    clock.mockRestore();
+    expect(audio.contexts()).toEqual(["closed", "running"]);
+    playCue("sent");
+    expect(audio.played()).toEqual(["sent"]);
+  });
+
   it("drops a cue while sound is interrupted and no tap has brought it back", async () => {
     const audio = fakeAudio();
     fireEvent.click(document.body);

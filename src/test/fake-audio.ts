@@ -8,7 +8,7 @@ import { CUES, resetChimeForTests, type Cue } from "../ui/chime.ts";
  * `fails()` the fail cue. `advance(seconds)` moves the audio clock, as time passing between two joins would.
  * `suspended` starts the context asleep, so the waking tap has to resume it first. `background()` does what an iPhone
  * does while the user is in another app (the mail app, the party's form): every context so far turns "interrupted",
- * and resume() on it fails. `contexts()` lists the contexts made, newest last. Each test starts with Sounds on.
+ * and resume() on it fails, or with `{ hang: true }` never answers. `contexts()` lists the contexts made, newest last. Each test starts with Sounds on.
  */
 export function fakeAudio({ suspended = false } = {}) {
   resetChimeForTests();
@@ -24,7 +24,7 @@ export function fakeAudio({ suspended = false } = {}) {
   const made: FakeAudioContext[] = [];
   class FakeAudioContext {
     state = suspended ? "suspended" : "running";
-    broken = false;
+    broken: false | "fail" | "hang" = false;
     constructor() { made.push(this); }
     close() {
       this.state = "closed";
@@ -54,6 +54,7 @@ export function fakeAudio({ suspended = false } = {}) {
       };
     }
     resume() {
+      if (this.broken === "hang") return new Promise<void>(() => {});
       if (this.broken) return Promise.reject(new Error("InvalidStateError"));
       return Promise.resolve().then(() => { this.state = "running"; });
     }
@@ -70,10 +71,10 @@ export function fakeAudio({ suspended = false } = {}) {
     chimes: () => played().filter((cue) => cue !== "fail").length,
     fails: () => played().filter((cue) => cue === "fail").length,
     advance: (seconds: number) => { time += seconds; },
-    background: () => {
+    background: ({ hang = false } = {}) => {
       for (const audio of made) {
         audio.state = "interrupted";
-        audio.broken = true;
+        audio.broken = hang ? "hang" : "fail";
       }
     },
     contexts: () => made.map((audio) => audio.state),

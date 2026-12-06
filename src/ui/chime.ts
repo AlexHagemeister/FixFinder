@@ -93,8 +93,9 @@ export function useSounds(): [boolean, (on: boolean) => void] {
 type AudioContextClass = typeof AudioContext;
 
 let context: AudioContext | null = null;
-/** The wake-up a tap started, while iOS brings a suspended context back (resume is async). */
+/** The wake-up under way, while a context comes back from suspended (resume is async), and when it started. */
 let waking: Promise<void> | null = null;
+let wakingSince = -Infinity;
 /** When each cue last started, on the audio clock. */
 let lastStart: Partial<Record<Cue, number>> = {};
 
@@ -129,21 +130,32 @@ function makeContext(Context: AudioContextClass) {
  * app was in the background (the mail app, the party's form in another tab), iOS leaves it "interrupted" or
  * "suspended", and resume() from there can fail or never answer. So a context that isn't running is replaced by a new
  * one made in this tap, which starts running (a browser that still starts it asleep gets a resume too). The rest of
- * the same tap (touchend, then click) finds it running and does nothing. It unlocks with Sounds off too, so turning
+ * the same tap (touchend, then click) finds it running, or still waking, and does nothing (wakingNow). It unlocks with Sounds off too, so turning
  * Sounds on plays at once.
  */
 function unlock() {
   try {
     const Context = audioContextClass();
     if (!Context) return;
-    if (!context || context.state !== "running") makeContext(Context);
-    if (context && context.state !== "running") wake(context);
+    if (!context || (context.state !== "running" && !wakingNow())) makeContext(Context);
+    if (context && context.state !== "running" && !waking) wake(context);
   } catch {
     // No sound is fine: a cue only adds to its moment.
   }
 }
 
+/**
+ * Whether a wake-up is still under way and young enough to wait for: one this same tap started (a browser that starts
+ * a new context suspended; the tap's click comes right after its touchend) must not be replaced by a second context.
+ * One older than LATE_MS counts as stuck (iOS can leave resume() on an interrupted context unanswered), so a tap
+ * replaces it.
+ */
+function wakingNow() {
+  return waking !== null && performance.now() - wakingSince < LATE_MS;
+}
+
 function wake(audio: AudioContext) {
+  wakingSince = performance.now();
   const waiting = audio.resume().catch(() => {}).finally(() => {
     if (waking === waiting) waking = null;
   });
@@ -226,6 +238,7 @@ function ring(audio: AudioContext, cue: Cue) {
 export function resetChimeForTests() {
   context = null;
   waking = null;
+  wakingSince = -Infinity;
   lastStart = {};
   soundsOff = null;
 }
