@@ -279,6 +279,31 @@ describe("the joined moment", () => {
     expect(container.querySelector(".ui-swap-out")).toBeNull();
   });
 
+  it("Swap says when a played change has finished, and not for a change it didn't play", async () => {
+    animating(".ui-swap-out");
+    const settled = vi.fn();
+    const swap = (id: number, play: boolean) => <Swap id={id} play={play} motion="tick" onSettled={settled}>{id}</Swap>;
+    const { rerender } = render(swap(4, false));
+    rerender(swap(5, false));
+    expect(settled).not.toHaveBeenCalled();
+    rerender(swap(4, true));
+    expect(settled).not.toHaveBeenCalled();
+    await act(async () => finish());
+    expect(settled).toHaveBeenCalledTimes(1);
+  });
+
+  it("Count clears its tick when the new number matches the tick's own key (leaving 2 for 1)", async () => {
+    animating(".ui-swap-out");
+    const { container, rerender } = render(<Count value={2} play />);
+    rerender(<Count value={1} play />);
+    rerender(<Count value={2} play />);
+    rerender(<Count value={1} play />);
+    expect(container.querySelectorAll(".ui-swap-out")).toHaveLength(1);
+    await act(async () => finish());
+    expect(container.querySelector(".ui-swap-out")).toBeNull();
+    expect(container.querySelector(".ui-swap")).toHaveTextContent(/^1$/);
+  });
+
   it("Swap plays on arrival from what showed before the page opened", () => {
     animating(".ui-swap-out");
     const { container } = render(<Swap id="Rabble" from="Problem" play>Rabble</Swap>);

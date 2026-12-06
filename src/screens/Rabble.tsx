@@ -82,6 +82,9 @@ function CommunityDetail({ item }: { item: SessionItem }) {
   // in, Problem turns into Rabble), and only then does the report sheet open. A tap sets it, never a data change.
   const [moment, setMoment] = useState<"joined" | "started" | "left" | null>(state?.moment ?? null);
   const [arrival] = useState(state?.moment);
+  // How the user came to be in it, for the report sheet's copy: the latest of the start or join that opened the page
+  // and a Join tapped here (Nielsen 2).
+  const [joinedBy, setJoinedBy] = useState(state?.moment);
   const [beatPlayed, setBeatPlayed] = useState(!state?.moment);
   const say = useToast();
   const [choosingPhoto, setChoosingPhoto] = useState(false);
@@ -98,10 +101,15 @@ function CommunityDetail({ item }: { item: SessionItem }) {
     if (state?.offerReport) navigate(location.pathname, { state: { backLabel: state.backLabel }, replace: true });
   }
 
-  // The Joined chip's beat has played (or there was none).
+  // The user's change has played (the count's tick, or the chip's beat), so later changes, like a refetch when the app
+  // comes back into focus, show at once: only a tap plays a change.
+  function momentPlayed() {
+    setMoment(null);
+  }
+  // The Joined chip's beat has played (or there was none), so the report sheet may open.
   function beatDone() {
     setBeatPlayed(true);
-    setMoment((now) => now === "left" ? now : null);
+    momentPlayed();
   }
   // Then the arrival's moment comes out of history on its own path, so Back or a reload doesn't play it again even when
   // no report sheet follows. An effect, since navigate does nothing during the page's first layout.
@@ -160,6 +168,7 @@ function CommunityDetail({ item }: { item: SessionItem }) {
   if (!item.joinedByYou && words.join) action = (
     <Button icon="plus" onClick={() => guard({ action: joinAction({ kind: item.kind as "Rabble" | "Campaign", id: item.id }), after: location.pathname }, () => {
       setMoment("joined");
+      setJoinedBy("joined");
       setBeatPlayed(false);
       join(item);
       if (item.kind === "Rabble") setOfferReport(true);
@@ -216,7 +225,7 @@ function CommunityDetail({ item }: { item: SessionItem }) {
         <Small>
           {item.place} · {item.joined === undefined ? reportsLabel(reportTotal) : <>
             {/* On arrival the count ticks from what it was: one fewer after a join, the reporter alone after a start. */}
-            <Count value={item.joined} play={moment !== null} afterSheet={moment === "left"}
+            <Count value={item.joined} play={moment !== null} afterSheet={moment === "left"} onSettled={momentPlayed}
               from={arrival === "joined" ? item.joined - 1 : arrival === "started" ? 1 : undefined} /> joined
           </>}
         </Small>
@@ -258,7 +267,7 @@ function CommunityDetail({ item }: { item: SessionItem }) {
           <Button variant="text" onClick={closeReportPrompt}>Not now</Button>
         </>
       )}>
-        <Small>{arrival === "started" ? "You started this rabble." : "You’ve joined the rabble."}</Small>
+        <Small>{joinedBy === "started" ? "You started this rabble." : "You’ve joined the rabble."}</Small>
       </Sheet>
       <Sheet open={askingLeave && canLeave} onClose={() => setAskingLeave(false)} title={item.kind === "Campaign" ? "Leave this campaign?" : "Leave this rabble?"} actions={(
         <>

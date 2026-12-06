@@ -318,6 +318,37 @@ describe("Leaving a rabble or campaign (#82)", () => {
     expect(activity.getByText("Public restrooms open")).toBeInTheDocument();
   });
 
+  it("after a Leave has played, a count that changes underneath shows at once, without the tick", async () => {
+    await renderAt("/rabble/university-bus-shelter");
+    fireEvent.click(screen.getByRole("button", { name: "Joined" }));
+    fireEvent.click(within(screen.getByRole("dialog", { name: "Leave this rabble?" })).getByRole("button", { name: "Leave rabble" }));
+    await waitFor(() => expect(worker.calls).toContain("POST /api/data/leaves"));
+    const count = () => screen.getByText(wholeText(/joined$/)).querySelector(".ui-swap-in");
+    // The user's own change ticks.
+    expect(count()).toHaveClass("is-entering");
+    // Someone else joins, and the page fetches again when the app comes back into focus.
+    worker.signIn("seed-priya");
+    await fetch("/api/data/joins", { method: "POST", body: JSON.stringify({ kind: "Rabble", id: "university-bus-shelter" }) });
+    worker.signIn("seed-sam");
+    act(() => {
+      window.dispatchEvent(new Event("focus"));
+    });
+    expect(await screen.findByText(wholeText(/3 joined/))).toBeInTheDocument();
+    expect(count()).not.toHaveClass("is-entering");
+  });
+
+  it("a rabble the user started, left, and joined again says they joined it", async () => {
+    const router = await renderAt("/problem/milvia-graffiti");
+    fireEvent.click(screen.getByRole("button", { name: "Start a rabble" }));
+    expect(router.state.location.pathname).toBe("/rabble/milvia-graffiti");
+    fireEvent.click(within(screen.getByRole("dialog", { name: "File your own report?" })).getByRole("button", { name: "Not now" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Joined" }));
+    fireEvent.click(within(screen.getByRole("dialog", { name: "Leave this rabble?" })).getByRole("button", { name: "Leave rabble" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Join the rabble" }));
+    const prompt = within(await screen.findByRole("dialog", { name: "File your own report?" }));
+    expect(prompt.getByText("You’ve joined the rabble.")).toBeInTheDocument();
+  });
+
   it("stays left when the leave goes through but the reload after it fails, until a reload works (#88)", async () => {
     await renderAt("/rabble/university-bus-shelter");
     worker.setReadsDown(true);
