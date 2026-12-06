@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { Chip } from "./Feedback.tsx";
+import { CheckBadge, Chip } from "./Feedback.tsx";
 import { Icon, type IconName } from "./Icon.tsx";
 
 export type FeedKind = "Rabble" | "Campaign" | "Problem";
@@ -46,7 +46,7 @@ export function FeedCard({
             <Chip tone="kind">{kind}</Chip>
             {reportedFixed && (
               <Chip tone="ok">
-                <span className="ui-fixed-check"><Icon name="check" size={10} strokeWidth={2} /></span>
+                <CheckBadge size={10} strokeWidth={2} />
                 Fixed
               </Chip>
             )}

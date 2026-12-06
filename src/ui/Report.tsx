@@ -1,5 +1,6 @@
 import type { ReactNode, Ref } from "react";
 import { Link } from "react-router";
+import { CheckBadge } from "./Feedback.tsx";
 import { Icon, type IconName } from "./Icon.tsx";
 import { Thumb } from "./Lists.tsx";
 import { useAppear } from "./motion.ts";
@@ -28,8 +29,12 @@ export interface LatestUpdate {
  *
  * `pending` while the page's detail is still coming: the sent line's space is held, so it doesn't push the page down
  * when it arrives, and what arrives fades in.
+ *
+ * `fresh` when the update is one the user just added in front of them: it rises into place, and a fixed one's check
+ * plays the "that worked" beat (rule 9). `afterSheet` when it was added from a sheet, so it waits out the sheet's exit
+ * instead of playing under its backdrop.
  */
-export function ReportStatus({ sent, sentOn, update, compact, action, history, pending, children }: {
+export function ReportStatus({ sent, sentOn, update, compact, action, history, pending, fresh = false, afterSheet = false, children }: {
   /** "Sent to Berkeley Public Works". */
   sent?: ReactNode;
   /** The date it was sent. On a page it follows the sent line; on a compact card it gets its own line, like a byline. */
@@ -39,6 +44,8 @@ export function ReportStatus({ sent, sentOn, update, compact, action, history, p
   action?: ReactNode;
   history?: { to: string; state?: unknown };
   pending?: boolean;
+  fresh?: boolean;
+  afterSheet?: boolean;
   children?: ReactNode;
 }) {
   const Root = compact ? "span" : "div";
@@ -66,10 +73,14 @@ export function ReportStatus({ sent, sentOn, update, compact, action, history, p
         </span>
       )}
       {update && (
-        <span className={itemClass(update.fixed ? "ui-status-item is-update is-ok" : "ui-status-item is-update", "update")}>
+        // Keyed on `fresh`, so a new update that replaces one of the same kind still arrives as new.
+        <span key={fresh ? "fresh" : "update"} className={[
+          itemClass(update.fixed ? "ui-status-item is-update is-ok" : "ui-status-item is-update", "update"),
+          fresh && "ui-rise", fresh && afterSheet && "is-after-sheet",
+        ].filter(Boolean).join(" ")}>
           <span className="ui-status-mark">
             {update.fixed
-              ? <span className="ui-fixed-check" role="img" aria-label="Reported fixed"><Icon name="check" size={compact ? 10 : 12} strokeWidth={2.4} /></span>
+              ? <CheckBadge size={compact ? 10 : 12} fresh={fresh} label="Reported fixed" />
               : <Icon name="message" size={compact ? 14 : 16} />}
           </span>
           <span className="ui-latest-update">
@@ -189,7 +200,7 @@ export function ReportPhoto({
 }
 
 /** One report on its own, as a card that opens it (Home's Your latest reports), with its Report status under the photo. */
-export function ReportCard({ title, place, photo, sent, sentOn, update, onClick }: {
+export function ReportCard({ title, place, photo, sent, sentOn, update, fresh = false, onClick }: {
   title: ReactNode;
   place: ReactNode;
   photo?: string;
@@ -199,10 +210,12 @@ export function ReportCard({ title, place, photo, sent, sentOn, update, onClick 
   sentOn?: ReactNode;
   /** The problem's latest update, when anyone has added one. */
   update?: LatestUpdate;
+  /** The report the user just sent, on the Home that Sent's Done opened: it rises into its place at the front. */
+  fresh?: boolean;
   onClick?: () => void;
 }) {
   return (
-    <button type="button" className="ui-card" onClick={onClick}>
+    <button type="button" className={fresh ? "ui-card ui-rise" : "ui-card"} onClick={onClick}>
       <span className="ui-card-top">
         <span>
           <span className="ui-row-title">{title}</span>

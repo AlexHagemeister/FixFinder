@@ -9,11 +9,11 @@ import "@fontsource/plus-jakarta-sans/latin-800.css";
 import "./ui.css";
 
 export { ActionButton, BackButton, Button, ButtonPair, ExternalLink, PhotoOverlayButton } from "./Button.tsx";
-export { BigMark, Chip, Notice, Toast, ToastProvider, useToast } from "./Feedback.tsx";
-export { Icon, ICON_NAMES, type IconName } from "./Icon.tsx";
+export { BigMark, CheckBadge, Chip, Notice, Toast, ToastProvider, useToast } from "./Feedback.tsx";
+export { DrawnCheck, Icon, ICON_NAMES, type IconName } from "./Icon.tsx";
 export { Checkbox, TextArea, TextInput } from "./Inputs.tsx";
 export { Feed, FeedCard, type FeedKind } from "./FeedCard.tsx";
-export { Count, DrawnCheck, JoinedChip, Swap } from "./Joined.tsx";
+export { Count, JoinedChip, Swap } from "./Joined.tsx";
 export { Field, Group, GroupRow, Row, Rows, SummaryRow, Thumb } from "./Lists.tsx";
 export { afterMotion, morphFrom, useAppear, useArrival, useEntry, useMorph, usePresence } from "./motion.ts";
 export { Dock, PhotoButton } from "./Navigation.tsx";

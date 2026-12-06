@@ -3,8 +3,8 @@ import { Navigate, useParams } from "react-router";
 import { formatDate, updateText, type ProblemUpdate } from "../rabbles/updates.ts";
 import { useRabbleSession } from "../rabbles/RabbleSession.tsx";
 import {
-  Button, ButtonPair, Checkbox, HistoryTimeline, Notice, ReportStatus, Screen, SectionHead, Sheet, Small, TextArea, Title,
-  type HistoryEntry, type LatestUpdate,
+  Button, ButtonPair, Checkbox, HistoryTimeline, Notice, ReportStatus, Screen, SectionHead, Sheet, Small, Swap, TextArea, Title,
+  useArrival, type HistoryEntry, type LatestUpdate,
 } from "../ui/index.ts";
 import { UnreachableScreen } from "./Unreachable.tsx";
 import { useBack } from "./use-back.ts";
@@ -53,6 +53,10 @@ const UPDATE_CHOICES = [
 /**
  * Undo replaces Add update right after a save. On a problem's page it also survives a trip to Problem updates and back
  * (Nielsen 3); leaving for anywhere else ends it, so Add update is there again for the next visit.
+ *
+ * `fresh` while the newest update is the one the user just saved in front of them, so Report status plays its arrival
+ * (rule 9). Coming back to Undo from Problem updates isn't fresh: nothing changed in front of them. `played` says the
+ * last change to `saved` was the user's own (a save or an Undo), not a refused save taken back underneath.
  */
 export function useUpdateConfirmation(problemId: string, surface: "home" | "page") {
   const { updates, undoUpdate, lastSavedUpdate, rememberSavedUpdate, historyOpenFor, setHistoryOpenFor } = useRabbleSession();
@@ -63,6 +67,9 @@ export function useUpdateConfirmation(problemId: string, surface: "home" | "page
     // Only on arrival: this page has consumed the trip back from Problem updates.
   }, []);
   const saved = updates[problemId]?.some((update) => update.id === savedId) ?? false;
+  const arrived = useArrival();
+  const fresh = savedId !== undefined && arrived(savedId, saved) && updates[problemId]?.[0]?.id === savedId;
+  const played = saved === (savedId !== undefined);
 
   function save(updateId: string) {
     setSavedId(updateId);
@@ -75,15 +82,26 @@ export function useUpdateConfirmation(problemId: string, surface: "home" | "page
     if (surface === "page") rememberSavedUpdate(problemId, undefined);
   }
 
-  return { saved, onSave: save, undo };
+  return { saved, fresh, played, onSave: save, undo };
 }
 
-export function UpdateAction({ saved, onAdd, onUndo }: { saved: boolean; onAdd: () => void; onUndo: () => void }) {
-  return <Button variant={saved ? "inverse" : "outline"} onClick={saved ? onUndo : onAdd}>{saved ? "Undo" : "Add update"}</Button>;
+/**
+ * Add update, and Undo in its place right after a save. The change plays where it sits (Swap) when the user made it
+ * (`played`). Undo arrives after the Add update sheet's exit, so it doesn't show dimmed under the sheet's backdrop and
+ * then turn white (rule 9). Undo taps work the moment it shows.
+ */
+export function UpdateAction({ saved, played, onAdd, onUndo }: { saved: boolean; played: boolean; onAdd: () => void; onUndo: () => void }) {
+  return (
+    <Swap id={saved ? "undo" : "add"} play={played} afterSheet={saved}>
+      <Button variant={saved ? "inverse" : "outline"} onClick={saved ? onUndo : onAdd}>{saved ? "Undo" : "Add update"}</Button>
+    </Swap>
+  );
 }
 
-export function UpdateConfirmation() {
-  return <div className="ui-row-meta ui-update-confirmation" role="status">Thanks for checking. Update saved.</div>;
+/** Says the update was saved. `fresh` right after the save, so it arrives with Undo once the sheet has gone. */
+export function UpdateConfirmation({ fresh = false }: { fresh?: boolean }) {
+  const className = ["ui-row-meta ui-update-confirmation", fresh && "ui-rise is-after-sheet"].filter(Boolean).join(" ");
+  return <div className={className} role="status">Thanks for checking. Update saved.</div>;
 }
 
 /** The Add update sheet. It stays mounted so it can slide away; each time it opens, it starts empty. */
@@ -161,10 +179,12 @@ export function ProblemUpdateStatus({ problemId, backLabel, sent, pending }: { p
         sent={sent}
         pending={pending}
         update={newest && latestUpdate(newest)}
-        action={<UpdateAction saved={confirmation.saved} onAdd={() => setAdding(true)} onUndo={confirmation.undo} />}
+        fresh={confirmation.fresh}
+        afterSheet
+        action={<UpdateAction saved={confirmation.saved} played={confirmation.played} onAdd={() => setAdding(true)} onUndo={confirmation.undo} />}
         history={{ to: `/updates/${problemId}`, state: { backLabel } }}
       >
-        {confirmation.saved && <UpdateConfirmation />}
+        {confirmation.saved && <UpdateConfirmation fresh={confirmation.fresh} />}
       </ReportStatus>
       {refusal && (refusal.route === "addUpdate" || refusal.route === "undoUpdate") && <Notice>{refusal.message}</Notice>}
       <ProblemUpdateEditor open={adding} problemId={problemId} onSave={confirmation.onSave} onClose={() => setAdding(false)} />

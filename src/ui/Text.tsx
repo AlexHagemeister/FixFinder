@@ -16,10 +16,12 @@ export function Title({ children, as: Tag = "h1", id }: { children: ReactNode; a
 /**
  * The top of a report-flow screen: its Title, a chip beside it when the content is sample, and the screen's one line
  * under it (Sent: "It went by email, from your own address."). `alone` adds room above when no TopBar sits there.
+ * `mark` (a BigMark) sits above the title.
  */
-export function TitleHead({ title, chip, alone, children }: { title: ReactNode; chip?: ReactNode; alone?: boolean; children?: ReactNode }) {
+export function TitleHead({ title, chip, alone, mark, children }: { title: ReactNode; chip?: ReactNode; alone?: boolean; mark?: ReactNode; children?: ReactNode }) {
   return (
     <div className={alone ? "ui-title-head is-alone" : "ui-title-head"}>
+      {mark}
       <div className="ui-title-row">
         <Title>{title}</Title>
         {chip}
@@ -61,10 +63,14 @@ export function Label({ children, icon }: { children: ReactNode; icon?: IconName
   );
 }
 
-/** A section heading with an optional count or action on the right ("Fixed 1"). */
-export function SectionHead({ title, end }: { title: ReactNode; end?: ReactNode }) {
+/**
+ * A section heading with an optional count or action on the right ("Fixed 1"), and an optional `mark` on its left (a
+ * CheckBadge once Sent's report is saved to My activity).
+ */
+export function SectionHead({ title, end, mark }: { title: ReactNode; end?: ReactNode; mark?: ReactNode }) {
   return (
     <div className="ui-section-head">
+      {mark}
       <SectionTitle>{title}</SectionTitle>
       {typeof end === "number" ? <span className="ui-count">{end}</span> : end}
     </div>

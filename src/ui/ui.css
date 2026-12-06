@@ -202,6 +202,8 @@
 .ui-notice { display: flex; gap: 10px; align-items: flex-start; padding: 12px 14px; border-radius: var(--ui-r-sm); background: var(--ui-notice-soft); color: var(--ui-notice); font-size: 13.5px; font-weight: 600; line-height: 1.45; }
 .ui-notice .ui-icon { margin-top: 1px; }
 .ui-bigmark { width: 72px; height: 72px; border-radius: 50%; display: grid; place-items: center; background: var(--ui-notice-soft); color: var(--ui-notice); border: 1px solid rgba(233, 196, 106, 0.35); }
+/* Green: the report went out (Sent). Its check draws itself on (rule 9). */
+.ui-bigmark.is-ok { background: var(--ui-success-soft); color: var(--ui-success); border-color: transparent; }
 
 /* ---------- Text inputs ---------- */
 .ui-field-label { display: block; font-size: 14px; font-weight: 700; margin-bottom: 10px; }
@@ -456,8 +458,16 @@
 .ui-drawn-check path { stroke-dasharray: 1; animation: ui-draw var(--ui-dur-base) var(--ui-ease-out) both; }
 /* The Joined chip pops in, then its check draws on: the whole beat ends by about 370 ms (rule 9). */
 .ui-joined-slot, .ui-joined { display: inline-flex; }
-.ui-joined.is-fresh { animation: ui-pop-in var(--ui-dur-base) var(--ui-ease-out) both; }
-.ui-joined.is-fresh .ui-drawn-check path { animation-delay: var(--ui-dur-fast); }
+/* The beat itself, shared by every "that worked" mark: the Joined chip, Sent's big check, and the small green check
+   (CheckBadge). The mark pops in, then its check draws on. After a sheet (is-after-sheet, below) it waits out the sheet's
+   exit and plays quicker, with the check drawing as the mark pops, so it still ends by about 370 ms. */
+:is(.ui-joined, .ui-bigmark, .ui-fixed-check).is-fresh { animation: ui-pop-in var(--ui-after-dur, var(--ui-dur-base)) var(--ui-ease-out) var(--ui-after-delay, 0s) both; }
+:is(.ui-joined, .ui-bigmark, .ui-fixed-check).is-fresh .ui-drawn-check path { animation-delay: var(--ui-dur-fast); }
+.is-after-sheet :is(.ui-joined, .ui-bigmark, .ui-fixed-check).is-fresh .ui-drawn-check path { animation-delay: var(--ui-after-delay); animation-duration: var(--ui-after-dur); }
+/* Something the user just added rises into its list (a report on Home, a problem update, a comment). */
+.ui-rise { animation: ui-rise-in var(--ui-after-dur, var(--ui-dur-base)) var(--ui-ease-out) var(--ui-after-delay, 0s) both; }
+/* What follows a fresh big mark (Sent's heading and summary) rises in as its check draws, ending by about 370 ms. */
+.ui-bigmark.is-fresh ~ *, .ui-title-head:has(> .ui-bigmark.is-fresh) ~ * { animation: ui-rise-in var(--ui-dur-base) var(--ui-ease-out) var(--ui-dur-fast) both; }
 /* Leave arriving after the chip showed: its chevron fades in instead of appearing. */
 .ui-joined.is-leave-later .ui-chip-chevron { animation: ui-fade-in var(--ui-dur-fast) var(--ui-ease-out) both; }
 /* Leaving is quieter: the chip fades out, after the Leave sheet's exit (--ui-dur-base), so its backdrop doesn't hide it. */
@@ -468,12 +478,13 @@
 .ui-swap.is-end { justify-items: end; }
 .ui-swap > * { grid-area: 1 / 1; }
 .ui-swap-out { pointer-events: none; }
-/* After a sheet: wait out its exit, then change quicker, so the whole change still ends by about 370 ms (rule 9). */
-.ui-swap.is-after-sheet { --ui-swap-delay: var(--ui-dur-base); --ui-swap-dur: var(--ui-dur-fast); }
-.ui-swap.is-pop > .ui-swap-in.is-entering { animation: ui-pop-in var(--ui-swap-dur, var(--ui-dur-base)) var(--ui-ease-out) var(--ui-swap-delay, 0s) both; }
+/* After a sheet (any part, not only Swap): wait out its exit, then change quicker, so the whole change still ends by
+   about 370 ms (rule 9). The closing sheet's backdrop would otherwise hide the change. */
+.is-after-sheet { --ui-after-delay: var(--ui-dur-base); --ui-after-dur: var(--ui-dur-fast); }
+.ui-swap.is-pop > .ui-swap-in.is-entering { animation: ui-pop-in var(--ui-after-dur, var(--ui-dur-base)) var(--ui-ease-out) var(--ui-after-delay, 0s) both; }
 /* What popped away was usually just pressed (Join), so it gives way at the speed of a press, and the two don't sit on
    top of each other while the new one pops in. */
-.ui-swap.is-pop > .ui-swap-out { animation: ui-pop-out var(--ui-dur-press) var(--ui-ease-in) var(--ui-swap-delay, 0s) both; }
-.ui-swap.is-tick > .ui-swap-in.is-entering { animation: ui-tick-in var(--ui-swap-dur, var(--ui-dur-base)) var(--ui-ease-out) var(--ui-swap-delay, 0s) both; }
-.ui-swap.is-tick > .ui-swap-out { animation: ui-tick-out var(--ui-swap-dur, var(--ui-dur-base)) var(--ui-ease-in) var(--ui-swap-delay, 0s) both; }
+.ui-swap.is-pop > .ui-swap-out { animation: ui-pop-out var(--ui-dur-press) var(--ui-ease-in) var(--ui-after-delay, 0s) both; }
+.ui-swap.is-tick > .ui-swap-in.is-entering { animation: ui-tick-in var(--ui-after-dur, var(--ui-dur-base)) var(--ui-ease-out) var(--ui-after-delay, 0s) both; }
+.ui-swap.is-tick > .ui-swap-out { animation: ui-tick-out var(--ui-after-dur, var(--ui-dur-base)) var(--ui-ease-in) var(--ui-after-delay, 0s) both; }
 .ui-swap.is-down { --ui-tick-dir: -1; }

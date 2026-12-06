@@ -156,11 +156,12 @@ function fromProblem(detail: ProblemDetail): SessionItem {
   };
 }
 
-function fromCampaign(detail: CampaignDetail): SessionItem {
+/** `aliases` maps the Worker's id for a comment posted here to the id it was posted under (as for problem updates). */
+function fromCampaign(detail: CampaignDetail, aliases: Map<string, string>): SessionItem {
   return {
     ...fromFeed(detail.item),
     posts: detail.comments.map((comment) => ({
-      id: comment.id, name: comment.posterName, text: comment.text, when: comment.createdAt, yours: comment.yours,
+      id: aliases.get(comment.id) ?? comment.id, name: comment.posterName, text: comment.text, when: comment.createdAt, yours: comment.yours,
     })),
     loaded: true,
   };
@@ -388,6 +389,7 @@ export function RabbleSession({ children }: { children: ReactNode }) {
   const photoUrls = useRef<string[]>([]);
   /** The Worker's id for each update added on this phone, mapped to the id the screens were given. */
   const updateAliases = useRef(new Map<string, string>());
+  const commentAliases = useRef(new Map<string, string>());
   const undoTokens = useRef(new Map<string, { serverId: string; token: string }>());
   const addsInFlight = useRef(new Map<string, Promise<unknown>>());
   const mounted = useRef(true);
@@ -606,7 +608,12 @@ export function RabbleSession({ children }: { children: ReactNode }) {
     const comment = { id: crypto.randomUUID(), text: trimmed, when: new Date().toISOString(), yours: true };
     setCampaignComments((current) => ({ ...current, [item.id]: [comment, ...(current[item.id] ?? [])] }));
     const body = { text: trimmed };
-    void send({ route: "addComment", params: { id: item.id }, body }, () => client.addComment(item.id, body), { campaign: item.id },
+    // The screens keep the id it was posted under: the Worker's copy shows under it, as for problem updates.
+    const call = () => client.addComment(item.id, body).then((result) => {
+      if (result.ok) commentAliases.current.set(result.data.comment.id, comment.id);
+      return result;
+    });
+    void send({ route: "addComment", params: { id: item.id }, body }, call, { campaign: item.id },
       () => setCampaignComments((current) => ({
         ...current, [item.id]: (current[item.id] ?? []).filter((entry) => entry.id !== comment.id),
       })));
@@ -740,7 +747,7 @@ export function RabbleSession({ children }: { children: ReactNode }) {
           // A problem or campaign the Worker doesn't have isn't there.
           return detail === undefined ? pending : undefined;
         }
-        const item = detail.item.kind === "Campaign" ? fromCampaign(detail as CampaignDetail) : fromProblem(detail as ProblemDetail);
+        const item = detail.item.kind === "Campaign" ? fromCampaign(detail as CampaignDetail, commentAliases.current) : fromProblem(detail as ProblemDetail);
         // The problem route serves both a problem and its rabble, so either page opens it, as whatever it is now.
         if ((kind === "Campaign") !== (item.kind === "Campaign")) return undefined;
         // A join or start the Worker hasn't confirmed yet shows over the loaded page, keeping its reports and location.

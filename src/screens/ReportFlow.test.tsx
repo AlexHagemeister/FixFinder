@@ -1591,6 +1591,11 @@ describe("Check the report", () => {
     expect(await screen.findByRole("heading", { name: "Sent to Berkeley Public Works" })).toBeInTheDocument();
     expect(router.state.location.pathname).toBe("/sent");
     expect(screen.queryByRole("navigation", { name: "Main" })).not.toBeInTheDocument();
+    // Sent opens on the big green check drawing itself on (#92); Done is there and works at once.
+    const mark = screen.getByRole("main", { name: "Sent" }).querySelector(".ui-title-head > .ui-bigmark");
+    expect(mark).toHaveClass("is-ok", "is-fresh");
+    expect(mark?.querySelector(".ui-drawn-check")).not.toBeNull();
+    expect(screen.getByRole("button", { name: "Done" })).toBeEnabled();
     expect(screen.getByText("It went by email, from your own address.")).toBeInTheDocument();
     expect(
       screen.getByText(`Test mode: it went to ${TEST_REPORT_EMAIL}, not to Berkeley Public Works.`),
