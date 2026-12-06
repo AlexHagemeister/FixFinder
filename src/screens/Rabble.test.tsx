@@ -87,6 +87,15 @@ describe("Rabble, campaign, and problem pages", () => {
     expect(screen.queryByRole("dialog", { name: "Add comment" })).not.toBeInTheDocument();
     const newComment = comments.getByText("Keep one restroom open during community events.");
     expect(newComment.compareDocumentPosition(latest) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    // It rises into the list once the sheet has gone; the comments that were there don't move.
+    expect(newComment.closest(".ui-row")).toHaveClass("ui-rise", "is-after-sheet");
+    expect(latest.closest(".ui-row")).not.toHaveClass("ui-rise");
+    // Once saved, the Worker's copy (a new id) takes its place in the same row, so its arrival isn't cut short or replayed.
+    const row = newComment.closest(".ui-row");
+    await waitFor(() => expect(comments.getByText("5")).toBeInTheDocument());
+    await act(async () => { await new Promise((resolve) => setTimeout(resolve, 20)); });
+    expect(comments.getAllByText("Keep one restroom open during community events.")).toHaveLength(1);
+    expect(comments.getByText("Keep one restroom open during community events.").closest(".ui-row")).toBe(row);
     expect(comments.getByText("5")).toBeInTheDocument();
     expect(screen.getByText(wholeText("Civic Center Park · 6 joined"))).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "My activity" }));

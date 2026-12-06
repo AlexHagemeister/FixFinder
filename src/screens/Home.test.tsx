@@ -426,6 +426,46 @@ describe("Home", () => {
     expect(feed.getByRole("button", { name: "Join the rabble: Sidewalk lifted by roots" })).toBeInTheDocument();
   });
 
+  it("raises the report just sent into Your latest reports once, when Sent's Done opened Home", async () => {
+    const router = createMemoryRouter(routes, { initialEntries: [{ pathname: "/", state: { justSent: "shattuck-pothole" } }] });
+    render(<RouterProvider router={router} />);
+    const latest = within(await screen.findByRole("region", { name: "Your latest reports" }));
+    const cards = await latest.findAllByRole("button", { name: /Sent to/ });
+    const sent = cards.find((card) => card.textContent?.includes("2160 Shattuck Ave"))!;
+    expect(sent).toHaveClass("ui-rise");
+    expect(cards.filter((card) => card.classList.contains("ui-rise"))).toHaveLength(1);
+    // Cleared from the history entry, so a reload or a trip back to Home doesn't play it again.
+    expect(router.state.location.state).toBeNull();
+  });
+
+  it("plays a new problem update's arrival after the Add update sheet, and not again on the way back to it", async () => {
+    await renderHome();
+    fireEvent.click(within(screen.getByRole("region", { name: "Near you" })).getByRole("button", { name: feedCardNamed("Graffiti by the bus stop") }));
+    let status = within(await screen.findByRole("region", { name: "Report status" }));
+    expect(status.getByRole("button", { name: "Add update" }).closest(".ui-swap")).not.toHaveClass("is-after-sheet");
+    fireEvent.click(status.getByRole("button", { name: "Add update" }));
+    const editor = within(screen.getByRole("dialog", { name: "Add update" }));
+    fireEvent.click(editor.getByRole("button", { name: "It’s fixed" }));
+    fireEvent.click(editor.getByRole("button", { name: "Submit update" }));
+    // The update rises in and its check draws on, after the sheet's exit, so neither plays under its backdrop.
+    expect(status.getByText("It’s fixed").closest(".ui-status-item")).toHaveClass("ui-rise", "is-after-sheet");
+    expect(status.getByRole("img", { name: "Reported fixed" })).toHaveClass("is-fresh");
+    expect(status.getByRole("status")).toHaveClass("ui-rise", "is-after-sheet");
+    // Undo takes Add update's place once the sheet has gone, and works at once.
+    const undo = status.getByRole("button", { name: "Undo" });
+    expect(undo.closest(".ui-swap")).toHaveClass("is-after-sheet");
+    expect(undo.closest(".ui-swap-in")).toHaveClass("is-entering");
+    expect(undo).toBeEnabled();
+
+    fireEvent.click(status.getByRole("link", { name: "Problem updates" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Done" }));
+    status = within(await screen.findByRole("region", { name: "Report status" }));
+    expect(status.getByRole("button", { name: "Undo" }).closest(".ui-swap-in")).not.toHaveClass("is-entering");
+    expect(status.getByText("It’s fixed").closest(".ui-status-item")).not.toHaveClass("ui-rise");
+    expect(status.getByRole("img", { name: "Reported fixed" })).not.toHaveClass("is-fresh");
+    expect(status.getByRole("status")).not.toHaveClass("ui-rise");
+  });
+
   it("keeps Undo on a problem's page after Problem updates and Done, but not after leaving it", async () => {
     await renderHome();
     const openProblem = async () => {

@@ -1,6 +1,6 @@
 import { useRef, useState, type ReactNode } from "react";
 import { Chip } from "./Feedback.tsx";
-import { Icon } from "./Icon.tsx";
+import { DrawnCheck, Icon } from "./Icon.tsx";
 import { useEntry, useLeave, usePresence } from "./motion.ts";
 
 // The "that worked" moment and the parts it is made of (DESIGN-SYSTEM.md rule 9). Joining a rabble or campaign, or
@@ -8,19 +8,6 @@ import { useEntry, useLeave, usePresence } from "./motion.ts";
 // check draws on in green. Leaving is the quieter version: the count ticks down and the chip fades out.
 // A screen plays a change only when the user made it in front of them (a tap, or the page that tap opened), never when
 // data simply changes underneath (a reload, a refused join coming back off), so nothing celebrates what didn't happen.
-
-/**
- * A green check that draws itself on as it arrives. The mark for "that worked" (Feedback, Nielsen 1). Under Reduce
- * Motion it is simply there. Its color comes from where it sits (a green chip, green text).
- */
-export function DrawnCheck({ size = 20, strokeWidth = 1.6 }: { size?: number; strokeWidth?: number }) {
-  return (
-    <svg className="ui-icon ui-drawn-check" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      {/* pathLength 1, so the draw (ui-draw in ui.css) needs no measured length. */}
-      <path d="M20 6 9 17l-5-5" pathLength={1} />
-    </svg>
-  );
-}
 
 /**
  * One thing turning into another where it sits: the old one leaves while the new one arrives in the same spot, so the
