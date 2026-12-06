@@ -281,16 +281,20 @@ function CommunityDetail({ item }: { item: SessionItem }) {
           <Button onClick={() => {
             setAskingLeave(false);
             setMoment("left");
-            const undo = leave(item);
+            const left = leave(item);
             // Leaving is the one quiet way out, so it plays the fail cue, soft and descending, with the toast (rule 9).
             playCue("fail");
             // Undo re-joins, settled or not, so a mistaken Leave can always be taken back (Nielsen 3).
-            say(item.kind === "Campaign" ? "You left the campaign" : "You left the rabble", undo && {
+            const close = say(item.kind === "Campaign" ? "You left the campaign" : "You left the rabble", left && {
               label: "Undo",
               onClick: () => {
                 setMoment("undone");
-                undo();
+                left.undo();
               },
+            });
+            // A leave that didn't go through takes its toast down: the notice says so, and there is nothing to undo.
+            void left?.settled.then((ok) => {
+              if (!ok) close();
             });
           }}>{words.leave}</Button>
           <Button variant="text" onClick={() => setAskingLeave(false)}>Cancel</Button>

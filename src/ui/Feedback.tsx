@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useRef, useState, type FocusEvent, type ReactNode } from "react";
 import { Button } from "./Button.tsx";
 import { playCue } from "./chime.ts";
 import { DrawnCheck, Icon, type IconName } from "./Icon.tsx";
@@ -78,20 +78,32 @@ export function CheckBadge({ size = 12, strokeWidth = 2.4, fresh = false, label 
 /** One thing the user can do from a toast, right after the change it confirms: `{ label: "Undo", onClick }`. */
 export type ToastAction = { label: string; onClick: () => void };
 
+/** What holds a toast with an action on screen: the pointer over it, or focus inside it (WCAG 2.2.1). */
+type ToastHold = "pointer" | "focus";
+
 /**
  * A short confirmation of something that happened out of sight (copied, opening your mail app). Never holds anything
  * the user must read: it goes away by itself. One per screen, always rendered: it shows while it has text and fades
  * out, keeping its last text, when its screen passes it nothing (`<Toast>{message}</Toast>`, with message null when
  * there is nothing to say). One slot also means two confirmations can't stack on top of each other.
  * `action` puts one light inverse button at its end (Undo after leaving a rabble, Nielsen 3); a toast on its way out
- * takes no taps (rule 9).
+ * takes no taps (rule 9). `onHold` hears when the pointer is over a toast with an action or focus is inside it, so
+ * its slot can wait while the user reaches the button.
  */
-export function Toast({ children, action }: { children?: ReactNode; action?: ToastAction }) {
+export function Toast({ children, action, onHold }: { children?: ReactNode; action?: ToastAction; onHold?: (hold: ToastHold, on: boolean) => void }) {
   const view = usePresence(Boolean(children), { children, action });
   if (!view.present) return null;
   const shown = view.content;
+  const holds = shown.action && onHold ? {
+    onPointerEnter: () => onHold("pointer", true),
+    onPointerLeave: () => onHold("pointer", false),
+    onFocus: () => onHold("focus", true),
+    onBlur: (event: FocusEvent<HTMLDivElement>) => {
+      if (!event.currentTarget.contains(event.relatedTarget as Node | null)) onHold("focus", false);
+    },
+  } : {};
   return (
-    <div className={shown.action ? "ui-toast has-action" : "ui-toast"} role="status" data-state={view.state} ref={view.ref} inert={view.closing}>
+    <div className={shown.action ? "ui-toast has-action" : "ui-toast"} role="status" data-state={view.state} ref={view.ref} inert={view.closing} {...holds}>
       <Icon name="check" size={16} />
       {shown.children}
       {shown.action && <Button variant="inverse" onClick={shown.action.onClick}>{shown.action.label}</Button>}
@@ -104,24 +116,42 @@ const TOAST_MS = 3000;
 /** How long a toast with an action stays up: long enough to read it and reach its button. */
 const TOAST_ACTION_MS = 6000;
 
-type Say = (message: string, action?: ToastAction) => void;
+/** Says a toast, and returns a way to take that toast down early (it leaves a newer toast alone). */
+type Say = (message: string, action?: ToastAction) => () => void;
 const ToastContext = createContext<Say | null>(null);
+type Said = { message: string; action?: ToastAction };
 
 /**
  * The app's one toast slot. Screens and the sign-in return (SignIn) say a confirmation through `useToast()`, and it shows
  * here for a few seconds, then fades out. One slot for everything, so two confirmations can never stack: a new one
- * takes the place of the one showing. A toast with an action stays up longer, and tapping the action runs it and
- * closes the toast.
+ * takes the place of the one showing. A toast with an action stays up longer, its time stops while the pointer is over
+ * it or focus is inside it and goes on from where it stopped after, and tapping the action runs it and closes the toast.
  */
 export function ToastProvider({ children }: { children: ReactNode }) {
   // A fresh object each time, so the same message said twice shows for its full time again.
-  const [toast, setToast] = useState<{ message: string; action?: ToastAction } | null>(null);
+  const [toast, setToast] = useState<Said | null>(null);
+  const [holds, setHolds] = useState<Record<ToastHold, boolean>>({ pointer: false, focus: false });
+  const held = holds.pointer || holds.focus;
+  // The time the showing toast has left, counted down only while nothing holds it.
+  const timeLeft = useRef<{ toast: Said; ms: number } | null>(null);
   useEffect(() => {
-    if (!toast) return;
-    const timer = setTimeout(() => setToast(null), toast.action ? TOAST_ACTION_MS : TOAST_MS);
-    return () => clearTimeout(timer);
-  }, [toast]);
-  const say = useCallback<Say>((message, action) => setToast(action ? { message, action } : { message }), []);
+    if (!toast || held) return;
+    if (timeLeft.current?.toast !== toast) timeLeft.current = { toast, ms: toast.action ? TOAST_ACTION_MS : TOAST_MS };
+    const left = timeLeft.current;
+    const started = Date.now();
+    const timer = setTimeout(() => setToast(null), left.ms);
+    return () => {
+      clearTimeout(timer);
+      left.ms -= Date.now() - started;
+    };
+  }, [toast, held]);
+  const say = useCallback<Say>((message, action) => {
+    const said: Said = action ? { message, action } : { message };
+    setHolds({ pointer: false, focus: false });
+    setToast(said);
+    return () => setToast((current) => current === said ? null : current);
+  }, []);
+  const hold = useCallback((how: ToastHold, on: boolean) => setHolds((current) => ({ ...current, [how]: on })), []);
   const action = toast?.action && {
     label: toast.action.label,
     onClick: () => {
@@ -132,14 +162,15 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   return (
     <ToastContext.Provider value={say}>
       {children}
-      <Toast action={action}>{toast?.message}</Toast>
+      <Toast action={action} onHold={hold}>{toast?.message}</Toast>
     </ToastContext.Provider>
   );
 }
 
 /**
  * Says a short confirmation in the app's toast slot (ToastProvider): `const say = useToast(); say("Report text copied")`.
- * An optional action puts a button on it: `say("You left the rabble", { label: "Undo", onClick: undo })`.
+ * An optional action puts a button on it: `say("You left the rabble", { label: "Undo", onClick: undo })`. It returns a
+ * close for that toast, for when what it says stops being true (the leave didn't go through).
  */
 export function useToast() {
   const say = useContext(ToastContext);

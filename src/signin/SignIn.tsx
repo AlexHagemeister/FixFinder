@@ -149,13 +149,19 @@ export function SignIn({ children }: { children: ReactNode }) {
     void clearPendingSignIn();
   });
 
-  // An action the Worker refused for want of sign-in anyway (a session that ran out) asks the same way.
+  // An action the Worker refused for want of sign-in anyway (a session that ran out) asks the same way. One the session
+  // takes back (a leave the user undid) closes its prompt, so signing in can't send it.
+  const refusedAction = useRef<PendingAction | null>(null);
   useEffect(() => {
+    const withdrawn = refusedAction.current;
+    refusedAction.current = needsSignIn;
     if (needsSignIn) {
       setCouldNotOpen(false);
       setAsking({ action: needsSignIn, after: `${location.pathname}${location.search}${location.hash}` });
+    } else if (withdrawn && !opening) {
+      setAsking((current) => current?.action === withdrawn ? null : current);
     }
-    // Only when a new refused action arrives.
+    // Only when the refused action changes.
   }, [needsSignIn]);
 
   function guard(ask: SignInAsk, act: () => void) {

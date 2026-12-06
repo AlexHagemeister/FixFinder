@@ -380,7 +380,7 @@ function Parts() {
         </ButtonPair>
       </Part>
 
-      <Part name="Toast with an action" rule="One light Undo button at the toast's end, for taking back the change it confirms (You left the rabble). It stays up 6 s instead of 3, and tapping the button runs it and closes the toast. Pass the action to useToast's say; a toast without one is unchanged.">
+      <Part name="Toast with an action" rule="One light Undo button at the toast's end, for taking back the change it confirms (You left the rabble). It stays up 6 s instead of 3, waits while the pointer is over it or focus is inside it, and tapping the button runs it and closes the toast. Pass the action to useToast's say; a toast without one is unchanged.">
         <Button variant="outline" onClick={() => say("You left the rabble", { label: "Undo", onClick: () => say("You’re back in the rabble") })}>Show a toast with Undo</Button>
       </Part>
 
