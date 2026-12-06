@@ -8,6 +8,9 @@
 //
 // Apply the migrations first: `bunx wrangler d1 migrations apply fixfinder-demo --local` (or --remote).
 //
+// Dates are counted back from the day the script runs (daysAgo in seed-data.ts), so the demo looks fresh whenever it is
+// seeded. Rows already in the database keep the dates they were seeded with: run --reset to move them forward.
+//
 // Safe to run twice: every row has a fixed id and goes in with ON CONFLICT DO NOTHING, so a second run adds nothing
 // and never overwrites what people have added since. --reset empties only the demo tables in migrations-demo/
 // (problems, reports, rabbles, campaigns, joins, updates, comments, photos) and deletes only the seeded users
