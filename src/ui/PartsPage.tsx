@@ -469,7 +469,7 @@ function Parts() {
         <Button variant="outline" icon="retry" onClick={() => setWinRun((run) => run + 1)}>Play it</Button>
       </Part>
 
-      <Part name="Sounds" rule="Every sound is one of four cues from one shared part (playCue in chime.ts), in one soft-bell voice. join: getting into a rabble or campaign, a strum up a major chord. found: the responsible party found on Result, the strum's first two notes. sent: Sent's big check, the strum plus one note on top, the fullest. fail: leaving, or something that didn't work, two notes stepping down, further apart and quieter. Each plays only when the user just made it happen. Settings' Sounds row (GroupRow with toggle, the whole row is the switch) turns them all off, kept on this device; turning it on plays found.">
+      <Part name="Sounds" rule="Every sound is one of four cues from one shared part (playCue in chime.ts), in one soft-bell voice. join: getting into a rabble or campaign, a strum up a major chord. found: the responsible party found on Result, the strum's first two notes. sent: Sent's big check, the strum plus one note on top, the fullest. fail: leaving, or something that didn't work, two notes stepping down, further apart and quieter. Each plays only when the user just made it happen, and each is also felt: playCue gives a short haptic, one buzz, or two for fail, where the phone has the vibration API (Android, not iPhone), with Sounds on or off. Settings' Sounds row (GroupRow with toggle, the whole row is the switch) turns the sounds off, kept on this device; turning it on plays found.">
         <Group label="Sounds demo">
           <GroupRow icon="sound" title="Sounds" value="A soft chime when something works or doesn’t"
             toggle={{ on: sounds, onChange: (on) => {

@@ -2,7 +2,8 @@ import { useSyncExternalStore } from "react";
 
 // The app's sounds (DESIGN-SYSTEM.md rule 9): a few short cues in one soft-bell voice, made in the browser with Web
 // Audio, no audio file. Every sound goes through playCue, which holds the shared rules: the Sounds setting in Settings,
-// sound unlocked by a tap, and one moment never playing its cue twice.
+// sound unlocked by a tap, and one moment never playing its cue twice. playCue also gives each cue's haptic, so on a
+// phone that can vibrate (Android) the moment is felt with Sounds off or the phone on silent (Nielsen 1).
 //
 // - join: getting into a rabble or campaign (JoinedChip), a quick strum up a major chord.
 // - found: the responsible party found on Result, the strum's first two notes.
@@ -26,15 +27,22 @@ const FAIL_LEVELS = [0.8, 0.7];
 const FAIL_GAP = 0.16;
 /** The fail cue rings out a little sooner than the strum. */
 const FAIL_DECAY = 0.8;
+/** A positive cue's haptic, in ms: one short buzz. */
+const TAP = [15];
+/** The fail cue's haptic, in ms: two short buzzes with a gap, buzz, pause, buzz. */
+const DOUBLE_TAP = [15, 80, 15];
 
 export type Cue = "join" | "found" | "sent" | "fail";
 
-/** Each cue: its notes (Hz) in order, their loudness relative to GAIN, the gap between notes, and how long each rings. */
-export const CUES: Record<Cue, { notes: number[]; levels: number[]; gap: number; decay: number }> = {
-  join: { notes: STRUM, levels: STRUM_LEVELS, gap: STRUM_GAP, decay: 1.1 },
-  found: { notes: STRUM.slice(0, 2), levels: STRUM_LEVELS.slice(0, 2), gap: STRUM_GAP, decay: 1.1 },
-  sent: { notes: [...STRUM, SENT_TOP], levels: [...STRUM_LEVELS, SENT_TOP_LEVEL], gap: STRUM_GAP, decay: 1.1 },
-  fail: { notes: FAIL_NOTES, levels: FAIL_LEVELS, gap: FAIL_GAP, decay: FAIL_DECAY },
+/**
+ * Each cue: its notes (Hz) in order, their loudness relative to GAIN, the gap between notes, how long each rings, and
+ * its haptic (a vibration pattern in ms, buzz and pause in turn).
+ */
+export const CUES: Record<Cue, { notes: number[]; levels: number[]; gap: number; decay: number; buzz: number[] }> = {
+  join: { notes: STRUM, levels: STRUM_LEVELS, gap: STRUM_GAP, decay: 1.1, buzz: TAP },
+  found: { notes: STRUM.slice(0, 2), levels: STRUM_LEVELS.slice(0, 2), gap: STRUM_GAP, decay: 1.1, buzz: TAP },
+  sent: { notes: [...STRUM, SENT_TOP], levels: [...STRUM_LEVELS, SENT_TOP_LEVEL], gap: STRUM_GAP, decay: 1.1, buzz: TAP },
+  fail: { notes: FAIL_NOTES, levels: FAIL_LEVELS, gap: FAIL_GAP, decay: FAIL_DECAY, buzz: DOUBLE_TAP },
 };
 
 /** How loud a note is at its peak, from 0 to 1. Kept low, since several notes ring at once, so it never startles. */
@@ -98,6 +106,8 @@ let waking: Promise<void> | null = null;
 let wakingSince = -Infinity;
 /** When each cue last started, on the audio clock. */
 let lastStart: Partial<Record<Cue, number>> = {};
+/** When each cue's haptic last played, in ms (performance.now): it needs no audio, so it keeps its own clock. */
+let lastFelt: Partial<Record<Cue, number>> = {};
 
 function audioContextClass(): AudioContextClass | undefined {
   if (typeof window === "undefined") return undefined;
@@ -197,12 +207,32 @@ function note(audio: AudioContext, output: AudioNode, frequency: number, loudnes
 }
 
 /**
- * Plays a cue now, if Sounds is on and a gesture has unlocked sound, or as soon as sound wakes (a join right after the
- * app comes back from the background; on iPhone, Result after the photo menu, which can leave sound suspended). Never
- * asks for anything: without a context (no tap yet, no Web Audio, as in tests without a fake) it does nothing, and a
- * cue that can't play within about a second is dropped. A screen never calls it for something the user didn't just do.
+ * Gives a cue's haptic, whether or not Sounds is on; the phone's own haptics setting applies on its own. Only where the
+ * vibration API exists (Android). iPhone has none, and the hidden-switch trick doesn't reach it: tested on iOS 27.2
+ * (issue #139), a switch flipped from script gives no tick, even inside the tap, and only a switch the user taps
+ * directly does. Elsewhere (iPhone, desktop) it does nothing.
+ */
+function feel(cue: Cue) {
+  try {
+    if (typeof navigator === "undefined" || !("vibrate" in navigator)) return;
+    const now = performance.now();
+    if (now - (lastFelt[cue] ?? -Infinity) < REPEAT_GAP * 1000) return;
+    lastFelt[cue] = now;
+    navigator.vibrate(CUES[cue].buzz);
+  } catch {
+    // No haptic is fine: it only adds to its moment.
+  }
+}
+
+/**
+ * Gives a cue's haptic (feel), then plays its sound now, if Sounds is on and a gesture has unlocked sound, or as soon
+ * as sound wakes (a join right after the app comes back from the background; on iPhone, Result after the photo menu,
+ * which can leave sound suspended). Never asks for anything: without a context (no tap yet, no Web Audio, as in tests
+ * without a fake) the sound does nothing, and a cue that can't play within about a second is dropped. A screen never
+ * calls it for something the user didn't just do.
  */
 export function playCue(cue: Cue) {
+  feel(cue);
   try {
     if (!soundsOn() || !context) return;
     if (context.state === "running") return ring(context, cue);
@@ -234,11 +264,15 @@ function ring(audio: AudioContext, cue: Cue) {
   }
 }
 
-/** For tests: forget the context and the Sounds setting, so each test starts with sound locked and Sounds on. */
+/**
+ * For tests: forget the context, the Sounds setting, and when each cue last played, so each test starts with sound
+ * locked and Sounds on.
+ */
 export function resetChimeForTests() {
   context = null;
   waking = null;
   wakingSince = -Infinity;
   lastStart = {};
+  lastFelt = {};
   soundsOff = null;
 }

@@ -1,10 +1,11 @@
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, onTestFinished, vi } from "vitest";
 import { BigMark, Button, CheckBadge, Count, JoinedChip, morphFrom, PhotoButton, useMorph, ReportCard, ReportPhoto, ReportRow, ReportStatus, Sheet, StepList, Swap, Toast, ToastProvider, useToast } from "./index.ts";
 import { PartsPage } from "./PartsPage.tsx";
 import { fakeAudio } from "../test/fake-audio.ts";
-import { CUES, playCue, resetChimeForTests } from "./chime.ts";
+import { fakeHaptics } from "../test/fake-haptics.ts";
+import { CUES, playCue, resetChimeForTests, setSoundsOn, type Cue } from "./chime.ts";
 
 describe("design system parts", () => {
   it("draws each button variant with its own class", () => {
@@ -592,6 +593,62 @@ describe("the joined moment", () => {
     const { container } = render(<Count value={5} from={4} play />);
     expect(container.querySelector(".ui-swap-in")).toHaveClass("is-entering");
     expect(container.querySelector(".ui-swap")).not.toHaveClass("is-down");
+  });
+});
+
+describe("haptics", () => {
+  const ALL: Cue[] = ["join", "found", "sent", "fail"];
+
+  it.each([true, false])("each cue gives its haptic once, with Sounds on: %s", (on) => {
+    const audio = fakeAudio();
+    const haptics = fakeHaptics();
+    setSoundsOn(on);
+    // Sounds off is kept on the device; put it back for the next test.
+    onTestFinished(() => setSoundsOn(true));
+    fireEvent.click(document.body);
+    for (const cue of ALL) playCue(cue);
+    expect(haptics.felt()).toEqual(ALL.map((cue) => CUES[cue].buzz));
+    expect(audio.played()).toEqual(on ? ALL : []);
+  });
+
+  it("fail buzzes twice, and the positive cues once", () => {
+    expect(CUES.fail.buzz).toHaveLength(3);
+    for (const cue of ["join", "found", "sent"] as const) expect(CUES[cue].buzz).toHaveLength(1);
+  });
+
+  it("gives the haptic before any tap has unlocked sound", () => {
+    resetChimeForTests();
+    const haptics = fakeHaptics();
+    playCue("sent");
+    expect(haptics.felt()).toEqual([CUES.sent.buzz]);
+  });
+
+  it("the same cue twice in a moment buzzes once, but a different cue still buzzes", () => {
+    resetChimeForTests();
+    const haptics = fakeHaptics();
+    playCue("fail");
+    playCue("fail");
+    playCue("join");
+    expect(haptics.felt()).toEqual([CUES.fail.buzz, CUES.join.buzz]);
+  });
+
+  it("does nothing, and nothing breaks, without the vibration API (iPhone, desktop)", () => {
+    resetChimeForTests();
+    expect("vibrate" in navigator).toBe(false);
+    for (const cue of ALL) expect(() => playCue(cue)).not.toThrow();
+  });
+
+  it("the cue buttons on /parts give the haptic too", () => {
+    resetChimeForTests();
+    const haptics = fakeHaptics();
+    render(
+      <MemoryRouter initialEntries={["/parts"]}>
+        <PartsPage />
+      </MemoryRouter>,
+    );
+    const sounds = screen.getByRole("region", { name: "Sounds" });
+    fireEvent.click(within(sounds).getByRole("button", { name: "fail" }));
+    expect(haptics.felt()).toEqual([CUES.fail.buzz]);
   });
 });
 
