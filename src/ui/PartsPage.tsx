@@ -1,4 +1,4 @@
-import { Fragment, useCallback, useEffect, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useState, type ReactNode } from "react";
 import {
   ActionButton, BackButton, BigMark, BodyText, CheckBadge, BrandRow, Button, ButtonPair, Carousel, Checkbox, Chip, Display, Dock,
   ExternalLink, Feed, FeedCard, Field, Group, GroupRow, Highlight, HistoryTimeline, Icon, ICON_NAMES, Label, Notice, NumberedSteps,
@@ -231,6 +231,13 @@ function Parts() {
         </div>
       </Part>
 
+      <Part name="Check badge" rule="The small green check in a disc: a problem marked fixed, a report saved. Smaller on a card. With fresh, right after the user made it so, it pops in while its check draws on (see Sent and It's fixed).">
+        <div className="ui-part-row">
+          <CheckBadge label="Reported fixed" />
+          <CheckBadge size={10} strokeWidth={2} label="Reported fixed" />
+        </div>
+      </Part>
+
       <Part name="Field" rule="One fact FixFinder found. Label with icon, chip after the label, action on the right, then the value.">
         <div>
           <Field first label="Location" icon="pin" chip={<Chip tone="yours" icon="pin">Your pick</Chip>} action={<ActionButton>Change</ActionButton>}>
@@ -435,7 +442,8 @@ function Parts() {
       </Part>
 
       <Part name="Sent and It's fixed" rule="The two big wins play the same beat as Joined. Sent opens with the big green check drawing itself on while what's under it rises in. The small green check (CheckBadge) does the same, smaller: by Added to My activity when the save lands, and on an update marked fixed. Something the user just added rises into its list (ui-rise): their report on Home, a problem update, a comment. After a sheet it waits out the sheet's exit (is-after-sheet). Each plays only when the user just made the change.">
-        <Fragment key={winRun}>
+        {/* Its own box, so only what follows the big mark inside the demo rises in, not Play it. */}
+        <div key={winRun}>
           <TitleHead mark={<BigMark tone="ok" fresh={winRun > 0} />} title="Sent to Berkeley Public Works">
             <BodyText>It went by email, from your own address.</BodyText>
           </TitleHead>
@@ -444,7 +452,7 @@ function Parts() {
           <Rows>
             <Row className={winRun > 0 ? "ui-rise" : undefined} title="You" meta="Dec 5"><p className="post-text">Count me in.</p></Row>
           </Rows>
-        </Fragment>
+        </div>
         <Button variant="outline" icon="retry" onClick={() => setWinRun((run) => run + 1)}>Play it</Button>
       </Part>
 
