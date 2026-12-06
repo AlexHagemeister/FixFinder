@@ -81,8 +81,8 @@ function CommunityDetail({ item }: { item: SessionItem }) {
   const [offerReport, setOfferReport] = useState(Boolean(state?.offerReport));
   // The change the user just made here, or that opened this page: it plays once (the count ticks, the Joined chip pops
   // in, Problem turns into Rabble), and only then does the report sheet open. A tap sets it, never a data change.
-  // Undo after Leave is "undone": the count ticks back up and the chip fades back in, with no sparks or chime, since it
-  // takes back a mistake rather than celebrating a new join (rule 9).
+  // Undo after Leave is "undone": the count ticks back up and the Joined chip is simply back, not fresh, so no sparks or
+  // chime, since it takes back a mistake rather than celebrating a new join (rule 9).
   const [moment, setMoment] = useState<"joined" | "started" | "left" | "undone" | null>(state?.moment ?? null);
   const [arrival] = useState(state?.moment);
   // How the user came to be in it, for the report sheet's copy: the latest of the start or join that opened the page

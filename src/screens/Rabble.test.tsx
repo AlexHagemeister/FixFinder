@@ -728,6 +728,41 @@ describe("Undo after leaving", () => {
     expect(screen.getByRole("dialog", { name: "Leave this campaign?" })).toBeInTheDocument();
   });
 
+  it("sends Undo's join only once the Worker has answered the leave", async () => {
+    await renderAt("/campaign/civic-center-restrooms");
+    const answer = vi.mocked(fetch).getMockImplementation()!;
+    let release!: () => void;
+    const held = new Promise<void>((resolve) => { release = resolve; });
+    vi.mocked(fetch).mockImplementation(async (input, init) => {
+      if (init?.method === "POST" && String(input).endsWith("/api/data/leaves")) await held;
+      return answer(input, init);
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Joined" }));
+    fireEvent.click(within(screen.getByRole("dialog", { name: "Leave this campaign?" })).getByRole("button", { name: "Leave campaign" }));
+    fireEvent.click(toast().getByRole("button", { name: "Undo" }));
+    // Joined shows at once, but the join waits for the leave.
+    expect(screen.getByText(wholeText(/6 joined/))).toBeInTheDocument();
+    await act(() => new Promise((resolve) => setTimeout(resolve, 50)));
+    expect(worker.calls).not.toContain("POST /api/data/joins");
+    release();
+    await waitFor(() => expect(worker.calls).toContain("POST /api/data/joins"));
+    expect(worker.calls.indexOf("POST /api/data/joins")).toBeGreaterThan(worker.calls.indexOf("POST /api/data/leaves"));
+    fireEvent.click(await screen.findByRole("button", { name: "Joined" }));
+    expect(screen.getByRole("dialog", { name: "Leave this campaign?" })).toBeInTheDocument();
+  });
+
+  it("sends no join when the leave it undoes didn't go through", async () => {
+    await renderAt("/campaign/civic-center-restrooms");
+    worker.setDown(true);
+    fireEvent.click(screen.getByRole("button", { name: "Joined" }));
+    fireEvent.click(within(screen.getByRole("dialog", { name: "Leave this campaign?" })).getByRole("button", { name: "Leave campaign" }));
+    fireEvent.click(toast().getByRole("button", { name: "Undo" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("You didn’t leave.");
+    await act(() => new Promise((resolve) => setTimeout(resolve, 50)));
+    expect(worker.calls).not.toContain("POST /api/data/joins");
+    expect(screen.getByText(wholeText(/6 joined/))).toBeInTheDocument();
+  });
+
   it("restores quietly: no sparks and no join chime, only Leave's soft fail cue", async () => {
     const audio = fakeAudio();
     await renderAt("/campaign/civic-center-restrooms");

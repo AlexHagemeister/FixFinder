@@ -426,7 +426,7 @@ export function RabbleSession({ children }: { children: ReactNode }) {
   const undoTokens = useRef(new Map<string, { serverId: string; token: string }>());
   const addsInFlight = useRef(new Map<string, Promise<unknown>>());
   /** Leaves still waiting on the Worker, so an Undo's join goes after its leave, never before it. */
-  const leavesInFlight = useRef(new Map<string, Promise<unknown>>());
+  const leavesInFlight = useRef(new Map<string, Promise<DataResult<unknown>>>());
   const mounted = useRef(true);
 
   useEffect(() => {
@@ -543,16 +543,20 @@ export function RabbleSession({ children }: { children: ReactNode }) {
     setJoining((current) => ({ ...current, [item.id]: true }));
     // Saved as soon as the Worker has the join, so Leave is offered even if the reload after it fails (#88).
     const call = async () => {
-      // Undo right after Leave waits for the leave, so the Worker sees them in the order the user made them.
-      await leavesInFlight.current.get(item.id);
       const result = await client.join(body);
       if (result.ok) saved();
       return result;
     };
-    void send({ route: "join", body }, call, targets, () => {
-      saved();
-      drop(item.id);
-    });
+    void (async () => {
+      // Undo right after Leave waits for the leave, so the Worker sees them in the order the user made them. A leave
+      // that didn't go through left the user in, so there is nothing to send, and no second notice under the first.
+      const left = await leavesInFlight.current.get(item.id);
+      if (left && !left.ok) return saved();
+      await send({ route: "join", body }, call, targets, () => {
+        saved();
+        drop(item.id);
+      });
+    })();
   }
 
   function leave(item: SessionItem) {
