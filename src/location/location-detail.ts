@@ -37,18 +37,39 @@ export const ROUGH_ACCURACY_METERS = 50;
  */
 export const LANDMARK_ACCURACY_METERS = 20;
 
-// Kinds of thing with a name that is not a landmark. A road's name is its street ("Sather Road"), and place,
-// boundary, and landuse names are areas ("Downtown Berkeley" the neighbourhood, not the station).
-const NOT_LANDMARKS = new Set(["highway", "place", "boundary", "landuse"]);
+// Kinds of thing with a name that is not a landmark, as OpenStreetMap's category, or category and type. A road's name
+// is its street ("Sather Road"), and place, boundary, and landuse names are areas ("Downtown Berkeley" the
+// neighbourhood, not the station). An information board or sign is named for what it points to, not where it is. A
+// memorial or plaque has a name few people know, often an inscription ("Contribution Of The Citizens Of Berkeley To The
+// Cause Of Education").
+const NOT_LANDMARKS = new Set([
+  "highway",
+  "place",
+  "boundary",
+  "landuse",
+  "information",
+  "historic/memorial",
+  "historic/plaque",
+]);
 
 /**
- * A landmark's name with its kind when the name alone does not say what it is: "Downtown Berkeley" is a neighbourhood
+ * A name longer than this is too long to read at a glance, so it is not a landmark people say, whatever its kind.
+ * "Martin Luther King Jr. Civic Center Park" is exactly this long and still counts.
+ */
+export const MAX_LANDMARK_NAME_LENGTH = 40;
+
+/**
+ * The landmark a person would use to say where they are, or null when the thing there is not one: unnamed, a kind in
+ * NOT_LANDMARKS, or a name longer than MAX_LANDMARK_NAME_LENGTH. Then the location reads as the address.
+ *
+ * The name comes with its kind when the name alone does not say what it is: "Downtown Berkeley" is a neighbourhood
  * too, so the station reads "Downtown Berkeley station". A name that already says its kind ("Berkeley Public Library")
  * and a building (whose kind is often just "yes" or "office") keep their name as it is.
  */
 function landmarkOf(found: ReverseGeocode): string | null {
   const name = found.name.trim();
-  if (!name || NOT_LANDMARKS.has(found.category)) return null;
+  if (!name || name.length > MAX_LANDMARK_NAME_LENGTH) return null;
+  if (NOT_LANDMARKS.has(found.category) || NOT_LANDMARKS.has(`${found.category}/${found.type}`)) return null;
   const kind = found.type.replaceAll("_", " ").trim();
   if (found.category === "building" || !kind || kind === "yes" || name.toLowerCase().includes(kind.toLowerCase())) {
     return name;

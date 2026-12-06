@@ -4,6 +4,7 @@ import {
   findLocation,
   IN_FRONT_OF_METERS,
   LANDMARK_ACCURACY_METERS,
+  MAX_LANDMARK_NAME_LENGTH,
   ROUGH_ACCURACY_METERS,
   type Reading,
 } from "./location-detail.ts";
@@ -93,6 +94,26 @@ const AREA_ONLY: ReverseGeocode = {
   longitude: -122.268,
 };
 
+// The memorial at 2090 Kittredge Street (issue #100). Its name is an inscription nobody would use to say where they are.
+// Shaped from what the location read on Dec 5; its category and type are inferred from the "memorial" it added.
+const MEMORIAL: ReverseGeocode = {
+  name: "Contribution Of The Citizens Of Berkeley To The Cause Of Education",
+  category: "historic",
+  type: "memorial",
+  address: { historic: "Contribution Of The Citizens Of Berkeley To The Cause Of Education", house_number: "2090", road: "Kittredge Street", neighbourhood: "Downtown Berkeley", city: "Berkeley" },
+  latitude: 37.8682,
+  longitude: -122.2686,
+};
+// An information board by the library, from a real lookup on 2026-12-05. It is named for what it points to.
+const INFORMATION_BOARD: ReverseGeocode = {
+  name: "Berkeley Public Library",
+  category: "information",
+  type: "board",
+  address: { information: "Berkeley Public Library", road: "Kittredge Street", neighbourhood: "Downtown Berkeley", city: "Berkeley" },
+  latitude: 37.868214,
+  longitude: -122.268766,
+};
+
 const EXACT = 10;
 const ROUGH = ROUGH_ACCURACY_METERS + 1;
 // One metre north is about 1 / 111,320 of a degree of latitude.
@@ -159,6 +180,29 @@ describe("describeLocation", () => {
 
   it("does not count a road's own name as a landmark", () => {
     expect(describeLocation(PEDESTRIAN_ROAD, at(PEDESTRIAN_ROAD))).toBe("Sather Road, Berkeley");
+  });
+
+  it("leaves out a memorial and reads as the address", () => {
+    expect(describeLocation(MEMORIAL, at(MEMORIAL))).toBe("2090 Kittredge Street, Berkeley");
+  });
+
+  it("leaves out a memorial or plaque even with a short name, and keeps other historic things", () => {
+    const historic = (type: string): ReverseGeocode => ({ ...MEMORIAL, name: "Founders Rock", type, address: { road: "Kittredge Street", city: "Berkeley" } });
+    expect(describeLocation(historic("memorial"), at(MEMORIAL))).toBe("Kittredge Street, Berkeley");
+    expect(describeLocation(historic("plaque"), at(MEMORIAL))).toBe("Kittredge Street, Berkeley");
+    expect(describeLocation(historic("monument"), at(MEMORIAL))).toBe("Founders Rock monument, Kittredge Street, Berkeley");
+  });
+
+  it("leaves out an information board, which is named for what it points to", () => {
+    expect(describeLocation(INFORMATION_BOARD, at(INFORMATION_BOARD))).toBe("Kittredge Street, Berkeley");
+  });
+
+  it("leaves out a name too long to read at a glance, and keeps one right at the limit", () => {
+    const park = (name: string): ReverseGeocode => ({ ...NAME_SAYS_ITS_KIND, name, type: "park", address: { road: "Center Street", city: "Berkeley" } });
+    const atLimit = "Martin Luther King Jr. Civic Center Park";
+    expect(atLimit).toHaveLength(MAX_LANDMARK_NAME_LENGTH);
+    expect(describeLocation(park(atLimit), at(NAME_SAYS_ITS_KIND))).toBe(`${atLimit}, Center Street, Berkeley`);
+    expect(describeLocation(park(`${atLimit}s`), at(NAME_SAYS_ITS_KIND))).toBe("Center Street, Berkeley");
   });
 
   it("works outside Berkeley", () => {
@@ -241,6 +285,13 @@ describe("findLocation", () => {
   it("leaves landmarks out of the detail when the reading is rough", async () => {
     answerWith(BART_STATION);
     const found = await findLocation({ ...position, accuracyMeters: ROUGH });
+    expect(found.detail.landmarks).toEqual([]);
+  });
+
+  it("leaves a memorial out of the location and the detail's landmarks", async () => {
+    answerWith(MEMORIAL);
+    const found = await findLocation(at(MEMORIAL));
+    expect(found.location).toBe("2090 Kittredge Street, Berkeley");
     expect(found.detail.landmarks).toEqual([]);
   });
 
