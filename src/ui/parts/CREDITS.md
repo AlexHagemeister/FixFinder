@@ -11,6 +11,6 @@ The photos in this folder are loaded into the demo data by `scripts/seed-demo.ts
 | `bus-shelter.webp` | Bus shelter | Source not recorded ([#61](https://github.com/AlexHagemeister/FixFinder/pull/61)) | Not recorded | Not recorded | Bus shelter smashed, original report |
 | `graffiti.webp` | Graffiti | Source not recorded (#61) | Not recorded | Not recorded | Graffiti by the bus stop |
 | `sidewalk.webp` | Sidewalk | Source not recorded (#61) | Not recorded | Not recorded | Sidewalk lifted by roots, original report |
-| `street-sign.webp` | Street sign | Source not recorded (#61) | Not recorded | Not recorded | Missing street sign |
-| `street-sign-fixed.webp` | Street sign back on its post | Source not recorded (#61) | Not recorded | Not recorded | Missing street sign, its Fixed problem update |
+| `street-sign.webp` | Street sign | Source not recorded (#61) | Not recorded | Not recorded | Fallen street sign |
+| `street-sign-fixed.webp` | Street sign back on its post | Source not recorded (#61) | Not recorded | Not recorded | Fallen street sign, its Resolved problem update |
 | `streetlight.webp` | Streetlight | Source not recorded (#61) | Not recorded | Not recorded | Streetlight out |

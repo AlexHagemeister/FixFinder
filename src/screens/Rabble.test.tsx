@@ -208,7 +208,7 @@ describe("Rabble, campaign, and problem pages", () => {
   });
 
   it("a settled problem's page offers no Start a rabble until a later update unsettles it", async () => {
-    // The Missing street sign was resolved 2 days ago (seed), and it isn't Maya's report.
+    // The Fallen street sign was resolved 2 days ago (seed), and it isn't Maya's report.
     worker.signIn("seed-maya");
     await renderAt("/problem/hearst-street-sign");
     expect(screen.queryByRole("button", { name: "Start a rabble" })).not.toBeInTheDocument();
