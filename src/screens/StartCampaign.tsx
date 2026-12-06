@@ -9,6 +9,7 @@ import { BackButton, Button, ButtonPair, Notice, Screen, Small, TextInput, Title
 import { ChangeLocation } from "./ChangeLocation.tsx";
 import { PhotoInput } from "./PhotoInput.tsx";
 import { useBack } from "./use-back.ts";
+import type { HomeEntry } from "./Home.tsx";
 
 export function StartCampaign() {
   const navigate = useNavigate();
@@ -45,9 +46,10 @@ export function StartCampaign() {
     event.preventDefault();
     if (finding || !goal.trim() || !location.trim()) return;
     // Signed out, the sign-in prompt asks first; after Google the user lands in Near you, where the campaign shows.
+    // Signed in, the new campaign's card in Near you plays the Joined beat on arrival (justStarted).
     guard({ action: startCampaignAction(goal.trim(), location.trim(), photo), after: "/#near-you" }, () => {
-      startCampaign(goal.trim(), location.trim(), photo);
-      navigate("/#near-you", { replace: true });
+      const id = startCampaign(goal.trim(), location.trim(), photo);
+      navigate("/#near-you", { replace: true, state: { justStarted: id } satisfies HomeEntry });
     });
   }
 

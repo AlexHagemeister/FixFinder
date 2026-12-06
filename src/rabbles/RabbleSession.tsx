@@ -306,7 +306,8 @@ const RabbleSessionContext = createContext<{
   leave: (item: SessionItem) => void;
   /** Rabbles and campaigns whose join is still waiting on the Worker, which can't be left until it answers. */
   joining: Record<string, true>;
-  startCampaign: (goal: string, location: string, photo: File | null) => void;
+  /** Starts a campaign the user is the first member of, and returns its id. */
+  startCampaign: (goal: string, location: string, photo: File | null) => string;
   addUpdate: (problemId: string, kind: ProblemUpdateKind, text?: string) => string;
   undoUpdate: (problemId: string, updateId: string) => void;
   /** The update the user just saved on each problem's page, so Undo survives a trip to Problem updates and back (Nielsen 3). */
@@ -552,6 +553,7 @@ export function RabbleSession({ children }: { children: ReactNode }) {
     const body: StartCampaignRequest = { id, goal, location };
     void sendWithPhoto({ route: "startCampaign", body }, photo,
       (photoId) => client.startCampaign(photoId ? { ...body, photoId } : body), { campaign: id }, () => drop(id));
+    return id;
   }
 
   function addUpdate(problemId: string, kind: ProblemUpdateKind, text?: string) {

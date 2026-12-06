@@ -29,9 +29,10 @@ import type { OpenedFrom } from "./use-back.ts";
 // their Back button. The first time FixFinder opens in a phone browser, Home also opens the Home Screen steps once.
 const FROM_HOME: OpenedFrom = { backLabel: "Home" };
 
-/** What Sent's Done hands Home: the id of the report just sent. */
+/** What opens Home after a change: the id of the report Sent's Done just sent, or of the campaign just started. */
 export interface HomeEntry {
   justSent?: string;
+  justStarted?: string;
 }
 const NEAR_YOU_ROUTES: ReadonlySet<DataRouteName> = new Set(["join", "startRabble", "startCampaign"]);
 const UPDATE_ROUTES: ReadonlySet<DataRouteName> = new Set(["addUpdate", "undoUpdate"]);
@@ -55,18 +56,20 @@ export function Home() {
   const navigate = useNavigate();
   const { hash, pathname, state } = useLocation();
   // The report the user just sent, when Sent's Done opened Home: its card rises in at the front (rule 9). Read once and
-  // cleared from the history entry, so a reload or coming back to Home doesn't play it again.
+  // cleared from the history entry, so a reload or coming back to Home doesn't play it again. The same for a campaign
+  // the user just started (justStarted, below).
   const [justSent] = useState(() => (state as HomeEntry | null)?.justSent ?? null);
+  const [justStarted] = useState(() => (state as HomeEntry | null)?.justStarted ?? null);
   useEffect(() => {
-    if (justSent) navigate(pathname + hash, { replace: true, state: null });
+    if (justSent || justStarted) navigate(pathname + hash, { replace: true, state: null });
     // Only on arrival.
   }, []);
   const nearbySection = useRef<HTMLElement>(null);
   const [addingUpdate, setAddingUpdate] = useState(false);
   const [stepsOpen, setStepsOpen] = useState(false);
   // The card the user just joined from, so its Join turns into Joined in front of them (only a tap plays it, never a
-  // reload). Cleared once the beat has played.
-  const [justJoined, setJustJoined] = useState<string | null>(null);
+  // reload), or the campaign they just started, whose Joined chip plays the beat on arrival. Cleared once it has played.
+  const [justJoined, setJustJoined] = useState<string | null>(justStarted);
   // Home still loading, the can't-reach notice, a notice, a report in progress, a sign-in being picked back up, another
   // sheet, or Near you's location (still settling, or about to open its settings steps) keeps the steps from opening.
   const stepsBlocked = !ready || unreachable || Boolean(notice) || photo !== null || checkingReturn || returned !== null || addingUpdate

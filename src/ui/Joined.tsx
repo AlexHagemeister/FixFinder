@@ -1,11 +1,12 @@
-import { useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { playChime } from "./chime.ts";
 import { Chip } from "./Feedback.tsx";
 import { DrawnCheck, Icon } from "./Icon.tsx";
 import { useEntry, useLeave, usePresence } from "./motion.ts";
 
 // The "that worked" moment and the parts it is made of (DESIGN-SYSTEM.md rule 9). Joining a rabble or campaign, or
 // starting a rabble, plays it the same way wherever it happens: the count ticks, and the Joined chip pops in while its
-// check draws on in green. Leaving is the quieter version: the count ticks down and the chip fades out.
+// check draws on in green, a few sparks burst out of it, and a soft chime plays. Leaving is the quieter version: the count ticks down and the chip fades out.
 // A screen plays a change only when the user made it in front of them (a tap, or the page that tap opened), never when
 // data simply changes underneath (a reload, a refused join coming back off), so nothing celebrates what didn't happen.
 
@@ -77,7 +78,7 @@ export function Count({ value, from, play, afterSheet, onSettled }: { value: num
 
 /**
  * The green Joined chip: the user is in this rabble or campaign. With `fresh` (they just joined or started it), it pops
- * in while its check draws on, and `onSettled` runs once that beat has played, so a screen can hold what comes next
+ * in while its check draws on, sparks burst out of it, and the chime plays (chime.ts), and `onSettled` runs once that beat has played, so a screen can hold what comes next
  * (the report sheet) until then without timers. Without `fresh` it is simply there, and `onSettled` runs at once.
  * `onLeave` makes it the button that opens Leave; during the beat it waits, and its chevron fades in after.
  * When `joined` turns false it fades out, after a closing sheet's exit (Leave), and takes no taps on the way.
@@ -98,15 +99,41 @@ export function JoinedChip({ joined = true, fresh = false, onSettled, onLeave }:
 
 function JoinedChipBody({ fresh, onSettled, onLeave }: { fresh: boolean; onSettled?: () => void; onLeave?: () => void }) {
   const entry = useEntry(fresh, onSettled);
+  // Only on arrival, like the beat: the sparks stay until they have played, even once the screen stops calling it fresh.
+  const [celebrate] = useState(fresh);
+  useEffect(() => {
+    if (celebrate) playChime();
+  }, []);
   // Leave that turns up after the chip showed (held through the beat, or once the join has saved) fades its chevron in.
   const [leaveLater] = useState(fresh || !onLeave);
   const className = ["ui-joined", entry.playing && "is-fresh", leaveLater && "is-leave-later"].filter(Boolean).join(" ");
   return (
-    <span className={className} ref={entry.ref}>
-      <Chip tone="ok" onClick={entry.playing ? undefined : onLeave}>
-        {entry.playing ? <DrawnCheck size={11} strokeWidth={2.2} /> : <Icon name="check" size={11} strokeWidth={2.2} />}
-        Joined
-      </Chip>
+    <>
+      <span className={className} ref={entry.ref}>
+        <Chip tone="ok" onClick={entry.playing ? undefined : onLeave}>
+          {entry.playing ? <DrawnCheck size={11} strokeWidth={2.2} /> : <Icon name="check" size={11} strokeWidth={2.2} />}
+          Joined
+        </Chip>
+      </span>
+      {/* Outside the entry's ref, so the beat settles (and the report sheet opens) on its own timing. */}
+      {celebrate && <Sparks />}
+    </>
+  );
+}
+
+const SPARK_COUNT = 8;
+
+/**
+ * A short burst of small sparks out of the chip it sits beside, in green and grey (their colors are set once, on
+ * `.ui-sparks` in ui.css). Decoration only: hidden from screen readers, takes no taps and no space, and gone under
+ * Reduce Motion.
+ */
+function Sparks() {
+  return (
+    <span className="ui-sparks" aria-hidden="true" data-testid="sparks">
+      {Array.from({ length: SPARK_COUNT }, (_, i) => (
+        <span key={i} className="ui-spark" style={{ "--ui-spark-angle": `${(360 / SPARK_COUNT) * i + 360 / SPARK_COUNT / 2}deg` } as CSSProperties} />
+      ))}
     </span>
   );
 }

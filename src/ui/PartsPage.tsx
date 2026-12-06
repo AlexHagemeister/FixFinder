@@ -75,6 +75,8 @@ function Parts() {
   const [cardFresh, setCardFresh] = useState(false);
   const [kindRun, setKindRun] = useState(0);
   const [checkRun, setCheckRun] = useState(0);
+  // The sparks and chime on their own, replayed by Again beside the chip.
+  const [burst, setBurst] = useState(0);
   // The win demo: Sent's big check, the small check by a saved heading, a resolved update, and something added to a list.
   const [winRun, setWinRun] = useState(0);
   useEffect(() => {
@@ -396,7 +398,7 @@ function Parts() {
           update={lateLoaded ? { text: "Someone put a cone beside the pothole.", byline: "Dec 1" } : undefined} />
       </Part>
 
-      <Part name="Joined" rule="The one moment for joining a rabble or campaign or starting a rabble: the count ticks up and the Joined chip pops in while its check draws on in green (JoinedChip, Count, DrawnCheck). Leaving is quieter: the count ticks down, the chip fades out after the sheet's exit, and a toast confirms. Something turning into something else changes in place (Swap). Each plays only when the user just made the change.">
+      <Part name="Joined" rule="The one moment for joining a rabble or campaign or starting one: the count ticks up, the Joined chip pops in while its check draws on in green, a few green and grey sparks burst out of it, and a soft two-note chime plays (JoinedChip, Count, DrawnCheck). Under Reduce Motion there are no sparks, and the chime still plays. Leaving is quieter: the count ticks down, the chip fades out after the sheet's exit, and a toast confirms. Something turning into something else changes in place (Swap). Each plays only when the user just made the change.">
         <div className="ui-title-row">
           <Chip tone="kind">Campaign</Chip>
           <JoinedChip joined={inIt} fresh={moment === "joined"} onSettled={() => setMoment((now) => now === "joined" ? null : now)}
@@ -406,6 +408,10 @@ function Parts() {
               setMembers((n) => n - 1);
               say("You left the campaign");
             }} />
+        </div>
+        <div className="ui-title-row">
+          <JoinedChip key={burst} fresh={burst > 0} />
+          <Button variant="outline" icon="retry" onClick={() => setBurst((run) => run + 1)}>Again</Button>
         </div>
         <Small>Civic Center Park · <Count value={members} play={moment !== null} afterSheet={moment === "left"} /> joined</Small>
         {!inIt && <Button variant="outline" icon="plus" onClick={() => {

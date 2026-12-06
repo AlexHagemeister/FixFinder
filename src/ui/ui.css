@@ -61,7 +61,8 @@
   --ui-draw: 1;              /* how much of a drawn check is still hidden when it starts drawing */
 }
 /* Reduce Motion for every change of state, in one place: slides become fades and nothing else moves. Presses keep
-   their fill or dim. The looping progress marks (spinners, scan line) have their own small rules beside them. */
+   their fill or dim. The looping progress marks (spinners, scan line) and the Joined chip's sparks have their own small
+   rules beside them. */
 @media (prefers-reduced-motion: reduce) {
   :root { --ui-slide: 0px; --ui-slide-fade: 0; --ui-rise: 0px; --ui-press-scale: 1; --ui-press-scale-lg: 1; --ui-pop-scale: 1; --ui-line-fill: 1; --ui-morph: 0; --ui-draw: 0; }
 }
@@ -449,6 +450,22 @@
 .ui-drawn-check path { stroke-dasharray: 1; animation: ui-draw var(--ui-dur-base) var(--ui-ease-out) both; }
 /* The Joined chip pops in, then its check draws on: the whole beat ends by about 370 ms (rule 9). */
 .ui-joined-slot, .ui-joined { display: inline-flex; }
+.ui-joined-slot { position: relative; }
+/* Sparks: a short burst out of a fresh Joined chip, starting as it pops and gone by about 380 ms. Each spark leaves the
+   chip's edge at its own angle (--ui-spark-angle) and fades as it goes. Their two colors are named here, once:
+   green for "it worked" and the light grey, so blue keeps its one job (rule 1). */
+.ui-sparks { --ui-spark-color: var(--ui-success); --ui-spark-color-2: var(--ui-fg); --ui-spark-rx: 34px; --ui-spark-ry: 11px; --ui-spark-reach: 12px;
+  position: absolute; left: 50%; top: 50%; width: 0; height: 0; pointer-events: none; }
+.ui-spark { position: absolute; left: -1.5px; top: -1.5px; width: 3px; height: 3px; border-radius: 50%; background: var(--ui-spark-color); opacity: 0;
+  animation: ui-spark var(--ui-dur-slow) var(--ui-ease-out) var(--ui-dur-press) forwards; }
+.ui-spark:nth-child(even) { background: var(--ui-spark-color-2); }
+@keyframes ui-spark {
+  from { opacity: 1; translate: calc(cos(var(--ui-spark-angle)) * var(--ui-spark-rx) * 0.8) calc(sin(var(--ui-spark-angle)) * var(--ui-spark-ry) * 0.8); }
+  40% { opacity: 1; }
+  to { opacity: 0; scale: 0.5; translate: calc(cos(var(--ui-spark-angle)) * (var(--ui-spark-rx) + var(--ui-spark-reach))) calc(sin(var(--ui-spark-angle)) * (var(--ui-spark-ry) + var(--ui-spark-reach))); }
+}
+/* Reduce Motion: no sparks at all (the chime still plays). */
+@media (prefers-reduced-motion: reduce) { .ui-sparks { display: none; } }
 /* The beat itself, shared by every "that worked" mark: the Joined chip, Sent's big check, and the small green check
    (CheckBadge). The mark pops in, then its check draws on. After a sheet (is-after-sheet, below) it waits out the sheet's
    exit and plays quicker, with the check drawing as the mark pops, so it still ends by about 370 ms. */
