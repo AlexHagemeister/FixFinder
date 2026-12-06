@@ -3,6 +3,19 @@
 // stand-in Worker (src/test/fake-worker.ts), so what the tests check is what the seeded demo shows.
 //
 // Plain data with no imports, so both a Node script and the browser-side tests can load it.
+//
+// Every date is counted back from the day the data is loaded (daysAgo), so a fresh seed always looks fresh: ages read
+// the same ("3 weeks ago") and a recent fix is still inside Near you's window for settled problems (#102).
+
+/**
+ * An ISO time `days` days before today, at `hour`:`minute` UTC (default 20:00, noon Pacific, so the date reads the same
+ * across US timezones). Counted from the start of today's UTC day, so every row of one run gets the same anchor.
+ */
+export function daysAgo(days: number, hour = 20, minute = 0): string {
+  const now = new Date();
+  const start = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate());
+  return new Date(start - days * 86_400_000 + (hour * 60 + minute) * 60_000).toISOString();
+}
 
 /** Fake users. The app shows only "Maya R.", never the full name or email. */
 export const USERS = [
@@ -70,11 +83,11 @@ export const PROBLEMS: SeedProblem[] = [
     photo: "bus-shelter",
     party: AC_TRANSIT,
     reports: [
-      { id: "seed-report-shelter-1", by: "seed-maya", text: "Glass panel of the bus shelter is smashed. Shards all over the bench and sidewalk.", at: "2026-11-30T20:00:00Z", photo: "bus-shelter" },
-      { id: "seed-report-shelter-2", by: "seed-daniel", text: "Still broken this morning. Kids were sitting on the bench next to the glass.", at: "2026-12-01T20:00:00Z", photo: "bus-shelter-glass" },
+      { id: "seed-report-shelter-1", by: "seed-maya", text: "Glass panel of the bus shelter is smashed. Shards all over the bench and sidewalk.", at: daysAgo(5), photo: "bus-shelter" },
+      { id: "seed-report-shelter-2", by: "seed-daniel", text: "Still broken this morning. Kids were sitting on the bench next to the glass.", at: daysAgo(4), photo: "bus-shelter-glass" },
     ],
-    rabble: { startedBy: "seed-daniel", at: "2026-12-01T20:05:00Z", members: ["seed-daniel", "seed-maya", "seed-sam"] },
-    updates: [{ id: "seed-update-shelter-1", kind: "still-there", text: "Broken glass is still on the bench.", at: "2026-12-01T20:00:00Z" }],
+    rabble: { startedBy: "seed-daniel", at: daysAgo(4, 20, 5), members: ["seed-daniel", "seed-maya", "seed-sam"] },
+    updates: [{ id: "seed-update-shelter-1", kind: "still-there", text: "Broken glass is still on the bench.", at: daysAgo(4) }],
   },
   {
     id: "telegraph-streetlight",
@@ -84,16 +97,16 @@ export const PROBLEMS: SeedProblem[] = [
     photo: "streetlight",
     party: PUBLIC_WORKS,
     reports: [
-      { id: "seed-report-light-1", by: "seed-sam", text: "Streetlight on the corner of Telegraph and Dwight is out. Whole block is dark at night.", at: "2026-11-12T20:00:00Z", photo: "streetlight" },
-      { id: "seed-report-light-2", by: "seed-priya", text: "Light pole outside the cafe hasn't worked all week. Feels unsafe walking home.", at: "2026-11-15T20:00:00Z" },
-      { id: "seed-report-light-3", by: "seed-marcus", text: "Streetlight still out. The one across the street flickers too.", at: "2026-11-20T20:00:00Z" },
+      { id: "seed-report-light-1", by: "seed-sam", text: "Streetlight on the corner of Telegraph and Dwight is out. Whole block is dark at night.", at: daysAgo(23), photo: "streetlight" },
+      { id: "seed-report-light-2", by: "seed-priya", text: "Light pole outside the cafe hasn't worked all week. Feels unsafe walking home.", at: daysAgo(20) },
+      { id: "seed-report-light-3", by: "seed-marcus", text: "Streetlight still out. The one across the street flickers too.", at: daysAgo(15) },
     ],
     rabble: {
       startedBy: "seed-priya",
-      at: "2026-11-15T20:05:00Z",
+      at: daysAgo(20, 20, 5),
       members: ["seed-priya", "seed-sam", "seed-marcus", "seed-aisha", "seed-tom", "seed-lena", "seed-maya"],
     },
-    updates: [{ id: "seed-update-light-1", kind: "still-there", text: "The streetlight was out again last night.", at: "2026-11-20T20:00:00Z" }],
+    updates: [{ id: "seed-update-light-1", kind: "still-there", text: "The streetlight was out again last night.", at: daysAgo(15) }],
   },
   {
     id: "shattuck-pothole",
@@ -107,11 +120,11 @@ export const PROBLEMS: SeedProblem[] = [
         id: "shattuck-pothole",
         by: "seed-sam",
         text: "There is a deep pothole in the right lane in front of 2160 Shattuck Ave, about two feet across. Cars swerve around it, and it fills with water when it rains.",
-        at: "2026-11-12T20:00:00Z",
+        at: daysAgo(23),
         photo: "pothole",
       },
     ],
-    updates: [{ id: "seed-update-pothole-1", kind: "still-there", text: "The pothole still fills with water after rain.", at: "2026-11-16T20:00:00Z" }],
+    updates: [{ id: "seed-update-pothole-1", kind: "still-there", text: "The pothole still fills with water after rain.", at: daysAgo(19) }],
   },
   {
     id: "hearst-street-sign",
@@ -125,11 +138,11 @@ export const PROBLEMS: SeedProblem[] = [
         id: "hearst-street-sign",
         by: "seed-sam",
         text: "The Hearst Ave street sign has fallen off its post on the northeast corner of Oxford St and is lying on the ground. The street is hard to find at night without it.",
-        at: "2026-10-28T20:00:00Z",
+        at: daysAgo(11),
         photo: "street-sign",
       },
     ],
-    updates: [{ id: "seed-update-sign-1", kind: "fixed", text: "The street sign is back on its post.", at: "2026-11-06T20:00:00Z", photo: "street-sign-fixed" }],
+    updates: [{ id: "seed-update-sign-1", kind: "fixed", text: "The street sign is back on its post.", at: daysAgo(2), photo: "street-sign-fixed" }],
   },
   {
     id: "shattuck-rose-pothole",
@@ -139,11 +152,11 @@ export const PROBLEMS: SeedProblem[] = [
     photo: "pothole",
     party: PUBLIC_WORKS,
     reports: [
-      { id: "seed-report-rose-1", by: "seed-aisha", text: "Deep pothole in the northbound bike lane on Shattuck just past Rose. Had to swerve into traffic.", at: "2026-11-29T20:00:00Z", photo: "pothole" },
-      { id: "seed-report-rose-2", by: "seed-tom", text: "Same pothole, it's wider now. Someone put a cone in it.", at: "2026-12-01T20:00:00Z", photo: "pothole-curb" },
+      { id: "seed-report-rose-1", by: "seed-aisha", text: "Deep pothole in the northbound bike lane on Shattuck just past Rose. Had to swerve into traffic.", at: daysAgo(6), photo: "pothole" },
+      { id: "seed-report-rose-2", by: "seed-tom", text: "Same pothole, it's wider now. Someone put a cone in it.", at: daysAgo(4), photo: "pothole-curb" },
     ],
-    rabble: { startedBy: "seed-tom", at: "2026-12-01T20:05:00Z", members: ["seed-tom", "seed-aisha", "seed-maya", "seed-daniel"] },
-    updates: [{ id: "seed-update-rose-1", kind: "still-there", text: "Someone put a cone beside the pothole.", at: "2026-12-01T20:00:00Z" }],
+    rabble: { startedBy: "seed-tom", at: daysAgo(4, 20, 5), members: ["seed-tom", "seed-aisha", "seed-maya", "seed-daniel"] },
+    updates: [{ id: "seed-update-rose-1", kind: "still-there", text: "Someone put a cone beside the pothole.", at: daysAgo(4) }],
   },
   {
     id: "vine-sidewalk",
@@ -153,11 +166,11 @@ export const PROBLEMS: SeedProblem[] = [
     photo: "sidewalk",
     party: PUBLIC_WORKS,
     reports: [
-      { id: "seed-report-vine-1", by: "seed-lena", text: "A sidewalk slab on Vine near Walnut is pushed up about three inches by a tree root.", at: "2026-11-24T20:00:00Z", photo: "sidewalk" },
-      { id: "seed-report-vine-2", by: "seed-priya", text: "Tripped here with a stroller. Hard to see at night.", at: "2026-11-26T20:00:00Z", photo: "sidewalk-root" },
+      { id: "seed-report-vine-1", by: "seed-lena", text: "A sidewalk slab on Vine near Walnut is pushed up about three inches by a tree root.", at: daysAgo(11), photo: "sidewalk" },
+      { id: "seed-report-vine-2", by: "seed-priya", text: "Tripped here with a stroller. Hard to see at night.", at: daysAgo(9), photo: "sidewalk-root" },
     ],
-    rabble: { startedBy: "seed-priya", at: "2026-11-26T20:05:00Z", members: ["seed-priya", "seed-lena"] },
-    updates: [{ id: "seed-update-vine-1", kind: "still-there", text: "The raised slab is still hard to see at night.", at: "2026-11-26T20:00:00Z" }],
+    rabble: { startedBy: "seed-priya", at: daysAgo(9, 20, 5), members: ["seed-priya", "seed-lena"] },
+    updates: [{ id: "seed-update-vine-1", kind: "still-there", text: "The raised slab is still hard to see at night.", at: daysAgo(9) }],
   },
   {
     id: "milvia-graffiti",
@@ -167,11 +180,11 @@ export const PROBLEMS: SeedProblem[] = [
     photo: "graffiti",
     party: PUBLIC_WORKS,
     reports: [
-      { id: "seed-report-graffiti-1", by: "seed-lena", text: "Spray-painted tags cover the side wall next to the bus stop on Milvia at Allston.", at: "2026-11-12T20:00:00Z", photo: "graffiti" },
+      { id: "seed-report-graffiti-1", by: "seed-lena", text: "Spray-painted tags cover the side wall next to the bus stop on Milvia at Allston.", at: daysAgo(23), photo: "graffiti" },
     ],
     updates: [
-      { id: "seed-update-graffiti-1", kind: "note", text: "Someone washed part of the wall.", at: "2026-11-15T20:00:00Z" },
-      { id: "seed-update-graffiti-2", kind: "still-there", text: "The tags are still visible on the wall beside the stop.", at: "2026-11-21T20:00:00Z" },
+      { id: "seed-update-graffiti-1", kind: "note", text: "Someone washed part of the wall.", at: daysAgo(20) },
+      { id: "seed-update-graffiti-2", kind: "still-there", text: "The tags are still visible on the wall beside the stop.", at: daysAgo(14) },
     ],
   },
 ];
@@ -197,19 +210,19 @@ export const CAMPAIGNS: SeedCampaign[] = [
     latitude: 37.8696,
     longitude: -122.2725,
     startedBy: "seed-marcus",
-    at: "2026-11-08T20:00:00Z",
+    at: daysAgo(27),
     members: [
-      { user: "seed-aisha", at: "2026-11-16T19:00:00Z" },
-      { user: "seed-maya", at: "2026-11-21T19:00:00Z" },
-      { user: "seed-tom", at: "2026-11-28T19:00:00Z" },
-      { user: "seed-sam", at: "2026-11-29T19:00:00Z" },
-      { user: "seed-priya", at: "2026-11-30T19:00:00Z" },
+      { user: "seed-aisha", at: daysAgo(19, 19) },
+      { user: "seed-maya", at: daysAgo(14, 19) },
+      { user: "seed-tom", at: daysAgo(7, 19) },
+      { user: "seed-sam", at: daysAgo(6, 19) },
+      { user: "seed-priya", at: daysAgo(5, 19) },
     ],
     comments: [
-      { id: "seed-comment-restrooms-1", by: "seed-marcus", text: "There's nowhere to go during the farmers market. Daytime hours would be enough.", at: "2026-11-08T20:00:00Z" },
-      { id: "seed-comment-restrooms-2", by: "seed-aisha", text: "I bring my kids to the playground every week. A changing table would help a lot.", at: "2026-11-16T20:00:00Z" },
-      { id: "seed-comment-restrooms-3", by: "seed-maya", text: "People waiting for buses on MLK need this too.", at: "2026-11-21T20:00:00Z" },
-      { id: "seed-comment-restrooms-4", by: "seed-tom", text: "Open 8 to 8 and keep them clean, that's all we're asking.", at: "2026-11-28T20:00:00Z" },
+      { id: "seed-comment-restrooms-1", by: "seed-marcus", text: "There's nowhere to go during the farmers market. Daytime hours would be enough.", at: daysAgo(27) },
+      { id: "seed-comment-restrooms-2", by: "seed-aisha", text: "I bring my kids to the playground every week. A changing table would help a lot.", at: daysAgo(19) },
+      { id: "seed-comment-restrooms-3", by: "seed-maya", text: "People waiting for buses on MLK need this too.", at: daysAgo(14) },
+      { id: "seed-comment-restrooms-4", by: "seed-tom", text: "Open 8 to 8 and keep them clean, that's all we're asking.", at: daysAgo(7) },
     ],
   },
   {
@@ -219,13 +232,13 @@ export const CAMPAIGNS: SeedCampaign[] = [
     latitude: 37.8865,
     longitude: -122.2702,
     startedBy: "seed-daniel",
-    at: "2026-11-24T20:00:00Z",
+    at: daysAgo(11),
     members: [
-      { user: "seed-lena", at: "2026-11-25T19:00:00Z" },
-      { user: "seed-tom", at: "2026-11-27T19:00:00Z" },
+      { user: "seed-lena", at: daysAgo(10, 19) },
+      { user: "seed-tom", at: daysAgo(8, 19) },
     ],
     comments: [
-      { id: "seed-comment-oakes-1", by: "seed-daniel", text: "A water refill station would help people using the field on hot days.", at: "2026-11-24T20:00:00Z" },
+      { id: "seed-comment-oakes-1", by: "seed-daniel", text: "A water refill station would help people using the field on hot days.", at: daysAgo(11) },
     ],
   },
 ];

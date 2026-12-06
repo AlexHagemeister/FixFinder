@@ -262,7 +262,10 @@ export interface FeedQuery {
 }
 
 export interface FeedResponse {
-  /** Near you: problems, rabbles, and campaigns. */
+  /**
+   * Near you: problems, rabbles, and campaigns, leaving out a problem or rabble fixed or gone longer ago than
+   * SETTLED_STAYS_IN_NEAR_YOU_DAYS (worker/data/index.ts).
+   */
   items: FeedItem[];
   /** The problem or rabble Home's Is this still there? asks about, picked by the Worker. Null when there is none. */
   stillThere: FeedItem | null;

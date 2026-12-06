@@ -6,6 +6,8 @@ import * as photoReader from "../lookup/describe-photo.ts";
 import * as portalHandoff from "../flow/portal-handoff.ts";
 import { refusalMessage } from "../rabbles/RabbleSession.tsx";
 import { routes } from "../routes.tsx";
+import { PROBLEMS } from "../../scripts/seed-data.ts";
+import { formatDate } from "../rabbles/updates.ts";
 import { fakeWorker, type FakeWorker } from "../test/fake-worker.ts";
 
 // The pages against a stand-in Worker serving the seed data, signed in as Sam Park (seed-sam).
@@ -50,6 +52,8 @@ function takeReportPhoto() {
   fireEvent.change(photoInput, { target: { files: [file] } });
 }
 
+const streetlight = PROBLEMS.find((problem) => problem.id === "telegraph-streetlight")!;
+
 describe("Rabble, campaign, and problem pages", () => {
   it("a rabble shows its photo, title, report status, and reports, with no summary", async () => {
     await renderAt("/rabble/telegraph-streetlight");
@@ -58,8 +62,8 @@ describe("Rabble, campaign, and problem pages", () => {
     const status = within(screen.getByRole("region", { name: "Report status" }));
     expect(status.getByText("The streetlight was out again last night.")).toBeInTheDocument();
     // Problem updates carry no author: the byline is the date alone.
-    expect(status.getByText("The streetlight was out again last night.").nextElementSibling).toHaveTextContent(/^Nov 20$/);
-    expect(status.getByText("Sent to Berkeley Public Works · Nov 12")).toBeInTheDocument();
+    expect(status.getByText("The streetlight was out again last night.").nextElementSibling).toHaveTextContent(new RegExp(`^${formatDate(streetlight.updates[0]!.at)}$`));
+    expect(status.getByText(`Sent to Berkeley Public Works · ${formatDate(streetlight.reports[0]!.at)}`)).toBeInTheDocument();
     expect(status.getByRole("link", { name: "Problem updates" })).toHaveAttribute("href", "/updates/telegraph-streetlight");
     expect(screen.getByRole("heading", { name: "Reports" })).toBeInTheDocument();
     expect(screen.getByText("Marcus T.")).toBeInTheDocument();
