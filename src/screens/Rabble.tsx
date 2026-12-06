@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Navigate, useLocation, useNavigate, useParams } from "react-router";
 import { useReportFlow } from "../flow/flow-context.ts";
 import { communityPhotoCount, reportsLabel, useRabbleSession, type SessionItem } from "../rabbles/RabbleSession.tsx";
-import { canStartRabble, hasYourReport, postKey, sentLine } from "../rabbles/items.ts";
+import { canJoinOrStart, hasYourReport, postKey, sentLine } from "../rabbles/items.ts";
 import {
   BackButton,
   Button,
@@ -162,10 +162,12 @@ function CommunityDetail({ item }: { item: SessionItem }) {
   // The problem's reports from the Worker, plus any the user filed here that it hasn't confirmed yet.
   const reportTotal = (item.reportCount ?? item.posts.length) + ownReports.filter((report) => !report.saved).length;
 
-  // The bottom action follows the page and membership state.
+  // The bottom action follows the page and membership state. A settled rabble offers no Join the rabble, and a settled
+  // problem no Start a rabble (GLOSSARY.md: Settled); a member keeps the Joined chip and Leave.
+  const offered = canJoinOrStart(item, updates[item.id] ?? []);
   let action = null;
   // Signed out, joining and starting ask to sign in first, and the user lands back on this page after Google.
-  if (!item.joinedByYou && words.join) action = (
+  if (!item.joinedByYou && words.join && offered) action = (
     <Button icon="plus" onClick={() => guard({ action: joinAction({ kind: item.kind as "Rabble" | "Campaign", id: item.id }), after: location.pathname }, () => {
       setMoment("joined");
       setJoinedBy("joined");
@@ -177,7 +179,9 @@ function CommunityDetail({ item }: { item: SessionItem }) {
   else if (item.kind === "Campaign" && item.joinedByYou) {
     action = <Button icon="plus" onClick={() => setAddingComment(true)}>Add comment</Button>;
   }
-  else if (item.kind === "Rabble" && !yourReportHere && reportLocation) {
+  // Members only: a non-member of a rabble that isn't settled gets Join above, and a non-member of a settled one gets no
+  // bottom action, as there is nothing left to rally around (a Still broken update unsettles it and brings Join back).
+  else if (item.kind === "Rabble" && item.joinedByYou && !yourReportHere && reportLocation) {
     action = (
       <Button icon="camera" onClick={() => {
         // Acting before the report sheet opens answers it, so two sheets never stack.
@@ -188,7 +192,7 @@ function CommunityDetail({ item }: { item: SessionItem }) {
       </Button>
     );
   }
-  else if (canStartRabble(item, updates[item.id] ?? [])) {
+  else if (item.kind === "Problem" && offered) {
     action = <Button icon="plus" onClick={() => guard({ action: startRabbleAction(item.id), after: `/rabble/${item.id}` }, () => {
       startRabble(item);
       navigate(`/rabble/${item.id}`, { state: { backLabel: state?.backLabel, offerReport: true, moment: "started" } satisfies CommunityEntry, replace: true });

@@ -463,6 +463,44 @@ describe("Home", () => {
     expect(within(graffitiCard()).queryByText("Fixed")).not.toBeInTheDocument();
   });
 
+  it("offers no Join the rabble on a settled rabble until a later update unsettles it, and a member keeps Joined", async () => {
+    // Sam is not in the Shattuck & Rose pothole rabble, and is in the bus shelter rabble (seed).
+    const router = await renderHome();
+    const feed = () => within(screen.getByRole("region", { name: "Near you" }));
+    const cardOf = (title: string) => feed().getByRole("button", { name: feedCardNamed(title) }).closest<HTMLElement>('[role="listitem"]')!;
+    const saveUpdate = (choice: string) => {
+      fireEvent.click(screen.getByRole("button", { name: "Add update" }));
+      const editor = within(screen.getByRole("dialog", { name: "Add update" }));
+      fireEvent.click(editor.getByRole("button", { name: choice }));
+      fireEvent.click(editor.getByRole("button", { name: "Submit update" }));
+    };
+    const openFromHome = async (title: string) => {
+      fireEvent.click(within(cardOf(title)).getByRole("button", { name: feedCardNamed(title) }));
+      await screen.findByRole("region", { name: "Report status" });
+    };
+
+    await openFromHome("Pothole in the bike lane");
+    expect(router.state.location.pathname).toBe("/rabble/shattuck-rose-pothole");
+    saveUpdate("It’s fixed");
+    fireEvent.click(screen.getByRole("button", { name: "Home" }));
+    const pothole = cardOf("Pothole in the bike lane");
+    expect(within(pothole).getByText("Fixed")).toBeInTheDocument();
+    expect(within(pothole).queryByRole("button", { name: /^Join the rabble/ })).not.toBeInTheDocument();
+    // The card still opens the rabble, where Still broken unsettles it and brings Join back right away.
+    await openFromHome("Pothole in the bike lane");
+    expect(router.state.location.pathname).toBe("/rabble/shattuck-rose-pothole");
+    saveUpdate("Still broken");
+    fireEvent.click(screen.getByRole("button", { name: "Home" }));
+    expect(feed().getByRole("button", { name: "Join the rabble: Pothole in the bike lane" })).toBeInTheDocument();
+
+    await openFromHome("Bus shelter smashed");
+    saveUpdate("It’s fixed");
+    fireEvent.click(screen.getByRole("button", { name: "Home" }));
+    const shelter = cardOf("Bus shelter smashed");
+    expect(within(shelter).getByText("Fixed")).toBeInTheDocument();
+    expect(within(shelter).getByText("Joined")).toBeInTheDocument();
+  });
+
   it("joins a rabble and a campaign from Near you and lists both in My activity", async () => {
     const router = await renderHome();
     let feed = within(screen.getByRole("region", { name: "Near you" }));
