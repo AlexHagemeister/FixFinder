@@ -28,6 +28,9 @@ import {
   Title,
   TopBar,
   Value,
+  afterMotion,
+  useArrival,
+  useMorph,
 } from "../ui/index.ts";
 import { PhotoInput } from "./PhotoInput.tsx";
 import { ChangeLocation } from "./ChangeLocation.tsx";
@@ -149,6 +152,12 @@ export function Result() {
   const [draft, setDraft] = useState("");
   // A HEIC photo can't be shown until it has become a JPEG, so an empty photo box stands in for it instead of a broken image.
   const [unshownUrl, setUnshownUrl] = useState<string | null>(null);
+  // The answer grows out of the steps (system image, Nielsen 1): the photo grows from its card on Working on your
+  // report to full width, and the answer's sheet slides up, but only when the answer arrives while Result shows, not
+  // when Result opens on it again. Neither waits: the answer is in place, and tappable, from its first frame.
+  const photoRef = useMorph(photo?.url ?? "");
+  const sheetRef = useRef<HTMLDivElement>(null);
+  const arrival = useArrival();
 
   const [searchParams, setSearchParams] = useSearchParams();
   const editingLocation = searchParams.has("change-location");
@@ -184,11 +193,12 @@ export function Result() {
   }
 
   // When the answer lands, its row is brought into view, in case a long description or location pushed it down
-  // (visibility of system status, Nielsen 1). Optional call: test DOMs have no scrollIntoView.
+  // (visibility of system status, Nielsen 1), once the photo and sheet have moved into place, so it measures where the
+  // row lands. Optional call: test DOMs have no scrollIntoView.
   const found = steps.responsibleParty === "done" && result !== null;
   useEffect(() => {
-    if (found) answerRowRef.current?.scrollIntoView?.({ block: "nearest" });
-  }, [found]);
+    if (found) afterMotion([photoRef.current, sheetRef.current], () => answerRowRef.current?.scrollIntoView?.({ block: "nearest" }));
+  }, [found, photoRef]);
   // Likewise a notice that the lookup again did not work, which sits under the answer.
   useEffect(() => {
     if (recheckProblem) recheckProblemRef.current?.scrollIntoView?.({ block: "nearest" });
@@ -254,6 +264,7 @@ export function Result() {
     !shownLocation ||
     (steps.responsibleParty !== "done" && steps.responsibleParty !== "failed") ||
     (steps.responsibleParty === "done" && !result);
+  const answerArrived = arrival("answer", !working);
   if (working) {
     const stepOrder = [steps.photo, steps.location, steps.responsibleParty];
     const at = stepOrder.findIndex((status) => status !== "done");
@@ -288,9 +299,9 @@ export function Result() {
           </BackButton>
         </TopBar>
         {unshownUrl === photo.url ? (
-          <div className="ui-detail-photo" role="img" aria-label={photoLabel} />
+          <div ref={photoRef} className="ui-detail-photo" role="img" aria-label={photoLabel} />
         ) : (
-          <ReportPhoto src={photo.url} alt={photoLabel} scanning={!photoProblem} onError={() => setUnshownUrl(photo.url)} />
+          <ReportPhoto ref={photoRef} src={photo.url} alt={photoLabel} scanning={!photoProblem} onError={() => setUnshownUrl(photo.url)} />
         )}
         <Title>Working on your report</Title>
         <StepList
@@ -372,7 +383,7 @@ export function Result() {
           camera, and a new photo starts a new report; if the user closes the camera without a photo, Result stays.
           Without an answer (the lookup failed) the photo carries Cancel instead, which goes back to Home and ends the
           report (Nielsen 3). Both step aside while the description editor, with its own Cancel, is open. */}
-      <div className="ui-bleed result-hero">
+      <div ref={photoRef} className="ui-bleed result-hero">
         {unshownUrl === photo.url ? (
           <div className="result-hero-photo" role="img" aria-label={photoLabel} />
         ) : (
@@ -396,7 +407,7 @@ export function Result() {
         )}
         <PhotoInput ref={photoInput} onPick={retakePhoto} />
       </div>
-      <div className="ui-bleed result-sheet">
+      <div ref={sheetRef} className={answerArrived ? "ui-bleed result-sheet is-arriving" : "ui-bleed result-sheet"}>
         <div className="result-grab" />
         <p className="result-kicker">{rabbleReport ? "Check the problem from the rabble" : "Here is what FixFinder found"}</p>
         {description &&

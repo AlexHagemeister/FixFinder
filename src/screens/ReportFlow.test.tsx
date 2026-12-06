@@ -315,6 +315,24 @@ describe("Report flow", () => {
     );
   });
 
+  it("slides the answer's sheet up when the answer arrives on Result, and not when Result opens on it again", async () => {
+    const geo = stubGeolocation();
+    const router = await renderAt("/");
+    await takePhoto();
+    await vi.waitFor(() => expect(geo.getCurrentPosition).toHaveBeenCalledTimes(1));
+    geo.allow();
+    await lookupStarts();
+    await findAnswer();
+    const sheet = () => screen.getByText("Here is what FixFinder found").closest(".result-sheet");
+    expect(sheet()).toHaveClass("is-arriving");
+
+    fireEvent.click(screen.getByRole("button", { name: "Draft the report" }));
+    await vi.waitFor(() => expect(router.state.location.pathname).toBe("/report"));
+    await act(() => router.navigate(-1));
+    expect(await screen.findByText("Here is what FixFinder found")).toBeInTheDocument();
+    expect(sheet()).not.toHaveClass("is-arriving");
+  });
+
   it("takes a photo chosen from the phone to Result, the same as a taken one", async () => {
     const geo = stubGeolocation();
     const router = await renderAt("/");

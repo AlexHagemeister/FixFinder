@@ -3,7 +3,7 @@ import {
   ActionButton, BackButton, BigMark, BodyText, BrandRow, Button, ButtonPair, Carousel, Checkbox, Chip, Display, Dock,
   ExternalLink, Feed, FeedCard, Field, Group, GroupRow, Highlight, HistoryTimeline, Icon, ICON_NAMES, Label, Notice, NumberedSteps,
   PhotoOverlayButton, Quote, Count, DrawnCheck, JoinedChip, Swap, ReportCard, ReportPhoto, ReportRow, ReportStatus, Row, Rows, Screen, SeeAllCard, EmptyState, SectionHead, SectionTitle,
-  Sheet, Small, StepList, SummaryRow, TextArea, TextInput, Title, TitleHead, ToastProvider, TopBar, useToast, Value,
+  Sheet, Small, StepList, SummaryRow, TextArea, TextInput, Title, TitleHead, ToastProvider, TopBar, useMorph, useToast, Value,
 } from "./index.ts";
 import pothole from "./parts/pothole.webp";
 import streetSign from "./parts/street-sign.webp";
@@ -19,6 +19,18 @@ function Part({ name, rule, children }: { name: string; rule: ReactNode; childre
       <div className="ui-part-rule"><Small>{rule}</Small></div>
       {children}
     </section>
+  );
+}
+
+/** The photo-grow demo: one photo, shown as a card or edge to edge, with the same useMorph ref in both. */
+function MorphDemo({ wide }: { wide: boolean }) {
+  const ref = useMorph(pothole);
+  return wide ? (
+    <div className="ui-part-bleed">
+      <ReportPhoto ref={ref} src={pothole} />
+    </div>
+  ) : (
+    <ReportPhoto ref={ref} src={pothole} />
   );
 }
 
@@ -49,6 +61,8 @@ function Parts() {
   // The late-content demo: each run starts without its content and gets it a moment later.
   const [lateRun, setLateRun] = useState(0);
   const [lateLoaded, setLateLoaded] = useState(true);
+  const [located, setLocated] = useState(false);
+  const [photoWide, setPhotoWide] = useState(false);
   const replayLate = () => {
     setLateLoaded(false);
     setLateRun((run) => run + 1);
@@ -275,6 +289,11 @@ function Parts() {
         <ReportPhoto src={streetSign} after={streetSignFixed} />
       </Part>
 
+      <Part name="Photo that grows" rule="When the same photo moves to a new layout, it grows or shrinks from where it was instead of cutting (Working on your report into its answer). Give both layouts' boxes the ref from useMorph with the photo's address as the key; a different photo cuts.">
+        <Button variant="outline" onClick={() => setPhotoWide((wide) => !wide)}>{photoWide ? "Back to the card" : "Grow it to full width"}</Button>
+        <MorphDemo wide={photoWide} />
+      </Part>
+
       <Part name="Report row" rule="A report in a list, in a Group. Three lines only: what, where, and one line of its Report status: Sent and the date, or Reported fixed (green) and the date of that update.">
         <Group label="Reports">
           <ReportRow title="Pothole" place="2160 Shattuck Avenue, Berkeley" photo={pothole} date="Nov 14" />
@@ -312,14 +331,21 @@ function Parts() {
         ]} />
       </Part>
 
-      <Part name="Step list" rule="What FixFinder is doing, one row per step (the report flow's steps). Blue spinner on the current step; a done step shows what it found, and an action like Edit on its right when the user can correct it.">
+      <Part name="Step list" rule="What FixFinder is doing, one row per step (the report flow's steps). Blue spinner on the current step; a done step shows what it found, and an action like Edit on its right when the user can correct it. A step that finishes while the list shows pops its check in and fills the line down to the next step; steps already done when it opens don't move.">
         <StepList
           steps={[
             { title: "Reading the photo", detail: "Pothole", status: "done", action: <ActionButton>Edit</ActionButton> },
-            { title: "Pinning down the location", detail: "Getting your location", status: "current" },
-            { title: "Finding who is responsible", detail: "Waiting", status: "waiting" },
+            located
+              ? { title: "Pinning down the location", detail: "2160 Shattuck Ave", status: "done" }
+              : { title: "Pinning down the location", detail: "Getting your location", status: "current" },
+            located
+              ? { title: "Finding who is responsible", detail: "Checking who maintains this location", status: "current" }
+              : { title: "Finding who is responsible", detail: "Waiting", status: "waiting" },
           ]}
         />
+        <Button variant="outline" onClick={() => setLocated((done) => !done)}>
+          {located ? "Reset the step" : "Finish the location step"}
+        </Button>
         <StepList label="A step that failed" steps={[{ title: "Reading the photo", detail: "Couldn't tell what the problem is", status: "failed" }]} />
       </Part>
 

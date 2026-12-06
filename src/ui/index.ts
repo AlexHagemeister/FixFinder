@@ -15,7 +15,7 @@ export { Checkbox, TextArea, TextInput } from "./Inputs.tsx";
 export { Feed, FeedCard, type FeedKind } from "./FeedCard.tsx";
 export { Count, DrawnCheck, JoinedChip, Swap } from "./Joined.tsx";
 export { Field, Group, GroupRow, Row, Rows, SummaryRow, Thumb } from "./Lists.tsx";
-export { useAppear, useEntry, usePresence } from "./motion.ts";
+export { afterMotion, morphFrom, useAppear, useArrival, useEntry, useMorph, usePresence } from "./motion.ts";
 export { Dock, PhotoButton } from "./Navigation.tsx";
 export { Carousel, EmptyState, HistoryTimeline, ReportCard, ReportPhoto, ReportRow, ReportStatus, SeeAllCard, type HistoryEntry, type LatestUpdate } from "./Report.tsx";
 export { BrandRow, Screen, TopBar } from "./Screen.tsx";

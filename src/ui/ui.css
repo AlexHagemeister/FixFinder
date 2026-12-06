@@ -46,23 +46,25 @@
   --ui-dur-press: 80ms;   /* a press answering a finger, and the pressed button giving way (Swap) */
   --ui-dur-fast: 150ms;   /* color changes; toast and dimmed-page exits */
   --ui-dur-base: 220ms;   /* rises, fades in, the sheet's exit */
-  --ui-dur-slow: 300ms;   /* the sheet's slide up and its backdrop, nothing else */
+  --ui-dur-slow: 300ms;   /* big moves only: the sheet's slide up and its backdrop, and a morph (useMorph) */
   --ui-ease-out: cubic-bezier(0.2, 0.8, 0.2, 1); /* coming in, and changes of state */
   --ui-ease-in: cubic-bezier(0.4, 0, 1, 1);      /* going away */
   /* How far things move. Reduce Motion sets them to nothing, below. */
   --ui-slide: 100%;          /* a sheet's travel */
-  --ui-slide-fade: 1;        /* a sheet's opacity at the start of its slide: it only fades under Reduce Motion */
+  --ui-slide-fade: 1;        /* opacity at the start of a slide, a morph, or a line's fill: they only fade under Reduce Motion */
   --ui-rise: 10px;           /* a toast's or the photo menu's rise, and a count's tick */
   --ui-press-scale: 0.97;    /* buttons, chips, tabs */
   --ui-press-scale-lg: 0.985; /* full-width cards, so they don't visibly shrink */
   --ui-turn: 90deg;          /* the photo button turning into x */
-  --ui-pop-scale: 0.85;      /* how small something that pops in starts (the Joined chip) */
+  --ui-pop-scale: 0.85;      /* how small something that pops in starts (a step's check, the Joined chip) */
+  --ui-line-fill: 0;         /* a step line's length at the start of its fill */
+  --ui-morph: 1;             /* how much of a morph's move plays (useMorph) */
   --ui-draw: 1;              /* how much of a drawn check is still hidden when it starts drawing */
 }
 /* Reduce Motion for every change of state, in one place: slides become fades and nothing else moves. Presses keep
    their fill or dim. The looping progress marks (spinners, scan line) have their own small rules beside them. */
 @media (prefers-reduced-motion: reduce) {
-  :root { --ui-slide: 0px; --ui-slide-fade: 0; --ui-rise: 0px; --ui-press-scale: 1; --ui-press-scale-lg: 1; --ui-turn: 0deg; --ui-pop-scale: 1; --ui-draw: 0; }
+  :root { --ui-slide: 0px; --ui-slide-fade: 0; --ui-rise: 0px; --ui-press-scale: 1; --ui-press-scale-lg: 1; --ui-turn: 0deg; --ui-pop-scale: 1; --ui-line-fill: 1; --ui-morph: 0; --ui-draw: 0; }
 }
 
 /* ---------- Motion ---------- */
@@ -78,6 +80,18 @@
 @keyframes ui-draw { from { stroke-dashoffset: var(--ui-draw); } }
 @keyframes ui-tick-in { from { opacity: 0; transform: translateY(calc(var(--ui-rise) * var(--ui-tick-dir, 1))); } }
 @keyframes ui-tick-out { to { opacity: 0; transform: translateY(calc(var(--ui-rise) * var(--ui-tick-dir, 1) * -1)); } }
+/* A morph (useMorph): one thing moving from its place in one layout to its place in the next. The hook sets where it
+   starts (--ui-morph-*); --ui-morph scales that move, and Reduce Motion sets it to 0, which leaves a fade in place. */
+@keyframes ui-morph-in {
+  from {
+    translate: calc(var(--ui-morph-x) * var(--ui-morph)) calc(var(--ui-morph-y) * var(--ui-morph));
+    scale: calc(1 + (var(--ui-morph-scale) - 1) * var(--ui-morph));
+    clip-path: inset(calc(var(--ui-morph-inset-y) * var(--ui-morph)) calc(var(--ui-morph-inset-x) * var(--ui-morph)) round calc(var(--ui-morph-radius) * var(--ui-morph)));
+    opacity: var(--ui-slide-fade);
+  }
+  to { clip-path: inset(0 round 0); }
+}
+.ui-morph { animation: ui-morph-in var(--ui-dur-slow) var(--ui-ease-out) both; }
 /* Spinners: they turn, and under Reduce Motion pulse instead, so they still read as working (VISION invariant 7). */
 @keyframes ui-spin { to { transform: rotate(360deg); } }
 @keyframes ui-pulse { 50% { opacity: 0.35; } }
@@ -306,10 +320,16 @@
 .ui-steps { list-style: none; margin: 0; padding: 0; }
 .ui-step { display: flex; gap: 14px; position: relative; padding-bottom: 24px; }
 .ui-step:last-child { padding-bottom: 0; }
-.ui-step::before { content: ""; position: absolute; left: 13.5px; top: 34px; bottom: 6px; width: 1px; background: var(--ui-track); }
+.ui-step::before, .ui-step::after { content: ""; position: absolute; left: 13.5px; top: 34px; bottom: 6px; width: 1px; background: var(--ui-track); }
 .ui-step:last-child::before { display: none; }
-.ui-step.is-done::before { background: var(--ui-fg); }
-.ui-mark { width: 28px; height: 28px; border-radius: 50%; flex-shrink: 0; display: grid; place-items: center; border: 1px solid var(--ui-track); color: var(--ui-faint); }
+/* The finished part of the line, over the track. A step that finishes while the list shows (is-arriving) fills it down
+   to the next step and pops its check in (rule 9). */
+.ui-step::after { display: none; background: var(--ui-fg); transform-origin: top; }
+.ui-step.is-done:not(:last-child)::after { display: block; }
+.ui-step.is-done.is-arriving::after { animation: ui-fill-in var(--ui-dur-base) var(--ui-ease-out) both; }
+@keyframes ui-fill-in { from { scale: 1 var(--ui-line-fill); opacity: var(--ui-slide-fade); } }
+.ui-step.is-arriving .ui-mark > .ui-icon { animation: ui-pop-in var(--ui-dur-base) var(--ui-ease-out) both; }
+.ui-mark { width: 28px; height: 28px; border-radius: 50%; flex-shrink: 0; display: grid; place-items: center; border: 1px solid var(--ui-track); color: var(--ui-faint); transition: background-color var(--ui-dur-fast) var(--ui-ease-out), border-color var(--ui-dur-fast) var(--ui-ease-out), color var(--ui-dur-fast) var(--ui-ease-out), box-shadow var(--ui-dur-fast) var(--ui-ease-out); }
 .ui-mark .ui-wait { width: 6px; height: 6px; border-radius: 50%; background: var(--ui-edge-strong); }
 .ui-mark .ui-spin { width: 16px; height: 16px; border-radius: 50%; border: 2px solid var(--ui-accent-soft); border-top-color: var(--ui-accent); animation: ui-spin 0.8s linear infinite; }
 @media (prefers-reduced-motion: reduce) { .ui-mark .ui-spin { animation: ui-pulse 1.6s ease-in-out infinite; } }
@@ -409,6 +429,8 @@
 .ui-icon-cell { display: flex; flex-direction: column; align-items: center; gap: 6px; font-size: 10px; color: var(--ui-faint); }
 .ui-icon-cell .ui-icon { color: var(--ui-fg); }
 .ui-part .ui-carousel { margin-inline: calc(-1 * var(--ui-gutter)); }
+.ui-part-bleed { margin-inline: calc(-1 * var(--ui-gutter)); }
+.ui-part-bleed .ui-detail-photo { border-radius: 0; }
 
 /* ---------- Feed card ---------- */
 .ui-feed { display: flex; flex-direction: column; gap: 12px; }

@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 
 /**
  * Keeps a part on screen while it plays its exit, so a sheet slides down and a toast fades out instead of vanishing
@@ -107,4 +107,129 @@ export function useAppear(loaded: boolean) {
     }
     return late && !shown.current.has(key) ? "ui-appear" : undefined;
   };
+}
+
+/**
+ * For a part whose pieces settle while it is showing, like a step getting its check. `arrived(key, settled)` is true
+ * for a piece that settled after the part mounted, and stays true while it stays settled, so ui.css can play its
+ * arrival once. A piece already settled when the part mounted never arrives: nothing changed for it (rule 9). A piece
+ * that unsettles and settles again arrives again.
+ */
+export function useArrival() {
+  const mounted = useRef(false);
+  // Keys that were settled when the part mounted. Only shrinks after mount, so a repeated render is harmless.
+  const before = useRef(new Set<string>());
+  useEffect(() => {
+    mounted.current = true;
+  }, []);
+  return (key: string, settled: boolean) => {
+    if (!settled) {
+      before.current.delete(key);
+      return false;
+    }
+    if (!mounted.current) {
+      before.current.add(key);
+      return false;
+    }
+    return !before.current.has(key);
+  };
+}
+
+type Box = { left: number; top: number; width: number; height: number };
+
+/** Where a morph starts, relative to where its element lands. Insets and radius are in the landed element's pixels. */
+export type MorphStart = { x: number; y: number; scale: number; insetX: number; insetY: number; radius: number };
+
+/**
+ * The start of a morph from box `from` to box `to`: one uniform scale, so a photo never stretches, plus the move
+ * between their centers, and the crop (insets, corner radius) that shows only `from`'s shape at the start.
+ */
+export function morphFrom(from: Box, to: Box, radius = 0): MorphStart {
+  const scale = Math.max(from.width / to.width, from.height / to.height);
+  return {
+    x: from.left + from.width / 2 - (to.left + to.width / 2),
+    y: from.top + from.height / 2 - (to.top + to.height / 2),
+    scale,
+    insetX: (to.width - from.width / scale) / 2,
+    insetY: (to.height - from.height / scale) / 2,
+    radius: radius / scale,
+  };
+}
+
+/**
+ * One thing shown in two layouts of the same screen, like the photo on Result: its card while FixFinder works, full
+ * width once the answer is in. Put the returned ref on the element in each layout. When the layout changes and a new
+ * element takes the ref, it grows from where and how big the old one was, cropped to the old one's shape (its box and
+ * corner radius), so the user sees one thing move instead of a new screen (system image, Nielsen 1).
+ *
+ * `key` names what is shown (a photo's URL): a new key starts fresh, so one photo never turns into another. Nothing
+ * waits for the morph and it never blocks a tap: the element is in its place from the first frame, only drawn moving.
+ * ui.css owns the timing (`.ui-morph`), and Reduce Motion turns the morph into a fade in place. With nothing to play
+ * (no CSS, as in tests), nothing happens.
+ */
+export function useMorph<E extends HTMLElement = HTMLDivElement>(key: string) {
+  const ref = useRef<E>(null);
+  const last = useRef<{ element: E; key: string; box: Box; radius: number } | null>(null);
+
+  // Every commit: compare with the element the last commit showed, then remember this one.
+  useLayoutEffect(() => {
+    const element = ref.current;
+    const before = last.current;
+    if (!element) {
+      last.current = null;
+      return;
+    }
+    if (before?.element === element) {
+      if (!element.classList.contains("ui-morph")) before.box = boxOf(element);
+      return;
+    }
+    const box = boxOf(element);
+    if (before && before.key === key) startMorph(element, morphFrom(before.box, box, before.radius));
+    last.current = { element, key, box, radius: parseFloat(getComputedStyle(element).borderTopLeftRadius) || 0 };
+  });
+
+  // The page can scroll between commits; keep the remembered box where the element is on screen now.
+  useEffect(() => {
+    const update = () => {
+      const current = last.current;
+      if (current?.element.isConnected && !current.element.classList.contains("ui-morph")) current.box = boxOf(current.element);
+    };
+    window.addEventListener("scroll", update, { capture: true, passive: true });
+    window.addEventListener("resize", update);
+    return () => {
+      window.removeEventListener("scroll", update, { capture: true });
+      window.removeEventListener("resize", update);
+    };
+  }, []);
+
+  return ref;
+}
+
+const MORPH_PROPS = ["--ui-morph-x", "--ui-morph-y", "--ui-morph-scale", "--ui-morph-inset-x", "--ui-morph-inset-y", "--ui-morph-radius"];
+
+function boxOf(element: HTMLElement): Box {
+  const { left, top, width, height } = element.getBoundingClientRect();
+  return { left, top, width, height };
+}
+
+function startMorph(element: HTMLElement, start: MorphStart) {
+  if (!start.scale || !Number.isFinite(start.scale)) return;
+  const values = [start.x, start.y, start.scale, start.insetX, start.insetY, start.radius];
+  MORPH_PROPS.forEach((name, i) => element.style.setProperty(name, i === 2 ? String(values[i]) : `${values[i]}px`));
+  element.classList.add("ui-morph");
+  const finish = () => {
+    element.classList.remove("ui-morph");
+    for (const name of MORPH_PROPS) element.style.removeProperty(name);
+  };
+  whenPlayed(element, finish);
+}
+
+/**
+ * Runs `then` once the motion now playing on `elements` has finished, or at once when nothing plays. For work that
+ * would measure the page mid-move, like scrolling an answer into view.
+ */
+export function afterMotion(elements: (HTMLElement | null)[], then: () => void) {
+  const animations = elements.flatMap((element) => (element ? running(element) : []));
+  if (animations.length === 0) then();
+  else void Promise.allSettled(animations.map((animation) => animation.finished)).then(then);
 }
