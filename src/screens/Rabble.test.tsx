@@ -104,6 +104,29 @@ describe("Rabble, campaign, and problem pages", () => {
     expect(await screen.findByText("Keep one restroom open during community events.")).toBeInTheDocument();
   });
 
+  it("keeps two comments with the same words as two rows, each in its own place", async () => {
+    await renderAt("/campaign/civic-center-restrooms");
+    const comments = within(screen.getByRole("region", { name: "Comments" }));
+    const post = async (text: string) => {
+      fireEvent.click(screen.getByRole("button", { name: "Add comment" }));
+      const editor = within(screen.getByRole("dialog", { name: "Add comment" }));
+      fireEvent.change(editor.getByRole("textbox", { name: "Your comment" }), { target: { value: text } });
+      fireEvent.click(editor.getByRole("button", { name: "Post comment" }));
+    };
+    await post("Same again.");
+    await waitFor(() => expect(comments.getByText("5")).toBeInTheDocument());
+    await act(async () => { await new Promise((resolve) => setTimeout(resolve, 20)); });
+    const first = comments.getByText("Same again.").closest(".ui-row");
+    await post("Same again.");
+    // The new one shows at once beside the first, which stays where it was.
+    expect(comments.getAllByText("Same again.")).toHaveLength(2);
+    expect(comments.getAllByText("Same again.")[1]!.closest(".ui-row")).toBe(first);
+    await waitFor(() => expect(comments.getByText("6")).toBeInTheDocument());
+    await act(async () => { await new Promise((resolve) => setTimeout(resolve, 20)); });
+    expect(comments.getAllByText("Same again.")).toHaveLength(2);
+    expect(comments.getAllByText("Same again.")[0]!.closest(".ui-row")).toHaveClass("ui-rise");
+  });
+
   it("shows Before and After on a fixed report while its newest update is the fix", async () => {
     await renderAt("/reports/hearst-street-sign");
     expect(screen.getByText("Before")).toBeInTheDocument();
