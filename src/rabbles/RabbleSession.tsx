@@ -252,7 +252,7 @@ function applyPatch(current: LiveData, patch: LivePatch): LiveData {
 async function load(targets: Targets, known: LiveData, position: Position | null): Promise<{ live: boolean; patch: LivePatch }> {
   const [feed, me, problem, campaign] = await Promise.all([
     // With the viewer's position, rounded to about 100 m, the Worker sorts Near you nearest first, gives each item its
-    // distance, and picks the nearest problem for Is this still there?.
+    // distance, and picks the nearest problem nobody checked in the last day for Is this still there?.
     client.getFeed(position ? roughPosition(position) : {}),
     client.getMyActivity(),
     targets.problem ? client.getProblem(targets.problem) : undefined,
