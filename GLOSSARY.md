@@ -80,7 +80,7 @@ A problem or rabble whose newest problem update says it is fixed or gone, so the
 The timeline opened by the Problem updates link under Report status on a Problem, Rabble, or Report detail page. It shows the original submission first, then reports and updates in date order. The same problem keeps its history when a rabble forms around it.
 
 **Near you**:
-The feed on Home for nearby problems, rabbles, and campaigns. A problem can become a rabble. A rabble or campaign can be joined from its feed card or detail page. A line under its heading says what it is near (roughly where the user is, in the location's rough wording), or that it shows newest first because location is off, with a way to turn location on. Opening Home never asks for location.
+The feed on Home for nearby problems, rabbles, and campaigns. A problem can become a rabble. A rabble or campaign can be joined from its feed card or detail page. A line under its heading says what it is near (roughly where the user is, in the location's rough wording), or that it shows newest first because location is off, with a way to turn location on. Opening Home never asks for location. Signed in, it leaves out the user's own problems, which show in Your latest reports, and keeps the rabbles and campaigns they're part of.
 
 **Start a campaign**:
 The flow opened from the Start a campaign row near the top of Home, under Your latest reports and above Near you, for naming what people want at a location and adding an optional photo. The person who starts it is its first member.
