@@ -82,6 +82,12 @@ const UPDATE_KINDS: ProblemUpdateKind[] = ["still-there", "gone", "note", "fixed
  */
 export const SETTLED_STAYS_IN_NEAR_YOU_DAYS = 7;
 
+/**
+ * How long Is this still there? leaves a problem alone after its newest problem update, when the viewer's position is
+ * known. Without the skip, the nearest problem would be asked about again on every visit (issue #104).
+ */
+export const CHECKED_RECENTLY_HOURS = 24;
+
 interface RouteContext {
   request: Request;
   env: DataEnv;
@@ -169,7 +175,7 @@ const feed: Handler = async ({ request, env, user }) => {
   }
   const now = Date.now();
   const items = sortForFeed(positionedItems.filter((entry) => stillInNearYou(entry.item, now)), position !== null);
-  return json<FeedResponse>({ items, stillThere: pickStillThere(items) });
+  return json<FeedResponse>({ items, stillThere: pickStillThere(items, now) });
 };
 
 /** Nearest first with a position (items with no position last, newest first among them); newest first without. */
@@ -204,20 +210,28 @@ export function stillInNearYou(item: FeedItem, now: number): boolean {
   return now - settledAt <= SETTLED_STAYS_IN_NEAR_YOU_DAYS * 24 * 60 * 60 * 1000;
 }
 
+/** Whether the newest problem update is from the last CHECKED_RECENTLY_HOURS, up to and including the last moment. */
+export function checkedRecently(item: FeedItem, now: number): boolean {
+  if (!item.latestUpdate) return false;
+  return now - Date.parse(item.latestUpdate.createdAt) <= CHECKED_RECENTLY_HOURS * 60 * 60 * 1000;
+}
+
 /**
- * The problem or rabble Home's Is this still there? asks about: one the viewer did not report that is not settled. With a position, the nearest such problem; without, the one nobody has
+ * The problem or rabble Home's Is this still there? asks about: one the viewer did not report that is not settled. With
+ * a position, the nearest such problem not checked recently (CHECKED_RECENTLY_HOURS); without, the one nobody has
  * checked on for longest. Null when there is none.
  */
-export function pickStillThere(items: FeedItem[]): FeedItem | null {
+export function pickStillThere(items: FeedItem[], now: number): FeedItem | null {
   const candidates = items.filter(
     (item) => item.kind !== "Campaign" && !item.yourReport && !isSettled(item),
   );
-  if (candidates.length === 0) return null;
   const lastChecked = (item: FeedItem) => item.latestUpdate?.createdAt ?? item.createdAt;
-  const withDistance = candidates.filter((item) => item.distanceMiles !== null);
-  if (withDistance.length > 0) {
-    return withDistance.reduce((best, item) => (item.distanceMiles! < best.distanceMiles! ? item : best));
+  if (candidates.some((item) => item.distanceMiles !== null)) {
+    const due = candidates.filter((item) => item.distanceMiles !== null && !checkedRecently(item, now));
+    if (due.length === 0) return null;
+    return due.reduce((best, item) => (item.distanceMiles! < best.distanceMiles! ? item : best));
   }
+  if (candidates.length === 0) return null;
   return candidates.reduce((best, item) => (lastChecked(item) < lastChecked(best) ? item : best));
 }
 

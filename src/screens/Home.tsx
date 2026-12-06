@@ -14,7 +14,7 @@ import {
   BrandRow, Button, Carousel, Count, Display, Feed, FeedCard, JoinedChip, Group, GroupRow, Highlight, Notice, ReportCard, Row, Rows, Screen,
   SectionHead, SeeAllCard, EmptyState, Swap,
 } from "../ui/index.ts";
-import { latestUpdate, ProblemUpdateEditor, UpdateAction, UpdateConfirmation, useUpdateConfirmation } from "./ProblemUpdates.tsx";
+import { latestUpdate, ProblemUpdateEditor, UpdateAction, UpdateConfirmation, useAskedAbout } from "./ProblemUpdates.tsx";
 import { NearYouHead } from "./NearYouHead.tsx";
 import { Unreachable } from "./Unreachable.tsx";
 import type { CommunityEntry } from "./Rabble.tsx";
@@ -27,6 +27,11 @@ import type { OpenedFrom } from "./use-back.ts";
 // when the Worker can't be reached the sections give way to a notice with Try again. Pages opened from Home say so on
 // their Back button. The first time FixFinder opens in a phone browser, Home also opens the Home Screen steps once.
 const FROM_HOME: OpenedFrom = { backLabel: "Home" };
+
+/** What Sent's Done hands Home: the id of the report just sent. */
+export interface HomeEntry {
+  justSent?: string;
+}
 const NEAR_YOU_ROUTES: ReadonlySet<DataRouteName> = new Set(["join", "startRabble", "startCampaign"]);
 const UPDATE_ROUTES: ReadonlySet<DataRouteName> = new Set(["addUpdate", "undoUpdate"]);
 
@@ -44,10 +49,17 @@ export function mayOpenHomeScreenSteps(blocked: boolean): boolean {
 
 export function Home() {
   const { notice, photo } = useReportFlow();
-  const { ready, unreachable, user, nearby, stillThere, latestReports, join, startRabble, filedReports, updates, refusal } = useRabbleSession();
+  const { ready, unreachable, user, nearby, stillThere: picked, latestReports, join, startRabble, filedReports, updates, refusal } = useRabbleSession();
   const { guard, checkingReturn, returned } = useSignIn();
   const navigate = useNavigate();
-  const { hash } = useLocation();
+  const { hash, pathname, state } = useLocation();
+  // The report the user just sent, when Sent's Done opened Home: its card rises in at the front (rule 9). Read once and
+  // cleared from the history entry, so a reload or coming back to Home doesn't play it again.
+  const [justSent] = useState(() => (state as HomeEntry | null)?.justSent ?? null);
+  useEffect(() => {
+    if (justSent) navigate(pathname + hash, { replace: true, state: null });
+    // Only on arrival.
+  }, []);
   const nearbySection = useRef<HTMLElement>(null);
   const [addingUpdate, setAddingUpdate] = useState(false);
   const [stepsOpen, setStepsOpen] = useState(false);
@@ -68,8 +80,9 @@ export function Home() {
     markHomeScreenStepsSeen();
     setStepsOpen(false);
   }
+  // Is this still there?: the Worker's pick, or the problem the user just answered, held with Undo until they leave Home.
+  const { asked: stillThere, ...confirmation } = useAskedAbout(picked);
   const stillThereId = stillThere?.id ?? "";
-  const confirmation = useUpdateConfirmation(stillThereId, "home");
   // Once the newest update says it's fixed, the row says so instead of asking again (Nielsen 1).
   const stillThereFix = updates[stillThereId]?.[0]?.kind === "fixed" ? updates[stillThereId][0] : undefined;
   useEffect(() => {
@@ -114,6 +127,7 @@ export function Home() {
                 sent={`Sent to ${report.responsibleParty}`}
                 sentOn={report.when}
                 update={update && latestUpdate(update, { preview: true })}
+                fresh={report.id === justSent}
                 onClick={() => navigate(`/reports/${report.id}`, { state: FROM_HOME })}
               />
             );
@@ -200,9 +214,9 @@ export function Home() {
               ? `${stillThere.location} · Reported fixed · ${formatDate(stillThereFix.updatedAt)}`
               : `${stillThere.location} · reported ${stillThere.when}`}
             onOpen={() => navigate(`/${stillThere.kind.toLowerCase()}/${stillThere.id}`, { state: FROM_HOME })}
-            action={<UpdateAction saved={confirmation.saved} onAdd={() => setAddingUpdate(true)} onUndo={confirmation.undo} />}
+            action={<UpdateAction saved={confirmation.saved} played={confirmation.played} onAdd={() => setAddingUpdate(true)} onUndo={confirmation.undo} />}
           >
-            {confirmation.saved && <UpdateConfirmation />}
+            {confirmation.saved && <UpdateConfirmation fresh={confirmation.fresh} />}
           </Row>
         </Rows>
       </section>}

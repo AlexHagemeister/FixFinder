@@ -47,3 +47,16 @@ export function Icon({ name, size = 20, strokeWidth = 1.6 }: { name: IconName; s
     </svg>
   );
 }
+
+/**
+ * A green check that draws itself on as it arrives. The mark for "that worked" (Feedback, Nielsen 1). Under Reduce
+ * Motion it is simply there. Its color comes from where it sits (a green chip, green text).
+ */
+export function DrawnCheck({ size = 20, strokeWidth = 1.6 }: { size?: number; strokeWidth?: number }) {
+  return (
+    <svg className="ui-icon ui-drawn-check" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      {/* pathLength 1, so the draw (ui-draw in ui.css) needs no measured length. */}
+      <path d="M20 6 9 17l-5-5" pathLength={1} />
+    </svg>
+  );
+}

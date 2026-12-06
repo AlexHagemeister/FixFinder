@@ -18,8 +18,10 @@ import {
   type UploadPhotoResponse,
 } from "../../src/data/types.ts";
 import {
+  CHECKED_RECENTLY_HOURS,
   handleDataRequest,
   matchRoute,
+  pickStillThere,
   PHOTO_CACHE_CONTROL,
   SETTLED_STAYS_IN_NEAR_YOU_DAYS,
   stillInNearYou,
@@ -301,6 +303,44 @@ describe("Near you drops settled problems after SETTLED_STAYS_IN_NEAR_YOU_DAYS",
     expect(stillInNearYou(item("gone"), settledAt + window + 1)).toBe(false);
     expect(stillInNearYou(item("note"), settledAt + window + 1)).toBe(true);
     expect(stillInNearYou(item(null), settledAt + window + 1)).toBe(true);
+  });
+});
+
+describe("Is this still there? skips a problem checked in the last CHECKED_RECENTLY_HOURS (with a position)", () => {
+  const HOUR = 60 * 60 * 1000;
+  const nearFeed = async () =>
+    ok<FeedResponse>(await call("GET", `/api/data/feed?latitude=${BERKELEY.latitude}&longitude=${BERKELEY.longitude}`));
+
+  it("moves on to the next nearest once the nearest has a fresh problem update", async () => {
+    expect((await nearFeed()).stillThere?.id).toBe("shelter");
+    const justNow = new Date(Date.now() - HOUR).toISOString();
+    await db.prepare("INSERT INTO problem_updates (id, problem_id, kind, created_at) VALUES ('s1', 'shelter', 'still-there', ?)").bind(justNow).run();
+    expect((await nearFeed()).stillThere?.id).toBe("pothole");
+  });
+
+  it("hides the section when every problem left was checked recently", async () => {
+    const justNow = new Date(Date.now() - HOUR).toISOString();
+    await db.prepare("INSERT INTO problem_updates (id, problem_id, kind, created_at) VALUES ('s1', 'shelter', 'note', ?), ('s2', 'pothole', 'still-there', ?)").bind(justNow, justNow).run();
+    expect((await nearFeed()).stillThere).toBeNull();
+  });
+
+  const at = Date.parse("2026-11-20T12:00:00.000Z");
+  const item = (id: string, distanceMiles: number | null, checkedAt: number | null) => ({
+    id, kind: "Problem", yourReport: false, distanceMiles, createdAt: "2026-11-01T12:00:00.000Z",
+    latestUpdate: checkedAt === null ? null : { kind: "note", createdAt: new Date(checkedAt).toISOString() },
+  }) as FeedItem;
+  const window = CHECKED_RECENTLY_HOURS * HOUR;
+
+  it("can ask about it again once the window has passed, up to and including the last moment", () => {
+    const items = [item("near", 0.1, at), item("far", 2, null)];
+    expect(pickStillThere(items, at + window)?.id).toBe("far");
+    expect(pickStillThere(items, at + window + 1)?.id).toBe("near");
+  });
+
+  it("leaves the pick without a position as it was: the one checked longest ago", () => {
+    const items = [item("old", null, at - 10 * HOUR), item("fresh", null, at - HOUR)];
+    expect(pickStillThere(items, at)?.id).toBe("old");
+    expect(pickStillThere([item("fresh", null, at - HOUR)], at)?.id).toBe("fresh");
   });
 });
 
