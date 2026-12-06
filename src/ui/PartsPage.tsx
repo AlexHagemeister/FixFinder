@@ -6,7 +6,6 @@ import {
   Sheet, Small, StepList, SummaryRow, TextArea, TextInput, Title, TitleHead, ToastProvider, TopBar, useMorph, useSounds, useToast, Value,
   playCue, type Cue,
 } from "./index.ts";
-import { flipHiddenSwitch } from "./haptic.ts";
 import pothole from "./parts/pothole.webp";
 import streetSign from "./parts/street-sign.webp";
 import streetSignFixed from "./parts/street-sign-fixed.webp";
@@ -21,25 +20,6 @@ function Part({ name, rule, children }: { name: string; rule: ReactNode; childre
       <div className="ui-part-rule"><Small>{rule}</Small></div>
       {children}
     </section>
-  );
-}
-
-/**
- * The haptic smoke test (issue #139): whether Safari still ticks when script flips the hidden switch inside a tap,
- * straight from the click (1) or from an effect after the click's state change, the way the cues play (2). (3) is a
- * real switch tapped directly, as the control.
- */
-function HapticTest() {
-  const [run, setRun] = useState(0);
-  useEffect(() => {
-    if (run > 0) flipHiddenSwitch();
-  }, [run]);
-  return (
-    <div className="ui-part-row">
-      <Button variant="outline" onClick={() => flipHiddenSwitch()}>1 From the click</Button>
-      <Button variant="outline" onClick={() => setRun((n) => n + 1)}>2 From an effect</Button>
-      <label className="ui-part-row">{/* React has no type for the switch attribute yet, so it is set on the element. */}<input type="checkbox" ref={(input) => input?.setAttribute("switch", "")} /> 3 Real switch</label>
-    </div>
   );
 }
 
@@ -489,7 +469,7 @@ function Parts() {
         <Button variant="outline" icon="retry" onClick={() => setWinRun((run) => run + 1)}>Play it</Button>
       </Part>
 
-      <Part name="Sounds" rule="Every sound is one of four cues from one shared part (playCue in chime.ts), in one soft-bell voice. join: getting into a rabble or campaign, a strum up a major chord. found: the responsible party found on Result, the strum's first two notes. sent: Sent's big check, the strum plus one note on top, the fullest. fail: leaving, or something that didn't work, two notes stepping down, further apart and quieter. Each plays only when the user just made it happen. Settings' Sounds row (GroupRow with toggle, the whole row is the switch) turns them all off, kept on this device; turning it on plays found.">
+      <Part name="Sounds" rule="Every sound is one of four cues from one shared part (playCue in chime.ts), in one soft-bell voice. join: getting into a rabble or campaign, a strum up a major chord. found: the responsible party found on Result, the strum's first two notes. sent: Sent's big check, the strum plus one note on top, the fullest. fail: leaving, or something that didn't work, two notes stepping down, further apart and quieter. Each plays only when the user just made it happen, and each is also felt: playCue gives a short haptic, one buzz, or two for fail, where the phone has the vibration API (Android, not iPhone), with Sounds on or off. Settings' Sounds row (GroupRow with toggle, the whole row is the switch) turns the sounds off, kept on this device; turning it on plays found.">
         <Group label="Sounds demo">
           <GroupRow icon="sound" title="Sounds" value="A soft chime when something works or doesn’t"
             toggle={{ on: sounds, onChange: (on) => {
@@ -502,10 +482,6 @@ function Parts() {
             <Button key={cue} variant="outline" icon="sound" onClick={() => playCue(cue)}>{cue}</Button>
           ))}
         </div>
-      </Part>
-
-      <Part name="Haptic test" rule="A smoke test, not a part: on iPhone, does each of these tick? 1 flips the hidden switch from the click, 2 from an effect after the click (how the cues play), 3 is a real switch tapped directly. It goes once the result is in (issue #139).">
-        <HapticTest />
       </Part>
 
       <Part name="Icons" rule="Line icons in the text color. Use these names with <Icon name=...>; add a new one to Icon.tsx.">
