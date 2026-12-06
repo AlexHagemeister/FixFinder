@@ -93,8 +93,7 @@ function Parts() {
             { to: "/reports", label: "My activity", icon: "list" },
             { to: "/settings", label: "Settings", icon: "sliders" },
           ]}
-          onTakePhoto={() => say("Take a photo")}
-          onChoosePhoto={() => say("Choose a photo")}
+          onPhoto={() => say("Add a photo")}
         />
       }
     >
@@ -186,7 +185,7 @@ function Parts() {
         </div>
       </Part>
 
-      <Part name="Photo button and tab bar" rule="At the bottom of this page. The tab bar shows only on Home, My activity, and Settings. One tap on the camera opens both ways to start a report.">
+      <Part name="Photo button and tab bar" rule="At the bottom of this page. The tab bar shows only on Home, My activity, and Settings. One tap on the camera opens the phone’s own photo menu, with no menu of ours in front of it.">
         <Small>Try the camera button below.</Small>
       </Part>
 

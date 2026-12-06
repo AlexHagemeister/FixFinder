@@ -36,17 +36,7 @@ describe("Home", () => {
     expect(screen.getByRole("button", { name: "Add a photo" })).toBeEnabled();
   });
 
-  it("opens both ways to start a report from the camera button, with Take a photo last, nearest the thumb", async () => {
-    await renderHome();
-
-    expect(screen.queryByRole("button", { name: "Take a photo" })).not.toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "Add a photo" }));
-    const take = screen.getByRole("button", { name: "Take a photo" });
-    const choose = screen.getByRole("button", { name: "Choose a photo" });
-    expect(choose.compareDocumentPosition(take) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-  });
-
-  it("opens the camera from Take a photo and the photo picker from Choose a photo", async () => {
+  it("opens the phone's own photo menu straight from the camera button, without forcing the camera", async () => {
     await renderHome();
     const clicked: HTMLInputElement[] = [];
     const click = vi.spyOn(HTMLInputElement.prototype, "click").mockImplementation(function (this: HTMLInputElement) {
@@ -54,17 +44,13 @@ describe("Home", () => {
     });
 
     fireEvent.click(screen.getByRole("button", { name: "Add a photo" }));
-    fireEvent.click(screen.getByRole("button", { name: "Take a photo" }));
-    fireEvent.click(screen.getByRole("button", { name: "Add a photo" }));
-    fireEvent.click(screen.getByRole("button", { name: "Choose a photo" }));
     click.mockRestore();
 
-    expect(clicked).toHaveLength(2);
-    const [camera, library] = clicked;
-    expect(camera).toHaveAttribute("accept", "image/*");
-    expect(camera).toHaveAttribute("capture", "environment");
-    expect(library).toHaveAttribute("accept", "image/*");
-    expect(library).not.toHaveAttribute("capture");
+    expect(screen.queryByRole("button", { name: "Take a photo" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Choose a photo" })).not.toBeInTheDocument();
+    expect(clicked).toHaveLength(1);
+    expect(clicked[0]).toHaveAttribute("accept", "image/*");
+    expect(clicked[0]).not.toHaveAttribute("capture");
   });
 
   it("signed out, Your latest reports invites sign-in instead of showing reports", async () => {

@@ -104,10 +104,10 @@
 /* Pressed state: phones have no hover, so every tappable part answers the finger (feedback). One rule for every part:
    it shrinks a little (--ui-press-scale; not under Reduce Motion) and fills or dims. A part that isn't a button
    (a GroupRow or Row without a tap, a plain Chip) never matches. New tappable parts join these lists. */
-:is(button.ui-card, .ui-seeall, .ui-feed-card, button.ui-row-open, button.ui-group-row, button.ui-report-row, .ui-btn, .ui-btn-text, .ui-obtn, .ui-tab, .ui-chip-button, .ui-action, .ui-back, .ui-link, .ui-float, .ui-fab, .ui-photo-menu button) {
+:is(button.ui-card, .ui-seeall, .ui-feed-card, button.ui-row-open, button.ui-group-row, button.ui-report-row, .ui-btn, .ui-btn-text, .ui-obtn, .ui-tab, .ui-chip-button, .ui-action, .ui-back, .ui-link, .ui-float, .ui-fab) {
   transition: scale var(--ui-dur-fast) var(--ui-ease-out), opacity var(--ui-dur-fast) var(--ui-ease-out), background-color var(--ui-dur-fast) var(--ui-ease-out), border-color var(--ui-dur-fast) var(--ui-ease-out), color var(--ui-dur-fast) var(--ui-ease-out), transform var(--ui-dur-base) var(--ui-ease-out);
 }
-:is(.ui-btn, .ui-btn-text, .ui-obtn, .ui-tab, .ui-chip-button, .ui-action, .ui-back, .ui-link, .ui-float, .ui-fab, .ui-photo-menu button):not(:disabled):active { scale: var(--ui-press-scale); }
+:is(.ui-btn, .ui-btn-text, .ui-obtn, .ui-tab, .ui-chip-button, .ui-action, .ui-back, .ui-link, .ui-float, .ui-fab):not(:disabled):active { scale: var(--ui-press-scale); }
 :is(button.ui-card, .ui-seeall, button.ui-row-open, button.ui-group-row, button.ui-report-row):active,
 .ui-feed-card:has(> .ui-feed-open:active) { scale: var(--ui-press-scale-lg); }
 /* Fill: parts with a box take the raised surface. */
@@ -115,9 +115,9 @@
 .ui-feed-card:has(> .ui-feed-open:active) { background-color: var(--ui-surface-2); }
 .ui-btn:not(:disabled):active { background-color: rgba(76, 154, 255, 0.22); }
 /* Dim: text-like parts, and parts already filled with a color. */
-:is(button.ui-row-open, .ui-btn-text, .ui-action, .ui-back, .ui-link, .ui-chip-button, .ui-obtn:is(.is-on, .is-accent, .is-inverse), .ui-tab.active, .ui-float, .ui-fab, .ui-photo-menu button):not(:disabled):active { opacity: 0.7; }
+:is(button.ui-row-open, .ui-btn-text, .ui-action, .ui-back, .ui-link, .ui-chip-button, .ui-obtn:is(.is-on, .is-accent, .is-inverse), .ui-tab.active, .ui-float, .ui-fab):not(:disabled):active { opacity: 0.7; }
 /* Pressing in is quicker than letting go. */
-:is(button.ui-card, .ui-seeall, button.ui-row-open, button.ui-group-row, button.ui-report-row, .ui-btn, .ui-btn-text, .ui-obtn, .ui-tab, .ui-chip-button, .ui-action, .ui-back, .ui-link, .ui-float, .ui-fab, .ui-photo-menu button):active,
+:is(button.ui-card, .ui-seeall, button.ui-row-open, button.ui-group-row, button.ui-report-row, .ui-btn, .ui-btn-text, .ui-obtn, .ui-tab, .ui-chip-button, .ui-action, .ui-back, .ui-link, .ui-float, .ui-fab):active,
 .ui-feed-card:has(> .ui-feed-open:active) { transition-duration: var(--ui-dur-press); }
 
 /* While a sheet is open the page behind it can't scroll: the document, a main screen above the dock, and the older
@@ -361,14 +361,6 @@
 .ui-tab.active, .ui-tab[aria-current="page"] { background: var(--ui-accent-soft); color: var(--ui-accent); font-weight: 800; box-shadow: inset 0 0 0 var(--ui-hair) rgba(76, 154, 255, 0.35); }
 .ui-photo { position: relative; flex-shrink: 0; }
 .ui-fab { position: relative; z-index: 31; width: 64px; height: 64px; border-radius: 50%; display: grid; place-items: center; background: var(--ui-accent-fill); color: var(--ui-accent); border: var(--ui-hair) solid var(--ui-accent); box-shadow: 0 0 22px var(--ui-accent-glow), 0 10px 28px rgba(0, 0, 0, 0.5); }
-.ui-photo.is-open .ui-fab { transform: rotate(var(--ui-turn)); }
-.ui-scrim { position: fixed; inset: 0; z-index: 30; background: rgba(10, 11, 13, 0.72); backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px); animation: ui-fade-in var(--ui-dur-base) var(--ui-ease-out) both; }
-.ui-scrim[data-state="closing"] { animation: ui-fade-out var(--ui-dur-fast) var(--ui-ease-in) both; }
-.ui-photo-menu { position: absolute; right: 0; bottom: 76px; z-index: 31; display: flex; flex-direction: column; align-items: flex-end; gap: 12px; }
-.ui-photo-menu button { height: 50px; padding: 0 20px 0 16px; border-radius: var(--ui-r-pill); display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 15px; white-space: nowrap; animation: ui-rise-in var(--ui-dur-base) var(--ui-ease-out) both; }
-.ui-photo-menu .is-take { background: var(--ui-accent-fill); color: var(--ui-accent); border: var(--ui-hair) solid var(--ui-accent); }
-.ui-photo-menu .is-choose { background: var(--ui-surface-2); color: var(--ui-fg); border: var(--ui-hair) solid var(--ui-edge-strong); animation-delay: calc(var(--ui-dur-base) / 4); }
-.ui-photo-menu[data-state="closing"] button { animation: ui-fade-out var(--ui-dur-fast) var(--ui-ease-in) both; }
 
 /* ---------- Sheet and toast ---------- */
 .ui-sheet-layer { position: fixed; inset: 0; z-index: 40; display: flex; flex-direction: column; justify-content: flex-end; }
