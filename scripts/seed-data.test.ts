@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { isResolved } from "../src/data/types.ts";
 import { CAMPAIGNS, PROBLEMS, daysAgo } from "./seed-data.ts";
 
 describe("daysAgo", () => {
@@ -34,9 +35,9 @@ describe("the seed's dates", () => {
     }
   });
 
-  it("leave the street sign's fix inside Near you's 7-day window for settled problems, reported before it", () => {
+  it("leave the street sign's Resolved update inside Near you's 7-day window for settled problems, reported before it", () => {
     const sign = PROBLEMS.find((p) => p.id === "hearst-street-sign")!;
-    const fix = sign.updates.find((u) => u.kind === "fixed")!;
+    const fix = sign.updates.find(isResolved)!;
     expect(Date.now() - Date.parse(fix.at)).toBeLessThan(7 * day);
     expect(Date.parse(sign.reports[0]!.at)).toBeLessThan(Date.parse(fix.at));
   });

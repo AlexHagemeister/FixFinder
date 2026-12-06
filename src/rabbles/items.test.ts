@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { RESOLVED } from "../data/types.ts";
 import type { ProblemUpdate, ProblemUpdateKind } from "./updates.ts";
 import { canJoinOrStart, canStartRabble, hasYourReport, isOwnReport, type FiledRabbleReport, type SessionItem } from "./items.ts";
 
@@ -19,14 +20,14 @@ describe("canStartRabble", () => {
   const history = (...kinds: ProblemUpdateKind[]): ProblemUpdate[] =>
     kinds.map((kind, index) => ({ id: `u${index}`, kind, updatedAt: `2026-11-${20 - index}T12:00:00.000Z` }));
 
-  it("does not on a settled problem: its newest update says it's fixed or gone", () => {
-    expect(canStartRabble(problem, history("fixed"))).toBe(false);
-    expect(canStartRabble(problem, history("gone", "still-there"))).toBe(false);
+  it("does not on a settled problem: its newest update says it's Resolved", () => {
+    expect(canStartRabble(problem, history(RESOLVED))).toBe(false);
+    expect(canStartRabble(problem, history(RESOLVED, "still-there"))).toBe(false);
   });
 
   it("does again once a later update unsettles it", () => {
-    expect(canStartRabble(problem, history("still-there", "fixed"))).toBe(true);
-    expect(canStartRabble(problem, history("note", "gone"))).toBe(true);
+    expect(canStartRabble(problem, history("still-there", RESOLVED))).toBe(true);
+    expect(canStartRabble(problem, history("note", RESOLVED))).toBe(true);
   });
 
   it("is only for problems", () => {
@@ -71,18 +72,18 @@ describe("canJoinOrStart", () => {
     expect(canJoinOrStart(rabble, history("still-there"))).toBe(true);
   });
 
-  it("does not on a settled rabble: its newest update says it's fixed or gone", () => {
-    expect(canJoinOrStart(rabble, history("fixed"))).toBe(false);
-    expect(canJoinOrStart(rabble, history("gone", "still-there"))).toBe(false);
+  it("does not on a settled rabble: its newest update says it's Resolved", () => {
+    expect(canJoinOrStart(rabble, history(RESOLVED))).toBe(false);
+    expect(canJoinOrStart(rabble, history(RESOLVED, "still-there"))).toBe(false);
   });
 
   it("does again once a later update unsettles it", () => {
-    expect(canJoinOrStart(rabble, history("still-there", "fixed"))).toBe(true);
-    expect(canJoinOrStart(rabble, history("note", "gone"))).toBe(true);
+    expect(canJoinOrStart(rabble, history("still-there", RESOLVED))).toBe(true);
+    expect(canJoinOrStart(rabble, history("note", RESOLVED))).toBe(true);
   });
 
   it("says nothing about membership: a member of a settled rabble isn't offered Join either, and keeps Joined on screen", () => {
-    expect(canJoinOrStart({ ...rabble, joinedByYou: true }, history("fixed"))).toBe(false);
+    expect(canJoinOrStart({ ...rabble, joinedByYou: true }, history(RESOLVED))).toBe(false);
   });
 
   it("always offers Join campaign, which has no problem updates", () => {
@@ -91,7 +92,7 @@ describe("canJoinOrStart", () => {
 
   it("follows canStartRabble on a problem", () => {
     expect(canJoinOrStart(problem, [])).toBe(true);
-    expect(canJoinOrStart(problem, history("fixed"))).toBe(false);
+    expect(canJoinOrStart(problem, history(RESOLVED))).toBe(false);
     expect(canJoinOrStart({ ...problem, yourReport: true }, [])).toBe(false);
   });
 });

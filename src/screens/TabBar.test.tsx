@@ -65,13 +65,13 @@ describe("My activity and Settings", () => {
     const pothole = items.find((item) => item.textContent?.includes("2160 Shattuck Ave"));
     expect(pothole).toHaveTextContent("Your report");
     // A report of yours that became a rabble shows as the rabble, tagged Your report. No Submitted status: a card
-    // says Fixed only while the newest problem update marks it fixed.
+    // says Resolved only while the newest problem update marks it Resolved.
     const streetlight = items.find((item) => item.textContent?.includes("Streetlight out"));
     expect(streetlight).toHaveTextContent("Rabble");
     expect(streetlight).toHaveTextContent("Your report");
-    expect(streetlight).not.toHaveTextContent(/Submitted|Fixed/);
+    expect(streetlight).not.toHaveTextContent(/Submitted|Resolved/);
     const sign = items.find((item) => item.textContent?.includes("Missing street sign"));
-    expect(sign).toHaveTextContent("Fixed");
+    expect(sign).toHaveTextContent("Resolved");
     expect(items.some((item) => item.textContent?.includes("Campaign"))).toBe(true);
 
     fireEvent.click(within(pothole!).getAllByRole("button")[0]);

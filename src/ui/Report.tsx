@@ -6,7 +6,7 @@ import { Thumb } from "./Lists.tsx";
 import { useAppear } from "./motion.ts";
 
 // Report status, as GLOSSARY.md names it, has two states: the report was sent (to whom, on what date), and Reported
-// fixed while the newest problem update is marked fixed. Responsible parties don't reply, so FixFinder knows nothing
+// resolved while the newest problem update is marked Resolved. Responsible parties don't reply, so FixFinder knows nothing
 // about the city's case; only people's problem updates say anything after the report went out, and FixFinder never
 // says a report was received.
 
@@ -14,8 +14,8 @@ import { useAppear } from "./motion.ts";
 export interface LatestUpdate {
   text: ReactNode;
   byline: ReactNode;
-  /** The update is marked fixed, so the problem is Reported fixed: a green check and green text. */
-  fixed?: boolean;
+  /** The update is marked Resolved, so the problem is Reported resolved: a green check and green text. */
+  resolved?: boolean;
 }
 
 /**
@@ -30,7 +30,7 @@ export interface LatestUpdate {
  * `pending` while the page's detail is still coming: the sent line's space is held, so it doesn't push the page down
  * when it arrives, and what arrives fades in.
  *
- * `fresh` when the update is one the user just added in front of them: it rises into place, and a fixed one's check
+ * `fresh` when the update is one the user just added in front of them: it rises into place, and a resolved one's check
  * plays the "that worked" beat (rule 9). `afterSheet` when it was added from a sheet, so it waits out the sheet's exit
  * instead of playing under its backdrop.
  */
@@ -75,12 +75,12 @@ export function ReportStatus({ sent, sentOn, update, compact, action, history, p
       {update && (
         // Keyed on `fresh`, so a new update that replaces one of the same kind still arrives as new.
         <span key={fresh ? "fresh" : "update"} className={[
-          itemClass(update.fixed ? "ui-status-item is-update is-ok" : "ui-status-item is-update", "update"),
+          itemClass(update.resolved ? "ui-status-item is-update is-ok" : "ui-status-item is-update", "update"),
           fresh && "ui-rise", fresh && afterSheet && "is-after-sheet",
         ].filter(Boolean).join(" ")}>
           <span className="ui-status-mark">
-            {update.fixed
-              ? <CheckBadge size={compact ? 10 : 12} fresh={fresh} label="Reported fixed" />
+            {update.resolved
+              ? <CheckBadge size={compact ? 10 : 12} fresh={fresh} label="Reported resolved" />
               : <Icon name="message" size={compact ? 14 : 16} />}
           </span>
           <span className="ui-latest-update">
@@ -105,10 +105,10 @@ export function ReportStatus({ sent, sentOn, update, compact, action, history, p
   );
 }
 
-function TimelineEntry({ title, icon, detail, fixed }: { title: string; icon: IconName; detail?: ReactNode; fixed?: boolean }) {
+function TimelineEntry({ title, icon, detail, resolved }: { title: string; icon: IconName; detail?: ReactNode; resolved?: boolean }) {
   return (
     <li>
-      <span className={fixed ? "ui-dot is-ok" : "ui-dot"}><Icon name={icon} size={13} strokeWidth={2} /></span>
+      <span className={resolved ? "ui-dot is-ok" : "ui-dot"}><Icon name={icon} size={13} strokeWidth={2} /></span>
       <span className="ui-timeline-content">
         <span className="ui-timeline-title">{title}</span>
         {detail && <span className="ui-small">{detail}</span>}
@@ -128,7 +128,7 @@ export interface HistoryEntry {
 export function HistoryTimeline({ entries }: { entries: HistoryEntry[] }) {
   return (
     <ol className="ui-timeline">
-      {entries.map(({ id, ...entry }) => <TimelineEntry key={id} {...entry} fixed={entry.icon === "check"} />)}
+      {entries.map(({ id, ...entry }) => <TimelineEntry key={id} {...entry} resolved={entry.icon === "check"} />)}
     </ol>
   );
 }
@@ -158,7 +158,7 @@ export function ReportPhoto({
   photos?: number;
   icon?: IconName;
   word?: string;
-  /** The photo from whoever reported it fixed. The two then sit side by side, square, each labeled on the photo. */
+  /** The photo from whoever reported it resolved. The two then sit side by side, square, each labeled on the photo. */
   after?: string;
 }) {
   const badge = photos && photos > 1 ? (
@@ -185,7 +185,7 @@ export function ReportPhoto({
           <span className="ui-detail-badge is-label">Before</span>
         </div>
         <div className="ui-detail-photo">
-          <img src={after} alt="Photo after it was fixed" />
+          <img src={after} alt="Photo after it was resolved" />
           <span className="ui-detail-badge is-label">After</span>
         </div>
       </div>
@@ -260,18 +260,18 @@ export function Carousel({ children, label }: { children: ReactNode; label?: str
 
 /**
  * A report in a list, inside a Group. Three lines only: what, where, and one line of its Report status: Sent and the
- * date, or Reported fixed and the date of that update. The full Report status lives on the report's own page.
+ * date, or Reported resolved and the date of that update. The full Report status lives on the report's own page.
  */
-export function ReportRow({ title, place, photo, fixed, date, onClick }: { title: ReactNode; place: ReactNode; photo?: string; fixed?: boolean; date: ReactNode; onClick?: () => void }) {
+export function ReportRow({ title, place, photo, resolved, date, onClick }: { title: ReactNode; place: ReactNode; photo?: string; resolved?: boolean; date: ReactNode; onClick?: () => void }) {
   return (
     <button type="button" className="ui-report-row" role="listitem" onClick={onClick}>
       <Thumb src={photo} />
       <span className="ui-grow">
         <span className="ui-row-title">{title}</span>
         <span className="ui-place">{place}</span>
-        <span className={fixed ? "ui-rstatus is-ok" : "ui-rstatus"}>
-          <Icon name={fixed ? "check" : "send"} size={13} strokeWidth={2} />
-          {fixed ? "Reported fixed" : "Sent"} · {date}
+        <span className={resolved ? "ui-rstatus is-ok" : "ui-rstatus"}>
+          <Icon name={resolved ? "check" : "send"} size={13} strokeWidth={2} />
+          {resolved ? "Reported resolved" : "Sent"} · {date}
         </span>
       </span>
       <span className="ui-chevron"><Icon name="chevron" /></span>

@@ -6,6 +6,7 @@ import {
   type FeedItem,
   LIMITS,
   MAX_PHOTO_BYTES,
+  RESOLVED,
   type AddCommentResponse,
   type AddUpdateResponse,
   type CampaignDetail,
@@ -245,7 +246,7 @@ describe("GET feed", () => {
     await fails(await call("GET", `/api/data/feed?${query}`), 400, "invalid");
   });
 
-  it("asks Is this still there? about a problem the viewer did not report and nobody has called fixed", async () => {
+  it("asks Is this still there? about a problem the viewer did not report and nobody has called resolved", async () => {
     // Without a position: the one checked on longest ago. The shelter (Nov 11) has no update; the pothole was checked Nov 6.
     expect((await ok<FeedResponse>(await call("GET", "/api/data/feed"))).stillThere?.id).toBe("pothole");
     // Carol reported the pothole, so she gets the shelter.
@@ -255,7 +256,8 @@ describe("GET feed", () => {
     expect(near.stillThere?.id).toBe("shelter");
     // Settled problems drop out even while still in Near you (settled a day ago, inside the window); with none left, null.
     const yesterday = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
-    await db.prepare("INSERT INTO problem_updates (id, problem_id, kind, created_at) VALUES ('f1', 'pothole', 'fixed', ?), ('f2', 'shelter', 'gone', ?)").bind(yesterday, yesterday).run();
+    // Written as the database holds it: a Resolved update is stored as 'fixed' (RESOLVED), as rows saved before #121 are.
+    await db.prepare("INSERT INTO problem_updates (id, problem_id, kind, created_at) VALUES ('f1', 'pothole', 'fixed', ?), ('f2', 'shelter', 'fixed', ?)").bind(yesterday, yesterday).run();
     const settled = await ok<FeedResponse>(await call("GET", "/api/data/feed"));
     expect(settled.items.map((item) => item.id)).toEqual(expect.arrayContaining(["pothole", "shelter"]));
     expect(settled.stillThere).toBeNull();
@@ -269,26 +271,26 @@ describe("Near you drops settled problems after SETTLED_STAYS_IN_NEAR_YOU_DAYS",
     db.prepare("INSERT INTO problem_updates (id, problem_id, kind, created_at) VALUES (?, ?, ?, ?)").bind(id, problemId, kind, createdAt).run();
   const feedIds = async (as: UserKey | null = null) => (await ok<FeedResponse>(await call("GET", "/api/data/feed", { as }))).items.map((item) => item.id);
 
-  it("keeps a problem fixed within the window, with its fixed update for the Fixed chip", async () => {
-    await addUpdate("f1", "pothole", "fixed", daysAgo(6));
+  it("keeps a problem resolved within the window, with its Resolved update for the Resolved chip", async () => {
+    await addUpdate("f1", "pothole", RESOLVED, daysAgo(6));
     const feed = await ok<FeedResponse>(await call("GET", "/api/data/feed"));
-    expect(feed.items.find((item) => item.id === "pothole")?.latestUpdate?.kind).toBe("fixed");
+    expect(feed.items.find((item) => item.id === "pothole")?.latestUpdate?.kind).toBe(RESOLVED);
   });
 
-  it("drops a problem or rabble fixed or gone longer ago than the window", async () => {
-    await addUpdate("f1", "pothole", "fixed", daysAgo(8));
-    await addUpdate("g1", "shelter", "gone", daysAgo(8));
+  it("drops a problem or rabble resolved longer ago than the window", async () => {
+    await addUpdate("f1", "pothole", RESOLVED, daysAgo(8));
+    await addUpdate("f2", "shelter", RESOLVED, daysAgo(8));
     expect(await feedIds()).toEqual(["restrooms"]);
   });
 
   it("brings it back when a later update says it's still there", async () => {
-    await addUpdate("f1", "pothole", "fixed", daysAgo(8));
+    await addUpdate("f1", "pothole", RESOLVED, daysAgo(8));
     await addUpdate("s1", "pothole", "still-there", daysAgo(1));
     expect(await feedIds()).toContain("pothole");
   });
 
   it("keeps it in My activity after it leaves Near you", async () => {
-    await addUpdate("f1", "pothole", "fixed", daysAgo(8));
+    await addUpdate("f1", "pothole", RESOLVED, daysAgo(8));
     expect(await feedIds("carol")).not.toContain("pothole");
     const me = await ok<MyActivity>(await call("GET", "/api/data/me", { as: "carol" }));
     expect(me.items.map((item) => item.id)).toContain("pothole");
@@ -298,9 +300,8 @@ describe("Near you drops settled problems after SETTLED_STAYS_IN_NEAR_YOU_DAYS",
     const settledAt = Date.parse("2026-11-20T12:00:00.000Z");
     const item = (kind: string | null) => ({ latestUpdate: kind ? { kind, createdAt: new Date(settledAt).toISOString() } : null }) as FeedItem;
     const window = SETTLED_STAYS_IN_NEAR_YOU_DAYS * 24 * 60 * 60 * 1000;
-    expect(stillInNearYou(item("fixed"), settledAt + window)).toBe(true);
-    expect(stillInNearYou(item("fixed"), settledAt + window + 1)).toBe(false);
-    expect(stillInNearYou(item("gone"), settledAt + window + 1)).toBe(false);
+    expect(stillInNearYou(item(RESOLVED), settledAt + window)).toBe(true);
+    expect(stillInNearYou(item(RESOLVED), settledAt + window + 1)).toBe(false);
     expect(stillInNearYou(item("note"), settledAt + window + 1)).toBe(true);
     expect(stillInNearYou(item(null), settledAt + window + 1)).toBe(true);
   });
@@ -524,7 +525,7 @@ describe("POST addUpdate and undoUpdate", () => {
   });
 
   it("keeps the kind alone when there is no text, and needs text for a note", async () => {
-    const added = await ok<AddUpdateResponse>(await call("POST", "/api/data/problems/shelter/updates", { body: { kind: "fixed" } }), 201);
+    const added = await ok<AddUpdateResponse>(await call("POST", "/api/data/problems/shelter/updates", { body: { kind: RESOLVED } }), 201);
     expect(added.update.text).toBeNull();
     await fails(await call("POST", "/api/data/problems/shelter/updates", { body: { kind: "note", text: "  " } }), 400, "empty");
   });
@@ -533,18 +534,20 @@ describe("POST addUpdate and undoUpdate", () => {
     await ok(await call("POST", "/api/data/problems/shelter/updates", { body: { kind: "note", text: "x".repeat(LIMITS.updateText) } }), 201);
     await fails(await call("POST", "/api/data/problems/shelter/updates", { body: { kind: "note", text: "x".repeat(LIMITS.updateText + 1) } }), 400, "too-long");
     await fails(await call("POST", "/api/data/problems/shelter/updates", { body: { kind: "exploded" } }), 400, "invalid");
-    await fails(await call("POST", "/api/data/problems/nope/updates", { body: { kind: "gone" } }), 404, "not-found");
+    // "gone" was a kind once (#121) and nothing accepts it now: a problem settles only when it's Resolved.
+    await fails(await call("POST", "/api/data/problems/shelter/updates", { body: { kind: "gone" } }), 400, "invalid");
+    await fails(await call("POST", "/api/data/problems/nope/updates", { body: { kind: "still-there" } }), 404, "not-found");
   });
 
   it("answers 429 rate-limited once the limiter says no, and saves nothing", async () => {
     limiterAllows = false;
-    await fails(await call("POST", "/api/data/problems/shelter/updates", { body: { kind: "gone" } }), 429, "rate-limited");
+    await fails(await call("POST", "/api/data/problems/shelter/updates", { body: { kind: "still-there" } }), 429, "rate-limited");
     const count = await db.prepare("SELECT COUNT(*) AS n FROM problem_updates WHERE problem_id = 'shelter'").first<{ n: number }>();
     expect(count!.n).toBe(0);
   });
 
   it("undoes an update with its token, once", async () => {
-    const added = await ok<AddUpdateResponse>(await call("POST", "/api/data/problems/shelter/updates", { body: { kind: "gone" } }), 201);
+    const added = await ok<AddUpdateResponse>(await call("POST", "/api/data/problems/shelter/updates", { body: { kind: "still-there" } }), 201);
     const path = `/api/data/updates/${added.update.id}/undo`;
     await fails(await call("POST", path, { body: { undoToken: "wrong" } }), 404, "not-found");
     expect(await ok(await call("POST", path, { body: { undoToken: added.undoToken } }))).toEqual({ undone: true });

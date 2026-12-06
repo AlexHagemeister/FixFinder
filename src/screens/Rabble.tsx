@@ -180,7 +180,7 @@ function CommunityDetail({ item }: { item: SessionItem }) {
     action = <Button icon="plus" onClick={() => setAddingComment(true)}>Add comment</Button>;
   }
   // Members only: a non-member of a rabble that isn't settled gets Join above, and a non-member of a settled one gets no
-  // bottom action, as there is nothing left to rally around (a Still broken update unsettles it and brings Join back).
+  // bottom action, as there is nothing left to rally around (a Still there update unsettles it and brings Join back).
   else if (item.kind === "Rabble" && item.joinedByYou && !yourReportHere && reportLocation) {
     action = (
       <Button icon="camera" onClick={() => {

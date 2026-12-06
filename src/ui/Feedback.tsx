@@ -6,7 +6,7 @@ import { usePresence } from "./motion.ts";
  * A small label beside a field name.
  * sample: content that isn't FixFinder's real answer.
  * yours: the user changed it (Your edit, Your pick). Told apart by an outline, not a new color.
- * ok: a step worked, or a problem was fixed.
+ * ok: a step worked, or a problem was resolved.
  * kind: what something is in a feed (Rabble, Campaign, Problem). Grey, since it is a name, not a state.
  * With onClick it is a button that opens a sheet about that state (Joined opens Leave): a blue chevron is its signifier,
  * and its tap target is 40 px tall though it looks the same size.
@@ -53,13 +53,13 @@ export function BigMark(props: { icon: IconName; tone?: "notice" } | { tone: "ok
 }
 
 /**
- * The small green check in a disc: a problem marked fixed (Report status, the Fixed chip), a report saved (Sent). With
+ * The small green check in a disc: a problem marked Resolved (Report status, the Resolved chip), a report saved (Sent). With
  * `fresh` (the user just made it so) it plays the same beat as Sent's big check, smaller: it pops in while its check
  * draws on (rule 9). `label` names it for screen readers when the text beside it doesn't say what it means.
  */
 export function CheckBadge({ size = 12, strokeWidth = 2.4, fresh = false, label }: { size?: number; strokeWidth?: number; fresh?: boolean; label?: string }) {
   return (
-    <span className={fresh ? "ui-fixed-check is-fresh" : "ui-fixed-check"} {...(label ? { role: "img", "aria-label": label } : {})}>
+    <span className={fresh ? "ui-resolved-check is-fresh" : "ui-resolved-check"} {...(label ? { role: "img", "aria-label": label } : {})}>
       {fresh ? <DrawnCheck size={size} strokeWidth={strokeWidth} /> : <Icon name="check" size={size} strokeWidth={strokeWidth} />}
     </span>
   );

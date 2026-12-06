@@ -64,7 +64,7 @@ export function Label({ children, icon }: { children: ReactNode; icon?: IconName
 }
 
 /**
- * A section heading with an optional count or action on the right ("Fixed 1"), and an optional `mark` on its left (a
+ * A section heading with an optional count or action on the right ("Resolved 1"), and an optional `mark` on its left (a
  * CheckBadge once Sent's report is saved to My activity).
  */
 export function SectionHead({ title, end, mark }: { title: ReactNode; end?: ReactNode; mark?: ReactNode }) {

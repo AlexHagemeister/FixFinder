@@ -1,5 +1,6 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState, type FormEvent } from "react";
 import { Navigate, useParams } from "react-router";
+import { isResolved, RESOLVED } from "../data/types.ts";
 import { formatDate, updateText, type ProblemUpdate } from "../rabbles/updates.ts";
 import { useRabbleSession, type StillThere } from "../rabbles/RabbleSession.tsx";
 import {
@@ -19,7 +20,7 @@ export function latestUpdate(update: ProblemUpdate, { preview }: { preview?: boo
     byline: (
       <span>{formatDate(update.updatedAt)}</span>
     ),
-    fixed: update.kind === "fixed",
+    resolved: isResolved(update),
   };
 }
 
@@ -45,8 +46,8 @@ function UpdateNote({ entry }: { entry: ProblemUpdate }) {
 
 const OTHER_UPDATE_CHOICE = { id: "other", label: "Other" } as const;
 const UPDATE_CHOICES = [
-  { id: "broken", label: "Still broken" },
-  { id: "fixed", label: "It’s fixed" },
+  { id: "still-there", label: "Still there" },
+  { id: "resolved", label: "Resolved" },
   OTHER_UPDATE_CHOICE,
 ] as const;
 
@@ -115,24 +116,24 @@ export function ProblemUpdateEditor({ open, problemId, onClose, onSave }: {
   const formId = useId();
   const [choice, setChoice] = useState<(typeof UPDATE_CHOICES)[number]>(OTHER_UPDATE_CHOICE);
   const [customNote, setCustomNote] = useState("");
-  const [customFixed, setCustomFixed] = useState(false);
+  const [customResolved, setCustomResolved] = useState(false);
   const [wasOpen, setWasOpen] = useState(open);
   if (open !== wasOpen) {
     setWasOpen(open);
     if (open) {
       setChoice(OTHER_UPDATE_CHOICE);
       setCustomNote("");
-      setCustomFixed(false);
+      setCustomResolved(false);
     }
   }
   const isOther = choice.id === "other";
   const note = isOther ? customNote : choice.label;
-  const fixed = choice.id === "fixed" || (isOther && customFixed);
+  const resolved = choice.id === "resolved" || (isOther && customResolved);
 
   function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!note.trim()) return;
-    const updateId = addUpdate(problemId, fixed ? "fixed" : "note", note.trim());
+    const updateId = addUpdate(problemId, resolved ? RESOLVED : "note", note.trim());
     onSave?.(updateId);
     onClose();
   }
@@ -155,7 +156,7 @@ export function ProblemUpdateEditor({ open, problemId, onClose, onSave }: {
         </div>
         <label className="ui-field-label" htmlFor={`${formId}-note`}>What did you see?</label>
         <TextArea id={`${formId}-note`} value={note} disabled={!isOther} onChange={(event) => setCustomNote(event.target.value)} rows={2} required />
-        <Checkbox label="Mark as fixed" checked={fixed} disabled={!isOther} onChange={(event) => setCustomFixed(event.target.checked)} />
+        <Checkbox label="Mark as resolved" checked={resolved} disabled={!isOther} onChange={(event) => setCustomResolved(event.target.checked)} />
       </form>
     </Sheet>
   );
@@ -227,8 +228,8 @@ export function ProblemUpdateHistory() {
   const [original, ...memberReports] = item.posts;
   const events: Array<HistoryEntry & { at: string }> = [
     ...(updates[item.id] ?? []).map((update): HistoryEntry & { at: string } => ({
-      id: update.id, at: update.updatedAt, title: update.kind === "fixed" ? "Reported fixed" : "Update",
-      icon: update.kind === "fixed" ? "check" : "message", detail: <UpdateNote entry={update} />,
+      id: update.id, at: update.updatedAt, title: isResolved(update) ? "Reported resolved" : "Update",
+      icon: isResolved(update) ? "check" : "message", detail: <UpdateNote entry={update} />,
     })),
     ...memberReports.map((report): HistoryEntry & { at: string } => ({
       id: `${report.when}-${report.text}`, at: report.when, title: "Report filed", icon: "send",

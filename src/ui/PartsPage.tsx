@@ -37,7 +37,7 @@ function MorphDemo({ wide }: { wide: boolean }) {
 const SWATCHES = [
   ["accent", "Accent", "Things you can tap"],
   ["notice", "Notice", "Needs your attention"],
-  ["success", "Success", "Worked, or fixed"],
+  ["success", "Success", "Worked, or resolved"],
   ["sample", "Sample", "The stand-in's answer"],
   ["bg", "Background", "The page"],
   ["surface", "Surface", "Cards, inputs, tab bar"],
@@ -75,7 +75,7 @@ function Parts() {
   const [cardFresh, setCardFresh] = useState(false);
   const [kindRun, setKindRun] = useState(0);
   const [checkRun, setCheckRun] = useState(0);
-  // The win demo: Sent's big check, the small check by a saved heading, a fixed update, and something added to a list.
+  // The win demo: Sent's big check, the small check by a saved heading, a resolved update, and something added to a list.
   const [winRun, setWinRun] = useState(0);
   useEffect(() => {
     if (lateLoaded) return;
@@ -107,7 +107,7 @@ function Parts() {
         when to use each are under its name and in DESIGN-SYSTEM.md.
       </BodyText>
 
-      <Part name="Color roles" rule="Each color has one job. Blue means you can tap it. Amber asks for attention. Green means something worked or got fixed. Grey marks the stand-in's answer. Everything else is greys.">
+      <Part name="Color roles" rule="Each color has one job. Blue means you can tap it. Amber asks for attention. Green means something worked or got resolved. Grey marks the stand-in's answer. Everything else is greys.">
         <div className="ui-swatches">
           {SWATCHES.map(([key, name, role]) => (
             <div key={key} className="ui-swatch">
@@ -153,8 +153,8 @@ function Parts() {
           </Button>
         </div>
         <ButtonPair>
-          <Button variant="outline" wide icon="check" on={stillThere === true} onClick={() => setStillThere(true)}>Still there</Button>
-          <Button variant="outline" wide icon="x" on={stillThere === false} onClick={() => setStillThere(false)}>It is gone</Button>
+          <Button variant="outline" wide icon="x" on={stillThere === true} onClick={() => setStillThere(true)}>Still there</Button>
+          <Button variant="outline" wide icon="check" on={stillThere === false} onClick={() => setStillThere(false)}>Resolved</Button>
         </ButtonPair>
         <ButtonPair>
           <Button variant="outline" wide>Cancel</Button>
@@ -202,7 +202,7 @@ function Parts() {
       </Part>
 
       <Part name="Checkbox" rule="The whole label is tappable. Use it for an optional on/off choice in a form.">
-        <Checkbox label="Mark as fixed" />
+        <Checkbox label="Mark as resolved" />
       </Part>
 
       <Part name="Chips" rule="Small labels beside a field name. Sample: the stand-in's answer, not FixFinder's real one (bun run dev only). Your edit and Your pick: the user changed it, told apart by an outline, not a color.">
@@ -231,10 +231,10 @@ function Parts() {
         </div>
       </Part>
 
-      <Part name="Check badge" rule="The small green check in a disc: a problem marked fixed, a report saved. Smaller on a card. With fresh, right after the user made it so, it pops in while its check draws on (see Sent and It's fixed).">
+      <Part name="Check badge" rule="The small green check in a disc: a problem marked Resolved, a report saved. Smaller on a card. With fresh, right after the user made it so, it pops in while its check draws on (see Sent and Resolved).">
         <div className="ui-part-row">
-          <CheckBadge label="Reported fixed" />
-          <CheckBadge size={10} strokeWidth={2} label="Reported fixed" />
+          <CheckBadge label="Reported resolved" />
+          <CheckBadge size={10} strokeWidth={2} label="Reported resolved" />
         </div>
       </Part>
 
@@ -256,8 +256,8 @@ function Parts() {
           <Row title="Graffiti" meta="Milvia St & Allston Way · reported 3 weeks ago">
             <div className="ui-hint">
               <ButtonPair>
-                <Button variant="outline" wide icon="check">Still there</Button>
-                <Button variant="outline" wide icon="x">It is gone</Button>
+                <Button variant="outline" wide icon="x">Still there</Button>
+                <Button variant="outline" wide icon="check">Resolved</Button>
               </ButtonPair>
             </div>
           </Row>
@@ -286,7 +286,7 @@ function Parts() {
         <Carousel label="Your latest reports">
           <ReportCard title="Pothole" place="2160 Shattuck Ave" photo={pothole} sent="Sent to Berkeley Public Works" sentOn="Nov 12" update={{ text: "Still fills with water after rain.", byline: "Nov 16" }} />
           <ReportCard title="Broken streetlight" place="Telegraph Ave & Dwight Way" sent="Sent to Berkeley Public Works" sentOn="Nov 12" />
-          <ReportCard title="Pothole" place="Shattuck Ave & Rose St" photo={pothole} sent="Sent to Berkeley Public Works" sentOn="Nov 20" update={{ text: "The pothole has been filled.", byline: "Sam P. · Nov 26", fixed: true }} />
+          <ReportCard title="Pothole" place="Shattuck Ave & Rose St" photo={pothole} sent="Sent to Berkeley Public Works" sentOn="Nov 20" update={{ text: "The pothole has been filled.", byline: "Sam P. · Nov 26", resolved: true }} />
           <SeeAllCard to="/reports">See all your reports</SeeAllCard>
         </Carousel>
       </Part>
@@ -295,7 +295,7 @@ function Parts() {
         <EmptyState icon="camera" title="No reports yet">Tap the camera to report something broken.</EmptyState>
       </Part>
 
-      <Part name="Report photo" rule="The photo, large, at the top of its own page (Report detail, a rabble, campaign, or problem). Shows how many photos a rabble holds; with no photo, an empty box with an icon stands in. Once someone reported it fixed with a photo, the two sit side by side, square, labeled Before and After on the photos.">
+      <Part name="Report photo" rule="The photo, large, at the top of its own page (Report detail, a rabble, campaign, or problem). Shows how many photos a rabble holds; with no photo, an empty box with an icon stands in. Once someone reported it resolved with a photo, the two sit side by side, square, labeled Before and After on the photos.">
         <ReportPhoto src={pothole} photos={7} />
         <ReportPhoto icon="pin" word="Civic Center Park" />
         <ReportPhoto src={streetSign} after={streetSignFixed} />
@@ -306,30 +306,30 @@ function Parts() {
         <MorphDemo wide={photoWide} />
       </Part>
 
-      <Part name="Report row" rule="A report in a list, in a Group. Three lines only: what, where, and one line of its Report status: Sent and the date, or Reported fixed (green) and the date of that update.">
+      <Part name="Report row" rule="A report in a list, in a Group. Three lines only: what, where, and one line of its Report status: Sent and the date, or Reported resolved (green) and the date of that update.">
         <Group label="Reports">
           <ReportRow title="Pothole" place="2160 Shattuck Avenue, Berkeley" photo={pothole} date="Nov 14" />
-          <ReportRow title="Missing street sign" place="Hearst Ave & Oxford St" photo={streetSign} fixed date="Nov 6" />
+          <ReportRow title="Missing street sign" place="Hearst Ave & Oxford St" photo={streetSign} resolved date="Nov 6" />
         </Group>
       </Part>
 
-      <Part name="Feed card" rule="A problem, rabble, or campaign in a feed (Near you, My activity). The top opens its page; the bottom row holds how many are in it and one action. Its kind is a grey chip; a green Fixed chip joins it while the newest problem update marks it fixed (Near you and My activity alike). At the top of its own page it loses its edge and chevron.">
+      <Part name="Feed card" rule="A problem, rabble, or campaign in a feed (Near you, My activity). The top opens its page; the bottom row holds how many are in it and one action. Its kind is a grey chip; a green Resolved chip joins it while the newest problem update marks it Resolved (Near you and My activity alike). At the top of its own page it loses its edge and chevron.">
         <Feed label="Feed card examples">
           <FeedCard kind="Rabble" title="Deep pothole in the bike lane" place="Shattuck & Center · 0.1 mi" thumb={pothole} photos={5} count="12 joined" end={<Button variant="outline">Join the rabble</Button>} />
           <FeedCard kind="Rabble" yours title="Streetlight out" place="Telegraph & Dwight" thumb="Streetlight" photos={7} count="7 joined" />
-          <FeedCard kind="Problem" yours reportedFixed title="Missing street sign" place="Hearst Ave & Oxford St" thumb={streetSign} count="1 report" countIcon="list" />
+          <FeedCard kind="Problem" yours reportedResolved title="Missing street sign" place="Hearst Ave & Oxford St" thumb={streetSign} count="1 report" countIcon="list" />
           <FeedCard kind="Campaign" title="Public restrooms open" place="Civic Center Park" thumb="pin" count="34 joined" end={<Chip tone="ok" icon="check">Joined</Chip>} />
-          <FeedCard kind="Problem" reportedFixed title="Bus shelter glass smashed" place="University & Milvia · 0.3 mi" thumb="Bus shelter" count="1 report" countIcon="list" end={<Button variant="outline">Start a rabble</Button>} />
+          <FeedCard kind="Problem" reportedResolved title="Bus shelter glass smashed" place="University & Milvia · 0.3 mi" thumb="Bus shelter" count="1 report" countIcon="list" end={<Button variant="outline">Start a rabble</Button>} />
         </Feed>
       </Part>
 
-      <Part name="Report status" rule="Only what FixFinder knows: where the report was sent and when, then the latest problem update under it with its byline. No steps: responsible parties don't reply, so nothing here claims the city's progress. A fixed update gets a green check and green text (Reported fixed). The page shows it full size, with Add update and a Problem updates link under it; Home's card uses compact, with the date on its own line.">
+      <Part name="Report status" rule="Only what FixFinder knows: where the report was sent and when, then the latest problem update under it with its byline. No steps: responsible parties don't reply, so nothing here claims the city's progress. A Resolved update gets a green check and green text (Reported resolved). The page shows it full size, with Add update and a Problem updates link under it; Home's card uses compact, with the date on its own line.">
         <Label>No update yet</Label>
         <ReportStatus sent="Sent to Caltrans · Nov 30" />
         <Label>With the latest update</Label>
         <ReportStatus sent="Sent to Berkeley Public Works · Nov 12" update={{ text: "The streetlight is still out.", byline: <span>Nov 14</span> }} />
-        <Label>Reported fixed</Label>
-        <ReportStatus sent="Sent to Berkeley Public Works · Oct 28" update={{ text: "The street sign is back on its post.", byline: "Nov 6", fixed: true }} />
+        <Label>Reported resolved</Label>
+        <ReportStatus sent="Sent to Berkeley Public Works · Oct 28" update={{ text: "The street sign is back on its post.", byline: "Nov 6", resolved: true }} />
         <Label>On a page, with Add update and the way to Problem updates</Label>
         <ReportStatus sent="Sent to Berkeley Public Works · Nov 12" action={<Button variant="outline">Add update</Button>} history={{ to: "/updates/telegraph-streetlight" }} />
         <Label>Compact, on a card</Label>
@@ -441,14 +441,14 @@ function Parts() {
         </ButtonPair>
       </Part>
 
-      <Part name="Sent and It's fixed" rule="The two big wins play the same beat as Joined. Sent opens with the big green check drawing itself on while what's under it rises in. The small green check (CheckBadge) does the same, smaller: by Added to My activity when the save lands, and on an update marked fixed. Something the user just added rises into its list (ui-rise): their report on Home, a problem update, a comment. After a sheet it waits out the sheet's exit (is-after-sheet). Each plays only when the user just made the change.">
+      <Part name="Sent and Resolved" rule="The two big wins play the same beat as Joined. Sent opens with the big green check drawing itself on while what's under it rises in. The small green check (CheckBadge) does the same, smaller: by Added to My activity when the save lands, and on an update marked Resolved. Something the user just added rises into its list (ui-rise): their report on Home, a problem update, a comment. After a sheet it waits out the sheet's exit (is-after-sheet). Each plays only when the user just made the change.">
         {/* Its own box, so only what follows the big mark inside the demo rises in, not Play it. */}
         <div key={winRun}>
           <TitleHead mark={<BigMark tone="ok" fresh={winRun > 0} />} title="Sent to Berkeley Public Works">
             <BodyText>It went by email, from your own address.</BodyText>
           </TitleHead>
           <SectionHead mark={<CheckBadge fresh={winRun > 0} />} title="Added to My activity" />
-          <ReportStatus sent="Sent to Berkeley Public Works · Nov 12" update={{ text: "It’s fixed", byline: "Dec 5", fixed: true }} fresh={winRun > 0} />
+          <ReportStatus sent="Sent to Berkeley Public Works · Nov 12" update={{ text: "Resolved", byline: "Dec 5", resolved: true }} fresh={winRun > 0} />
           <Rows>
             <Row className={winRun > 0 ? "ui-rise" : undefined} title="You" meta="Dec 5"><p className="post-text">Count me in.</p></Row>
           </Rows>

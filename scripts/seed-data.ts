@@ -2,10 +2,13 @@
 // scripts/seed-demo.ts writes it to the database (D1 fixfinder-demo). The app's screen tests serve the same data from a
 // stand-in Worker (src/test/fake-worker.ts), so what the tests check is what the seeded demo shows.
 //
-// Plain data with no imports, so both a Node script and the browser-side tests can load it.
+// Plain data, importing only the update kinds from src/data/types.ts (which imports nothing), so both a Node script and
+// the browser-side tests can load it.
 //
 // Every date is counted back from the day the data is loaded (daysAgo), so a fresh seed always looks fresh: ages read
 // the same ("3 weeks ago") and a recent fix is still inside Near you's window for settled problems (#102).
+
+import { RESOLVED, type ProblemUpdateKind } from "../src/data/types.ts";
 
 /**
  * An ISO time `days` days before today, at `hour`:`minute` UTC (default 20:00, noon Pacific, so the date reads the same
@@ -68,7 +71,7 @@ export interface SeedProblem {
   /** Oldest first. The first is the original report; its author reported the problem. */
   reports: SeedReport[];
   rabble?: { startedBy: UserId; at: string; members: UserId[] };
-  updates: { id: string; kind: "still-there" | "gone" | "note" | "fixed"; text: string; at: string; photo?: PhotoName }[];
+  updates: { id: string; kind: ProblemUpdateKind; text: string; at: string; photo?: PhotoName }[];
 }
 
 // Sam Park has the fullest account: the Shattuck pothole and Hearst street sign reports, the streetlight's first report,
@@ -142,7 +145,7 @@ export const PROBLEMS: SeedProblem[] = [
         photo: "street-sign",
       },
     ],
-    updates: [{ id: "seed-update-sign-1", kind: "fixed", text: "The street sign is back on its post.", at: daysAgo(2), photo: "street-sign-fixed" }],
+    updates: [{ id: "seed-update-sign-1", kind: RESOLVED, text: "The street sign is back on its post.", at: daysAgo(2), photo: "street-sign-fixed" }],
   },
   {
     id: "shattuck-rose-pothole",
