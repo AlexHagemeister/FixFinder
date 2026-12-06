@@ -140,8 +140,15 @@ export interface DataError {
 /** The same strings as FeedKind in src/ui/FeedCard.tsx. */
 export type ItemKind = "Problem" | "Rabble" | "Campaign";
 
-/** The same strings as ProblemUpdateKind in src/rabbles/updates.ts. */
-export type ProblemUpdateKind = "still-there" | "gone" | "note" | "fixed";
+/**
+ * The stored value of a Resolved problem update (GLOSSARY.md, Problem update). Updates saved before the word changed
+ * to Resolved say "fixed" in the database, so the value stays and this is the one place it is spelled out.
+ */
+export const RESOLVED = "fixed";
+
+/** The problem update kinds, in one list for the app, the Worker, and the seed: still there, a note, or Resolved. */
+export const PROBLEM_UPDATE_KINDS = ["still-there", "note", RESOLVED] as const;
+export type ProblemUpdateKind = (typeof PROBLEM_UPDATE_KINDS)[number];
 
 /** Shaped like LocationDetail in src/location/location-detail.ts: the fuller record of where a problem is. */
 export interface LocationDetailData {
@@ -170,14 +177,19 @@ export interface ProblemUpdate {
   createdAt: string;
 }
 
+/** Whether this one problem update says the problem is Resolved (its timeline entry, its green check). */
+export function isResolved(update: { kind: ProblemUpdateKind } | null | undefined): boolean {
+  return update?.kind === RESOLVED;
+}
+
 /**
- * Settled (GLOSSARY.md): the newest problem update says the problem is fixed or gone, so there is nothing left to check
- * on or do. A later update of any other kind (still there, a note) unsettles it, as it takes away the Fixed chip. Takes
+ * Settled (GLOSSARY.md): the newest problem update says the problem is Resolved, so there is nothing left to check on
+ * or do. A later update of any other kind (still there, a note) unsettles it, as it takes away the Resolved chip. Takes
  * the newest update, or none, so the Worker (a feed item's latestUpdate) and the app (the newest of a problem's updates)
  * share this one rule.
  */
 export function isSettled(newest: { kind: ProblemUpdateKind } | null | undefined): boolean {
-  return newest?.kind === "fixed" || newest?.kind === "gone";
+  return isResolved(newest);
 }
 
 /** A report someone filed on a problem, with the name of who posted it. */
@@ -273,7 +285,7 @@ export interface FeedQuery {
 
 export interface FeedResponse {
   /**
-   * Near you: problems, rabbles, and campaigns, leaving out a problem or rabble fixed or gone longer ago than
+   * Near you: problems, rabbles, and campaigns, leaving out a problem or rabble settled longer ago than
    * SETTLED_STAYS_IN_NEAR_YOU_DAYS (worker/data/index.ts).
    */
   items: FeedItem[];

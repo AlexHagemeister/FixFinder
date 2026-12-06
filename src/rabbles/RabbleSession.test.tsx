@@ -105,18 +105,18 @@ describe("RabbleSession with the Worker's data", () => {
     const status = within(screen.getByRole("region", { name: "Report status" }));
     fireEvent.click(status.getByRole("button", { name: "Add update" }));
     const editor = within(screen.getByRole("dialog", { name: "Add update" }));
-    fireEvent.click(editor.getByRole("button", { name: "Still broken" }));
+    fireEvent.click(editor.getByRole("button", { name: "Still there" }));
     fireEvent.click(editor.getByRole("button", { name: "Submit update" }));
-    expect(status.getByText("Still broken")).toBeInTheDocument();
+    expect(status.getByText("Still there")).toBeInTheDocument();
     await waitFor(() => expect(calls("/api/data/problems/bench/updates")).toHaveLength(1));
-    expect(JSON.parse(String(calls("/api/data/problems/bench/updates")[0]![1]!.body))).toEqual({ kind: "note", text: "Still broken" });
+    expect(JSON.parse(String(calls("/api/data/problems/bench/updates")[0]![1]!.body))).toEqual({ kind: "note", text: "Still there" });
 
     // Undo stays offered once the Worker's copy replaces the one made on the phone.
     await waitFor(() => expect(calls("/api/data/problems/bench", "GET").length).toBeGreaterThan(1));
     fireEvent.click(status.getByRole("button", { name: "Undo" }));
     await waitFor(() => expect(calls("/api/data/updates/server-update-1/undo")).toHaveLength(1));
     expect(JSON.parse(String(calls("/api/data/updates/server-update-1/undo")[0]![1]!.body))).toEqual({ undoToken: "token-1" });
-    await waitFor(() => expect(status.queryByText("Still broken")).not.toBeInTheDocument());
+    await waitFor(() => expect(status.queryByText("Still there")).not.toBeInTheDocument());
   });
 
   it("asks a signed-out user to sign in before joining, and Not now changes nothing", async () => {

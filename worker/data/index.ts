@@ -12,6 +12,7 @@ import {
   LIMITS,
   MAX_PHOTO_BYTES,
   photoPath,
+  PROBLEM_UPDATE_KINDS,
   type AddCommentResponse,
   type AddUpdateResponse,
   type CampaignDetail,
@@ -74,8 +75,6 @@ export const PHOTO_TYPES = ["image/jpeg", "image/png", "image/webp", "image/gif"
 
 /** Photos never change once stored, so a browser can keep one for a year. */
 export const PHOTO_CACHE_CONTROL = "public, max-age=31536000, immutable";
-
-const UPDATE_KINDS: ProblemUpdateKind[] = ["still-there", "gone", "note", "fixed"];
 
 /**
  * How long a settled problem or rabble stays in Near you, counted from the problem update that settled it. Long enough
@@ -415,7 +414,7 @@ const addUpdate: Handler = async ({ request, env, params }) => {
   const problemId = params.id!;
   const body = await readJsonObject(request);
   const kind = body.kind as ProblemUpdateKind;
-  if (!UPDATE_KINDS.includes(kind)) throw new DataRequestError("invalid", `kind must be one of ${UPDATE_KINDS.join(", ")}.`);
+  if (!PROBLEM_UPDATE_KINDS.includes(kind)) throw new DataRequestError("invalid", `kind must be one of ${PROBLEM_UPDATE_KINDS.join(", ")}.`);
   // A note says what changed, so it needs words. The other kinds say it all on their own.
   const text = kind === "note" ? requiredText(body, "text", LIMITS.updateText) : optionalText(body, "text", LIMITS.updateText);
 

@@ -27,7 +27,7 @@
   --ui-accent-glow: rgba(76, 154, 255, 0.2);
   --ui-notice: #e9c46a;                    /* something needs your attention (never red: nothing here is dangerous) */
   --ui-notice-soft: rgba(233, 196, 106, 0.12);
-  --ui-success: #6ccb8e;                   /* a step worked, or a problem was fixed */
+  --ui-success: #6ccb8e;                   /* a step worked, or a problem was resolved */
   --ui-success-soft: rgba(108, 203, 142, 0.12);
   --ui-sample: #a1a3aa;                    /* the stand-in's answer, not FixFinder's real one */
   --ui-sample-bg: #26272b;
@@ -196,7 +196,7 @@
 .ui-chip-button { position: relative; cursor: pointer; font-family: inherit; border: 0; background: transparent; }
 .ui-chip-button::before { content: ""; position: absolute; inset: -9px -4px; }
 .ui-chip-chevron { display: inline-flex; color: var(--ui-accent); transform: rotate(90deg); }
-.ui-fixed-check { display: inline-grid; place-items: center; flex-shrink: 0; width: 1.2em; height: 1.2em; border-radius: 50%; background: var(--ui-success); color: var(--ui-ink); }
+.ui-resolved-check { display: inline-grid; place-items: center; flex-shrink: 0; width: 1.2em; height: 1.2em; border-radius: 50%; background: var(--ui-success); color: var(--ui-ink); }
 
 /* ---------- Notice and big mark ---------- */
 .ui-notice { display: flex; gap: 10px; align-items: flex-start; padding: 12px 14px; border-radius: var(--ui-r-sm); background: var(--ui-notice-soft); color: var(--ui-notice); font-size: 13.5px; font-weight: 600; line-height: 1.45; }
@@ -257,7 +257,7 @@
 .ui-status-item { display: grid; grid-template-columns: 22px 1fr; gap: 10px; align-items: start; font-size: 15px; line-height: 1.45; }
 .ui-status-item + .ui-status-item { margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--ui-line); }
 .ui-status-mark { display: grid; place-items: center; height: 1.45em; color: var(--ui-muted); }
-.ui-status-mark .ui-fixed-check { width: 18px; height: 18px; }
+.ui-status-mark .ui-resolved-check { width: 18px; height: 18px; }
 .ui-sent-line { color: var(--ui-fg); font-weight: 500; overflow-wrap: anywhere; }
 .ui-latest-update { display: grid; gap: 4px; min-width: 0; }
 .ui-latest-update-text { color: var(--ui-fg); overflow-wrap: anywhere; }
@@ -265,7 +265,7 @@
 .ui-latest-update-byline { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 13px; color: var(--ui-muted); }
 .ui-report-status.is-compact .ui-status-item { grid-template-columns: 16px 1fr; gap: 8px; font-size: 13px; line-height: 1.4; }
 .ui-report-status.is-compact .ui-status-item + .ui-status-item { margin-top: 10px; padding-top: 10px; }
-.ui-report-status.is-compact .ui-status-mark .ui-fixed-check { width: 15px; height: 15px; }
+.ui-report-status.is-compact .ui-status-mark .ui-resolved-check { width: 15px; height: 15px; }
 .ui-report-status.is-compact .ui-latest-update-byline { font-size: 12px; }
 .ui-status-actions { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-top: 20px; }
 .ui-status-actions .ui-update-confirmation { flex-basis: 100%; }
@@ -461,9 +461,9 @@
 /* The beat itself, shared by every "that worked" mark: the Joined chip, Sent's big check, and the small green check
    (CheckBadge). The mark pops in, then its check draws on. After a sheet (is-after-sheet, below) it waits out the sheet's
    exit and plays quicker, with the check drawing as the mark pops, so it still ends by about 370 ms. */
-:is(.ui-joined, .ui-bigmark, .ui-fixed-check).is-fresh { animation: ui-pop-in var(--ui-after-dur, var(--ui-dur-base)) var(--ui-ease-out) var(--ui-after-delay, 0s) both; }
-:is(.ui-joined, .ui-bigmark, .ui-fixed-check).is-fresh .ui-drawn-check path { animation-delay: var(--ui-dur-fast); }
-.is-after-sheet :is(.ui-joined, .ui-bigmark, .ui-fixed-check).is-fresh .ui-drawn-check path { animation-delay: var(--ui-after-delay); animation-duration: var(--ui-after-dur); }
+:is(.ui-joined, .ui-bigmark, .ui-resolved-check).is-fresh { animation: ui-pop-in var(--ui-after-dur, var(--ui-dur-base)) var(--ui-ease-out) var(--ui-after-delay, 0s) both; }
+:is(.ui-joined, .ui-bigmark, .ui-resolved-check).is-fresh .ui-drawn-check path { animation-delay: var(--ui-dur-fast); }
+.is-after-sheet :is(.ui-joined, .ui-bigmark, .ui-resolved-check).is-fresh .ui-drawn-check path { animation-delay: var(--ui-after-delay); animation-duration: var(--ui-after-dur); }
 /* Something the user just added rises into its list (a report on Home, a problem update, a comment). */
 .ui-rise { animation: ui-rise-in var(--ui-after-dur, var(--ui-dur-base)) var(--ui-ease-out) var(--ui-after-delay, 0s) both; }
 /* What follows a fresh big mark (Sent's heading and summary) rises in as its check draws, ending by about 370 ms. */

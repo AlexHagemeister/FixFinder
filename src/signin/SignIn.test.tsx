@@ -194,12 +194,12 @@ describe("Sign-in prompts", () => {
     expect(mark).not.toHaveClass("is-fresh");
     const saved = within(screen.getByRole("region", { name: "Saved report" }));
     expect(saved.queryByText("Added to My activity")).not.toBeInTheDocument();
-    expect(document.querySelector(".ui-section-head .ui-fixed-check")).toBeNull();
+    expect(document.querySelector(".ui-section-head .ui-resolved-check")).toBeNull();
     await waitFor(() => expect(calls("/api/data/reports")).toHaveLength(1));
     expect(JSON.parse(String(calls("/api/data/reports")[0]![1]!.body))).toMatchObject({ id: "rep-1", photoId: "p1" });
     expect(await screen.findByText("Added to My activity")).toBeInTheDocument();
     // The save landed while Sent showed, so the small check by its heading draws itself on.
-    expect(document.querySelector(".ui-section-head .ui-fixed-check")).toHaveClass("is-fresh");
+    expect(document.querySelector(".ui-section-head .ui-resolved-check")).toHaveClass("is-fresh");
 
     // Done still opens Home at once (Home's own test covers the card rising in).
     fireEvent.click(screen.getByRole("button", { name: "Done" }));
@@ -213,7 +213,7 @@ describe("Visible feedback", () => {
     const status = within(await screen.findByRole("region", { name: "Report status" }));
     fireEvent.click(status.getByRole("button", { name: "Add update" }));
     const editor = within(screen.getByRole("dialog", { name: "Add update" }));
-    fireEvent.click(editor.getByRole("button", { name: "Still broken" }));
+    fireEvent.click(editor.getByRole("button", { name: "Still there" }));
     fireEvent.click(editor.getByRole("button", { name: "Submit update" }));
     // Problem updates need no sign-in.
     expect(screen.queryByRole("dialog", { name: /Sign in/ })).not.toBeInTheDocument();

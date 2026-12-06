@@ -1,15 +1,15 @@
 import { useNavigate } from "react-router";
 import { itemPath } from "../rabbles/items.ts";
 import { communityPhotoCount, reportsLabel, useRabbleSession } from "../rabbles/RabbleSession.tsx";
-import { reportedFixed } from "../rabbles/updates.ts";
+import { isSettled } from "../data/types.ts";
 import { SignInButton } from "../signin/SignInButton.tsx";
 import { Chip, Display, EmptyState, Feed, FeedCard, Screen, Small } from "../ui/index.ts";
 import { Unreachable } from "./Unreachable.tsx";
 
 // My activity: one list, newest first, of your reports and the rabbles and campaigns you've joined or started (issue
 // #44's mockup). Each card opens its page. A report of yours that became a rabble shows as the rabble, tagged Your
-// report. A card says nothing about where a report stands unless the newest problem update marks it fixed, when it gets
-// the same Fixed chip as on Near you; FixFinder can't see the city's case (#78).
+// report. A card says nothing about where a report stands unless the newest problem update marks it Resolved, when it
+// gets the same Resolved chip as on Near you; FixFinder can't see the city's case (#78).
 // Signed in, the list is the user's own (issue #74), or Nothing here yet. Signed out, an empty state invites sign-in, with
 // Sign in with Google under it. That sign-in has no action waiting, so the user simply comes back here.
 
@@ -43,7 +43,7 @@ export function MyReports() {
             key={item.id}
             kind={item.kind}
             yours={hasReport}
-            reportedFixed={item.kind !== "Campaign" && reportedFixed(updates[item.id] ?? [])}
+            reportedResolved={item.kind !== "Campaign" && isSettled(updates[item.id]?.[0])}
             title={item.title}
             place={item.place}
             thumb={item.thumb}

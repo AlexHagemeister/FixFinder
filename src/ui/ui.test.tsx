@@ -28,19 +28,19 @@ describe("design system parts", () => {
     expect(container).not.toHaveTextContent(/submitted|received|resolved|in progress|latest update/i);
   });
 
-  it("shows the latest problem update under the sent line, green with a check only when it is marked fixed", () => {
+  it("shows the latest problem update under the sent line, green with a check only when it is marked Resolved", () => {
     render(
       <>
         <ReportStatus sent="Sent to Berkeley Public Works · Nov 12" update={{ text: "Still fills with water after rain.", byline: "Nov 16" }} />
-        <ReportStatus sent="Sent to Berkeley Public Works · Oct 28" update={{ text: "The street sign is back on its post.", byline: "Lena O. · Nov 6", fixed: true }} />
+        <ReportStatus sent="Sent to Berkeley Public Works · Oct 28" update={{ text: "The street sign is back on its post.", byline: "Lena O. · Nov 6", resolved: true }} />
       </>,
     );
     const open = screen.getByText("Still fills with water after rain.").closest(".ui-status-item");
-    const fixed = screen.getByText("The street sign is back on its post.").closest(".ui-status-item");
+    const resolved = screen.getByText("The street sign is back on its post.").closest(".ui-status-item");
     expect(open).not.toHaveClass("is-ok");
-    expect(fixed).toHaveClass("is-ok");
-    expect(screen.getAllByRole("img", { name: "Reported fixed" })).toHaveLength(1);
-    expect(fixed).toContainElement(screen.getByRole("img", { name: "Reported fixed" }));
+    expect(resolved).toHaveClass("is-ok");
+    expect(screen.getAllByRole("img", { name: "Reported resolved" })).toHaveLength(1);
+    expect(resolved).toContainElement(screen.getByRole("img", { name: "Reported resolved" }));
     expect(screen.getByText("Lena O. · Nov 6")).toBeInTheDocument();
   });
 
@@ -70,23 +70,23 @@ describe("design system parts", () => {
     expect(container.querySelectorAll(".ui-status-item")).toHaveLength(1);
   });
 
-  it("puts the photo from whoever reported it fixed beside the first one, labeled Before and After", () => {
+  it("puts the photo from whoever reported it resolved beside the first one, labeled Before and After", () => {
     render(<ReportPhoto src="/before.webp" after="/after.webp" />);
     expect(screen.getByRole("img", { name: "Photo of the problem" })).toHaveAttribute("src", "/before.webp");
-    expect(screen.getByRole("img", { name: "Photo after it was fixed" })).toHaveAttribute("src", "/after.webp");
+    expect(screen.getByRole("img", { name: "Photo after it was resolved" })).toHaveAttribute("src", "/after.webp");
     expect(screen.getByText("Before")).toBeInTheDocument();
     expect(screen.getByText("After")).toBeInTheDocument();
   });
 
-  it("shows a report row's status and date on one line: Sent, or Reported fixed in green", () => {
+  it("shows a report row's status and date on one line: Sent, or Reported resolved in green", () => {
     render(
       <>
         <ReportRow title="Pothole" place="2160 Shattuck Ave" date="Nov 14" />
-        <ReportRow title="Missing street sign" place="Hearst Ave & Oxford St" fixed date="Nov 6" />
+        <ReportRow title="Missing street sign" place="Hearst Ave & Oxford St" resolved date="Nov 6" />
       </>,
     );
     expect(screen.getByText("Sent · Nov 14")).not.toHaveClass("is-ok");
-    expect(screen.getByText("Reported fixed · Nov 6")).toHaveClass("ui-rstatus", "is-ok");
+    expect(screen.getByText("Reported resolved · Nov 6")).toHaveClass("ui-rstatus", "is-ok");
   });
 
   it("marks each step of the step list with its status", () => {
@@ -422,7 +422,7 @@ describe("the joined moment", () => {
   });
 });
 
-// Sent and It's fixed play the same beat as Joined (#92): the mark pops in while its check draws on, and what the user
+// Sent and It's resolved play the same beat as Joined (#92): the mark pops in while its check draws on, and what the user
 // just added rises into place. Without CSS nothing plays, so these check what each part asks ui.css to play.
 describe("the wins", () => {
   it("draws Sent's big green check only when the report was just sent", () => {
@@ -443,27 +443,27 @@ describe("the wins", () => {
   });
 
   it("plays the small green check's beat only when fresh, and names it when asked", () => {
-    const { container, rerender } = render(<CheckBadge fresh label="Reported fixed" />);
-    expect(screen.getByRole("img", { name: "Reported fixed" })).toHaveClass("ui-fixed-check", "is-fresh");
+    const { container, rerender } = render(<CheckBadge fresh label="Reported resolved" />);
+    expect(screen.getByRole("img", { name: "Reported resolved" })).toHaveClass("ui-resolved-check", "is-fresh");
     expect(container.querySelector(".ui-drawn-check")).not.toBeNull();
     rerender(<CheckBadge />);
-    expect(container.querySelector(".ui-fixed-check")).not.toHaveClass("is-fresh");
+    expect(container.querySelector(".ui-resolved-check")).not.toHaveClass("is-fresh");
     expect(container.querySelector(".ui-drawn-check")).toBeNull();
     expect(screen.queryByRole("img")).toBeNull();
   });
 
-  it("raises a fresh update into Report status after the sheet, with a fixed one's check drawing on", () => {
-    const fixed = { text: "It’s fixed", byline: "Dec 5", fixed: true };
-    const { container, rerender } = render(<ReportStatus sent="Sent to Berkeley Public Works · Nov 12" update={fixed} fresh afterSheet />);
-    const item = screen.getByText("It’s fixed").closest(".ui-status-item");
+  it("raises a fresh update into Report status after the sheet, with a resolved one's check drawing on", () => {
+    const resolved = { text: "It’s resolved", byline: "Dec 5", resolved: true };
+    const { container, rerender } = render(<ReportStatus sent="Sent to Berkeley Public Works · Nov 12" update={resolved} fresh afterSheet />);
+    const item = screen.getByText("It’s resolved").closest(".ui-status-item");
     expect(item).toHaveClass("ui-rise", "is-after-sheet");
-    expect(screen.getByRole("img", { name: "Reported fixed" })).toHaveClass("is-fresh");
+    expect(screen.getByRole("img", { name: "Reported resolved" })).toHaveClass("is-fresh");
     expect(container.querySelector(".ui-drawn-check")).not.toBeNull();
     // The sent line doesn't move: only the update arrived.
     expect(screen.getByText("Sent to Berkeley Public Works · Nov 12").closest(".ui-status-item")).not.toHaveClass("ui-rise");
-    rerender(<ReportStatus sent="Sent to Berkeley Public Works · Nov 12" update={fixed} />);
-    expect(screen.getByText("It’s fixed").closest(".ui-status-item")).not.toHaveClass("ui-rise");
-    expect(screen.getByRole("img", { name: "Reported fixed" })).not.toHaveClass("is-fresh");
+    rerender(<ReportStatus sent="Sent to Berkeley Public Works · Nov 12" update={resolved} />);
+    expect(screen.getByText("It’s resolved").closest(".ui-status-item")).not.toHaveClass("ui-rise");
+    expect(screen.getByRole("img", { name: "Reported resolved" })).not.toHaveClass("is-fresh");
   });
 
   it("raises a fresh report card into its place", () => {

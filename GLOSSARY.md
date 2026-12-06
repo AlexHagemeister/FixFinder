@@ -65,14 +65,17 @@ A responsible party's own record of a report once it has been received, often wi
 _Avoid_: ticket, request, issue
 
 **Report status**:
-What FixFinder knows about a report, in two states: sent, shown as where it went and the date ("Sent to Berkeley Public Works · Nov 26"), and Reported fixed, active only while the newest problem update is marked fixed. Responsible parties don't reply, so FixFinder can't follow the city's case and shows no steps; under the sent line it shows the latest problem update, if there is one. A report's card and its own page show the same Report status. FixFinder never says a report was received.
-_Avoid_: hearing back, follow-up, received, resolved, in progress
+What FixFinder knows about a report, in two states: sent, shown as where it went and the date ("Sent to Berkeley Public Works · Nov 26"), and Reported resolved, active only while the newest problem update is marked Resolved. Responsible parties don't reply, so FixFinder can't follow the city's case and shows no steps; under the sent line it shows the latest problem update, if there is one. A report's card and its own page show the same Report status. FixFinder never says a report was received.
+_Avoid_: hearing back, follow-up, received, in progress
 
 **Problem update**:
-A dated account of what someone saw about a problem. It can say the problem is still there, say it is gone, or describe what changed.
+A dated account of what someone saw about a problem. It can say the problem is still there, say it is Resolved, or describe what changed. Resolved is the one word for a problem that is taken care of, whether it was repaired or hauled away.
+_Avoid_: fixed, gone, still broken
+
+In code, the stored kind of a Resolved update is `"fixed"`, kept so updates saved before the word changed still count. It lives only in `RESOLVED` in `src/data/types.ts`; it is not another word for Resolved.
 
 **Settled**:
-A problem or rabble whose newest problem update says it is fixed or gone, so there is nothing left to check on or do. Any later update of another kind unsettles it. Near you drops a settled problem 7 days after it settled, Is this still there? never asks about one, neither Near you nor the problem's page offers Start a rabble on one, and neither Near you nor the rabble's page offers Join the rabble on one (a member keeps the Joined chip and can still leave). Used in code and conversation, not on screen.
+A problem or rabble whose newest problem update says it is Resolved, so there is nothing left to check on or do. Any later update of another kind unsettles it. Near you drops a settled problem 7 days after it settled, Is this still there? never asks about one, neither Near you nor the problem's page offers Start a rabble on one, and neither Near you nor the rabble's page offers Join the rabble on one (a member keeps the Joined chip and can still leave). Used in code and conversation, not on screen.
 
 ## Screens and flows
 
@@ -114,7 +117,7 @@ The bar at the bottom of the main screens (Home, My activity, and Settings), wit
 _Avoid_: nav bar, menu, bottom bar
 
 **My activity**:
-The tab and screen that lists the problems the signed-in user reported and the rabbles and campaigns they are in (joined or started, and not left), from the shared demo data. A card shows no status of its own; a report whose newest problem update is marked fixed gets the Fixed chip. Signed out, it asks the user to sign in; signed in with nothing yet, it says "Nothing here yet". Home's Your latest reports holds reports only, so it keeps its name.
+The tab and screen that lists the problems the signed-in user reported and the rabbles and campaigns they are in (joined or started, and not left), from the shared demo data. A card shows no status of its own; a report whose newest problem update is marked Resolved gets the Resolved chip. Signed out, it asks the user to sign in; signed in with nothing yet, it says "Nothing here yet". Home's Your latest reports holds reports only, so it keeps its name.
 _Avoid_: My reports (it holds rabbles and campaigns too)
 
 **Report detail**:

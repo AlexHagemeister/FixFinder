@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router";
-import type { DataRouteName } from "../data/types.ts";
+import { isSettled, type DataRouteName } from "../data/types.ts";
 import { useReportFlow } from "../flow/flow-context.ts";
 import { currentDevice, isStandalone } from "../install/device.ts";
 import { HomeScreenSteps, homeScreenStepsSeen, markHomeScreenStepsSeen } from "../install/HomeScreenSteps.tsx";
@@ -85,8 +85,8 @@ export function Home() {
   // Is this still there?: the Worker's pick, or the problem the user just answered, held with Undo until they leave Home.
   const { asked: stillThere, ...confirmation } = useAskedAbout(picked);
   const stillThereId = stillThere?.id ?? "";
-  // Once the newest update says it's fixed, the row says so instead of asking again (Nielsen 1).
-  const stillThereFix = updates[stillThereId]?.[0]?.kind === "fixed" ? updates[stillThereId][0] : undefined;
+  // Once the newest update says it's Resolved, the row says so instead of asking again (Nielsen 1).
+  const stillThereResolved = isSettled(updates[stillThereId]?.[0]) ? updates[stillThereId][0] : undefined;
   useEffect(() => {
     if (hash === "#near-you") nearbySection.current?.scrollIntoView?.();
   }, [hash]);
@@ -165,7 +165,7 @@ export function Home() {
                 key={item.id}
                 kind={item.kind}
                 yours={Boolean(item.yourReport)}
-                reportedFixed={item.kind !== "Campaign" && updates[item.id]?.[0]?.kind === "fixed"}
+                reportedResolved={item.kind !== "Campaign" && isSettled(updates[item.id]?.[0])}
                 title={item.title}
                 place={item.distanceMiles === undefined ? item.place : `${item.place} · ${item.distanceMiles} mi`}
                 thumb={item.thumb}
@@ -213,8 +213,8 @@ export function Home() {
           <Row
             title={stillThere.category}
             photo={stillThere.photo}
-            meta={stillThereFix
-              ? `${stillThere.location} · Reported fixed · ${formatDate(stillThereFix.updatedAt)}`
+            meta={stillThereResolved
+              ? `${stillThere.location} · Reported resolved · ${formatDate(stillThereResolved.updatedAt)}`
               : `${stillThere.location} · reported ${stillThere.when}`}
             onOpen={() => navigate(`/${stillThere.kind.toLowerCase()}/${stillThere.id}`, { state: FROM_HOME })}
             action={<UpdateAction saved={confirmation.saved} played={confirmation.played} onAdd={() => setAddingUpdate(true)} onUndo={confirmation.undo} />}

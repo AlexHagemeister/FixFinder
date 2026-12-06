@@ -12,7 +12,7 @@ export type FeedKind = "Rabble" | "Campaign" | "Problem";
 export function FeedCard({
   kind,
   yours,
-  reportedFixed,
+  reportedResolved,
   title,
   place,
   thumb,
@@ -25,8 +25,8 @@ export function FeedCard({
   kind: FeedKind;
   /** The user's own report is part of it. */
   yours?: boolean;
-  /** The newest problem update marks it fixed (Report status: Reported fixed), so a green Fixed chip shows. */
-  reportedFixed?: boolean;
+  /** The newest problem update marks it Resolved (Report status: Reported resolved), so a green Resolved chip shows. */
+  reportedResolved?: boolean;
   title: ReactNode;
   place: ReactNode;
   thumb?: string;
@@ -44,10 +44,10 @@ export function FeedCard({
         <span className="ui-grow">
           <span className="ui-feed-tags">
             <Chip tone="kind">{kind}</Chip>
-            {reportedFixed && (
+            {reportedResolved && (
               <Chip tone="ok">
                 <CheckBadge size={10} strokeWidth={2} />
-                Fixed
+                Resolved
               </Chip>
             )}
             {yours && <Chip tone="yours">Your report</Chip>}

@@ -11,7 +11,7 @@ The older screens still use the classes in `src/styles.css`, but those classes' 
 
 ## Rules
 
-1. **Each color has one job.** Blue (`--ui-accent`): things you can tap, plus the one highlighted word in Home's headline. Amber (`--ui-notice`): something needs the user; never red, nothing here is dangerous. Green (`--ui-success`): a step worked or a problem was fixed. Grey Sample chip: an answer from the stand-in (`bun run dev`). Everything else is greys.
+1. **Each color has one job.** Blue (`--ui-accent`): things you can tap, plus the one highlighted word in Home's headline. Amber (`--ui-notice`): something needs the user; never red, nothing here is dangerous. Green (`--ui-success`): a step worked or a problem was resolved. Grey Sample chip: an answer from the stand-in (`bun run dev`). Everything else is greys.
 2. **One primary button per screen**, at the bottom: the step forward. The quieter choice is a text button under it. No solid blocks of color and no glow.
 3. **A card is something that opens.** It gets an edge and a chevron. Anything that doesn't open sits on the page, in rows split by thin lines.
 4. **Lines are thin.** Dividers and card edges are 1 px in faint greys; button edges are a hairline (`--ui-hair`) in the stronger grey, so buttons still read as buttons.
@@ -44,11 +44,11 @@ The older screens still use the classes in `src/styles.css`, but those classes' 
 | A report on its own | `ReportCard` (in a `Carousel` on Home). Its `ReportStatus` sits below the photo, compact: where it was sent and when, then the latest problem update. `fresh` on the report just sent, on the Home that Sent's Done opened: it rises into its place. |
 | The way from a carousel to the full list | `SeeAllCard`, last in the `Carousel` |
 | A section with nothing in it yet | `EmptyState` (`icon`, `title`, and the next step as its children), in place of the section's list. Signed out, the next step is Sign in with Google; never sample content in its place |
-| A photo at the top of its own page (Report detail, rabble, campaign, problem) | `ReportPhoto` (`photos` for a count, no `src` for an empty box, `after` for Before and After side by side once fixed) |
-| A report in a list | `ReportRow` in a `Group` (one status line: Sent and the date, or Reported fixed with `fixed`) |
-| A problem, rabble, or campaign in a feed (Near you, My activity) | `FeedCard` in a `Feed`; `header` at the top of its own page. Set `reportedFixed` to show the green Fixed chip while the newest problem update marks it fixed; there is no other status. |
+| A photo at the top of its own page (Report detail, rabble, campaign, problem) | `ReportPhoto` (`photos` for a count, no `src` for an empty box, `after` for Before and After side by side once resolved) |
+| A report in a list | `ReportRow` in a `Group` (one status line: Sent and the date, or Reported resolved with `resolved`) |
+| A problem, rabble, or campaign in a feed (Near you, My activity) | `FeedCard` in a `Feed`; `header` at the top of its own page. Set `reportedResolved` to show the green Resolved chip while the newest problem update marks it Resolved; there is no other status. |
 | One report summed up, not opening (Sent) | `SummaryRow` in `Rows` |
-| Report status: where a report was sent and when, then the latest problem update (green check and green text once it is marked fixed). No steps: FixFinder can't see the city's case | `ReportStatus` (`compact` on a card, where `sentOn` gets its own line). On a page, `action` (Add update) and `history` (the Problem updates link) sit under it. `fresh` (with `afterSheet` when it came from the Add update sheet) on the update the user just added: it rises in, and a fixed one's `CheckBadge` plays its beat |
+| Report status: where a report was sent and when, then the latest problem update (green check and green text once it is marked Resolved). No steps: FixFinder can't see the city's case | `ReportStatus` (`compact` on a card, where `sentOn` gets its own line). On a page, `action` (Add update) and `history` (the Problem updates link) sit under it. `fresh` (with `afterSheet` when it came from the Add update sheet) on the update the user just added: it rises in, and a resolved one's `CheckBadge` plays its beat |
 | All reports and updates, in date order (Problem updates) | `HistoryTimeline` |
 | What FixFinder is doing | `StepList` (a step's `action`, like Edit, sits on its right). A step that finishes while it shows pops its check in and fills its line down |
 | Steps the user takes elsewhere | `NumberedSteps` |
@@ -63,7 +63,7 @@ The older screens still use the classes in `src/styles.css`, but those classes' 
 | A count the user just changed (joined, left) | `Count` (`play` right after the tap, `from` when a page was opened by the change, `afterSheet` for Leave) |
 | One thing turning into another where it sits (Join into Joined, Problem into Rabble) | `Swap` (`id` is what shows, `play` after the tap, `from` on arrival) |
 | A check for "that worked" that draws itself on | `DrawnCheck` (green from where it sits) |
-| The small green check in a disc: a problem marked fixed, a report saved | `CheckBadge` (`fresh` right after the user made it so: it pops in while its check draws on; `label` when the text beside it doesn't say what it means) |
+| The small green check in a disc: a problem marked Resolved, a report saved | `CheckBadge` (`fresh` right after the user made it so: it pops in while its check draws on; `label` when the text beside it doesn't say what it means) |
 | A part that comes and goes (a sheet, a toast, a menu) and should leave the way it came | `usePresence(open, content)`: render while `present`, set `data-state` and `ref`, and give it an exit keyframe on `[data-state="closing"]` in `ui.css` |
 | A piece that settles while its part shows (a step getting its check) and should arrive once | `useArrival()`: `arrived(key, settled)` is true only for what settled after the part mounted; put a class on it and give that class its arrival in `ui.css` |
 | One thing shown in two layouts of the same screen (Result's photo: its card while FixFinder works, full width with the answer) | `useMorph(key)`: put its ref on the element in each layout (`ReportPhoto` takes `ref`); the new one grows from the old one's box and corners. `key` (the photo's URL) keeps one photo from turning into another |

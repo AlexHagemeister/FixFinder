@@ -154,16 +154,16 @@ describe("Rabble, campaign, and problem pages", () => {
     expect(comments.getAllByText("Same again.")[0]!.closest(".ui-row")).toHaveClass("ui-rise");
   });
 
-  it("shows Before and After on a fixed report while its newest update is the fix", async () => {
+  it("shows Before and After on a resolved report while its newest update is the Resolved one", async () => {
     await renderAt("/reports/hearst-street-sign");
     expect(screen.getByText("Before")).toBeInTheDocument();
-    expect(screen.getByRole("img", { name: "Photo after it was fixed" })).toBeInTheDocument();
+    expect(screen.getByRole("img", { name: "Photo after it was resolved" })).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: "Add update" }));
     const form = within(screen.getByRole("dialog", { name: "Add update" }));
-    fireEvent.click(form.getByRole("button", { name: "Still broken" }));
+    fireEvent.click(form.getByRole("button", { name: "Still there" }));
     fireEvent.click(form.getByRole("button", { name: "Submit update" }));
-    expect(screen.queryByRole("img", { name: "Photo after it was fixed" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("img", { name: "Photo after it was resolved" })).not.toBeInTheDocument();
     expect(screen.getByRole("img", { name: "Photo of the problem" })).toBeInTheDocument();
   });
 
@@ -208,14 +208,14 @@ describe("Rabble, campaign, and problem pages", () => {
   });
 
   it("a settled problem's page offers no Start a rabble until a later update unsettles it", async () => {
-    // The Missing street sign was fixed 2 days ago (seed), and it isn't Maya's report.
+    // The Missing street sign was resolved 2 days ago (seed), and it isn't Maya's report.
     worker.signIn("seed-maya");
     await renderAt("/problem/hearst-street-sign");
     expect(screen.queryByRole("button", { name: "Start a rabble" })).not.toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: "Add update" }));
     const form = within(screen.getByRole("dialog", { name: "Add update" }));
-    fireEvent.click(form.getByRole("button", { name: "Still broken" }));
+    fireEvent.click(form.getByRole("button", { name: "Still there" }));
     fireEvent.click(form.getByRole("button", { name: "Submit update" }));
     expect(await screen.findByRole("button", { name: "Start a rabble" })).toBeInTheDocument();
   });
@@ -232,7 +232,7 @@ describe("Rabble, campaign, and problem pages", () => {
       await waitFor(() => expect(screen.queryByRole("dialog", { name: "Add update" })).not.toBeInTheDocument());
     };
 
-    await saveUpdate("It’s fixed");
+    await saveUpdate("It’s resolved");
     expect(screen.queryByRole("button", { name: "Join the rabble" })).not.toBeInTheDocument();
     // Nothing left to rally around, so not File your own report either.
     expect(screen.queryByRole("button", { name: "File your own report" })).not.toBeInTheDocument();
@@ -242,7 +242,7 @@ describe("Rabble, campaign, and problem pages", () => {
     await act(() => router.navigate("/rabble/shattuck-rose-pothole"));
     await screen.findByRole("region", { name: "Report status" });
     expect(screen.queryByRole("button", { name: "Join the rabble" })).not.toBeInTheDocument();
-    await saveUpdate("Still broken");
+    await saveUpdate("Still there");
     expect(await screen.findByRole("button", { name: "Join the rabble" })).toBeInTheDocument();
   });
 
@@ -251,7 +251,7 @@ describe("Rabble, campaign, and problem pages", () => {
     await renderAt("/rabble/university-bus-shelter");
     fireEvent.click(screen.getByRole("button", { name: "Add update" }));
     const form = within(screen.getByRole("dialog", { name: "Add update" }));
-    fireEvent.click(form.getByRole("button", { name: "It’s fixed" }));
+    fireEvent.click(form.getByRole("button", { name: "It’s resolved" }));
     fireEvent.click(form.getByRole("button", { name: "Submit update" }));
     await waitFor(() => expect(screen.queryByRole("dialog", { name: "Add update" })).not.toBeInTheDocument());
 
