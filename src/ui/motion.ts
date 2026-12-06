@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 
 /**
  * Keeps a part on screen while it plays its exit, so a sheet slides down and a toast fades out instead of vanishing
- * (Nielsen 4). The one exit mechanism for every part that leaves: Sheet, Toast, and the photo menu's scrim use it, and
+ * (Nielsen 4). The one exit mechanism for every part that leaves: Sheet and Toast use it, and
  * so should anything new that comes and goes.
  *
  * Render the part while `present`, put `ref` on the element whose exit is the longest, and set

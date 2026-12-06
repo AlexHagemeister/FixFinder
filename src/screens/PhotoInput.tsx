@@ -5,8 +5,9 @@ export type PhotoSource = "camera" | "library";
 
 // The hidden file input behind a photo button. A visible button calls `click()` on it, inside the tap, so the phone
 // opens its camera or its photo picker. The photo stays on the phone. With `source="camera"` (the default) the input
-// asks for the rear camera: Result's Retake photo uses it. With `source="library"` it leaves that out, so the phone
-// shows its own menu to take a photo or choose one (on a computer, the file picker): the camera button uses it.
+// asks for the rear camera, as Result's Retake photo does. With `source="library"` it leaves that out, so the phone
+// shows its own menu to take a photo or choose one (on a computer, the file picker), as the camera button does. Other
+// photo buttons, like Start a campaign's, pick whichever fits.
 export function PhotoInput({
   ref,
   onPick,
