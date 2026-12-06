@@ -156,8 +156,8 @@ export function Home() {
         )}
         <Feed label="Nearby problems, rabbles, and campaigns">
           {nearby.map((item) => {
-            // Start a rabble isn't offered on the user's own problem, as on the problem's own page.
-            const offered = item.kind !== "Problem" || canStartRabble(item);
+            // Start a rabble isn't offered on the user's own problem or a settled one, as on the problem's own page.
+            const offered = item.kind !== "Problem" || canStartRabble(item, updates[item.id] ?? []);
             const action = item.kind === "Problem" ? "Start a rabble" : item.kind === "Rabble" ? "Join the rabble" : "Join campaign";
             return (
               <FeedCard
