@@ -1,7 +1,7 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState, type FormEvent } from "react";
 import { Navigate, useParams } from "react-router";
 import { formatDate, updateText, type ProblemUpdate } from "../rabbles/updates.ts";
-import { useRabbleSession } from "../rabbles/RabbleSession.tsx";
+import { useRabbleSession, type StillThere } from "../rabbles/RabbleSession.tsx";
 import {
   Button, ButtonPair, Checkbox, HistoryTimeline, Notice, ReportStatus, Screen, SectionHead, Sheet, Small, Swap, TextArea, Title,
   useArrival, type HistoryEntry, type LatestUpdate,
@@ -159,6 +159,24 @@ export function ProblemUpdateEditor({ open, problemId, onClose, onSave }: {
       </form>
     </Sheet>
   );
+}
+
+/**
+ * Home's Is this still there?: the problem it asks about, with its Add update and Undo. Once the user saves an update,
+ * the row keeps that problem, with Undo, even after the reload brings the next pick, so the answer doesn't vanish under
+ * their thumb (Nielsen 1, 3). Home drops it on leaving; the next visit asks about the next problem.
+ */
+export function useAskedAbout(stillThere: StillThere | null) {
+  const [held, setHeld] = useState<StillThere | null>(null);
+  const asked = held && held.id !== stillThere?.id ? held : stillThere;
+  const confirmation = useUpdateConfirmation(asked?.id ?? "", "home");
+
+  function save(updateId: string) {
+    setHeld(asked);
+    confirmation.onSave(updateId);
+  }
+
+  return { asked, ...confirmation, onSave: save };
 }
 
 /**

@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { wholeText } from "../test/text.ts";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -199,6 +199,43 @@ describe("Home", () => {
 
     fireEvent.click(check.getByRole("button", { name: "Undo" }));
     expect(check.getByText(/· reported /)).toBeInTheDocument();
+  });
+
+  it("keeps the answered Is this still there? row, with Undo, until you leave Home, then asks about the next problem", async () => {
+    const worker = fakeWorker({ user: null });
+    await renderHome();
+    const check = () => within(screen.getByRole("region", { name: "Is this still there?" }));
+    const askedTitle = () => check().getByRole("button", { name: /reported|Reported fixed/ }).textContent;
+    const first = askedTitle();
+
+    fireEvent.click(check().getByRole("button", { name: "Add update" }));
+    const editor = within(screen.getByRole("dialog", { name: "Add update" }));
+    fireEvent.click(editor.getByRole("button", { name: "Still broken" }));
+    fireEvent.click(editor.getByRole("button", { name: "Submit update" }));
+    // The reload after the save brings the Worker's next pick; the answered row stays, with Undo and the confirmation.
+    const feedLoads = () => worker.calls.filter((call) => call === "GET /api/data/feed").length;
+    const before = feedLoads();
+    await waitFor(() => expect(feedLoads()).toBeGreaterThan(before));
+    await act(async () => {});
+    expect(askedTitle()).toBe(first);
+    expect(check().getByRole("button", { name: "Undo" })).toBeInTheDocument();
+    expect(check().getByRole("status")).toHaveTextContent("Thanks for checking. Update saved.");
+
+    // Undo keeps the same row, with Add update back on it.
+    fireEvent.click(check().getByRole("button", { name: "Undo" }));
+    expect(askedTitle()).toBe(first);
+    expect(check().getByRole("button", { name: "Add update" })).toBeInTheDocument();
+
+    // Answer again, leave Home, and come back: the next problem.
+    fireEvent.click(check().getByRole("button", { name: "Add update" }));
+    fireEvent.click(within(screen.getByRole("dialog", { name: "Add update" })).getByRole("button", { name: "Still broken" }));
+    fireEvent.click(within(screen.getByRole("dialog", { name: "Add update" })).getByRole("button", { name: "Submit update" }));
+    await waitFor(() => expect(feedLoads()).toBeGreaterThan(before + 1));
+    fireEvent.click(screen.getByRole("link", { name: "My activity" }));
+    await screen.findByRole("heading", { name: "My activity" });
+    fireEvent.click(screen.getByRole("link", { name: "Home" }));
+    await waitFor(() => expect(askedTitle()).not.toBe(first));
+    expect(check().getByRole("button", { name: "Add update" })).toBeInTheDocument();
   });
 
   it("keeps a problem update from Home in date order after starting a rabble", async () => {
