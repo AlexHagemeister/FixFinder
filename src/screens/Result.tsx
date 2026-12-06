@@ -309,7 +309,7 @@ export function Result() {
         {unshownUrl === photo.url ? (
           <div ref={photoRef} className="ui-detail-photo" role="img" aria-label={photoLabel} />
         ) : (
-          <ReportPhoto ref={photoRef} src={photo.url} alt={photoLabel} scanning={!photoProblem} onError={() => setUnshownUrl(photo.url)} />
+          <ReportPhoto ref={photoRef} src={photo.url} alt={photoLabel} scanning={!photoProblem && !rabbleReport} onError={() => setUnshownUrl(photo.url)} />
         )}
         <Title>Working on your report</Title>
         <StepList

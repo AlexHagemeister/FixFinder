@@ -276,6 +276,9 @@ describe("Rabble, campaign, and problem pages", () => {
     expect(choice.getByText(/Shattuck & Rose/)).toBeInTheDocument();
     fireEvent.click(choice.getByRole("button", { name: "Use the rabble’s photo" }));
 
+    // Nothing reads the photo in a rabble report, so Result runs no scanning sweep over it while it works.
+    expect(await screen.findByRole("heading", { name: "Working on your report" }, WAIT)).toBeInTheDocument();
+    expect(document.querySelector(".is-scanning")).toBeNull();
     expect(await screen.findByText("Location from the rabble", undefined, WAIT)).toBeInTheDocument();
     expect(router.state.location.pathname).toBe("/result");
     expect(screen.getByText("Shattuck & Rose")).toBeInTheDocument();
