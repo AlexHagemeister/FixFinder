@@ -72,7 +72,7 @@ _Avoid_: hearing back, follow-up, received, resolved, in progress
 A dated account of what someone saw about a problem. It can say the problem is still there, say it is gone, or describe what changed.
 
 **Settled**:
-A problem or rabble whose newest problem update says it is fixed or gone, so there is nothing left to check on or do. Any later update of another kind unsettles it. Near you drops a settled problem 7 days after it settled, and Is this still there? never asks about one. Used in code and conversation, not on screen.
+A problem or rabble whose newest problem update says it is fixed or gone, so there is nothing left to check on or do. Any later update of another kind unsettles it. Near you drops a settled problem 7 days after it settled, Is this still there? never asks about one, and neither Near you nor the problem's page offers Start a rabble on one. Used in code and conversation, not on screen.
 
 ## Screens and flows
 

@@ -207,6 +207,19 @@ describe("Rabble, campaign, and problem pages", () => {
     expect(screen.queryByText(wholeText(/2 joined/))).not.toBeInTheDocument();
   });
 
+  it("a settled problem's page offers no Start a rabble until a later update unsettles it", async () => {
+    // The Missing street sign was fixed 2 days ago (seed), and it isn't Maya's report.
+    worker.signIn("seed-maya");
+    await renderAt("/problem/hearst-street-sign");
+    expect(screen.queryByRole("button", { name: "Start a rabble" })).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Add update" }));
+    const form = within(screen.getByRole("dialog", { name: "Add update" }));
+    fireEvent.click(form.getByRole("button", { name: "Still broken" }));
+    fireEvent.click(form.getByRole("button", { name: "Submit update" }));
+    expect(await screen.findByRole("button", { name: "Start a rabble" })).toBeInTheDocument();
+  });
+
   it("adds a report to a newly joined rabble after the user confirms filing", async () => {
     const { position, createObjectURL } = stubReportPhoto();
     const describePhoto = vi.spyOn(photoReader, "describePhoto");

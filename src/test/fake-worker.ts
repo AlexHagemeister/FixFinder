@@ -7,6 +7,7 @@
 
 import { vi } from "vitest";
 import {
+  isSettled,
   photoPath,
   type AddUpdateRequest, type CampaignComment, type CampaignDetail, type FeedItem, type FiledReport, type JoinRequest,
   type LocationDetailData, type MyActivity, type ProblemDetail, type ProblemUpdate, type RecordReportRequest,
@@ -206,8 +207,7 @@ export function fakeWorker({ user = "seed-sam" }: FakeWorkerOptions = {}): FakeW
 
   /** As worker/data/index.ts picks it, without a position: the one nobody has checked on for longest. */
   function stillThere(items: FeedItem[]): FeedItem | null {
-    const candidates = items.filter((item) => item.kind !== "Campaign" && !item.yourReport
-      && item.latestUpdate?.kind !== "fixed" && item.latestUpdate?.kind !== "gone");
+    const candidates = items.filter((item) => item.kind !== "Campaign" && !item.yourReport && !isSettled(item.latestUpdate));
     const lastChecked = (item: FeedItem) => item.latestUpdate?.createdAt ?? item.createdAt;
     return candidates.reduce<FeedItem | null>((best, item) => (!best || lastChecked(item) < lastChecked(best) ? item : best), null);
   }
