@@ -9,12 +9,13 @@ import "@fontsource/plus-jakarta-sans/latin-800.css";
 import "./ui.css";
 
 export { ActionButton, BackButton, Button, ButtonPair, ExternalLink, PhotoOverlayButton } from "./Button.tsx";
-export { BigMark, Chip, Notice, Toast } from "./Feedback.tsx";
+export { BigMark, Chip, Notice, Toast, ToastProvider, useToast } from "./Feedback.tsx";
 export { Icon, ICON_NAMES, type IconName } from "./Icon.tsx";
 export { Checkbox, TextArea, TextInput } from "./Inputs.tsx";
 export { Feed, FeedCard, type FeedKind } from "./FeedCard.tsx";
+export { Count, DrawnCheck, JoinedChip, Swap } from "./Joined.tsx";
 export { Field, Group, GroupRow, Row, Rows, SummaryRow, Thumb } from "./Lists.tsx";
-export { useAppear, usePresence } from "./motion.ts";
+export { useAppear, useEntry, usePresence } from "./motion.ts";
 export { Dock, PhotoButton } from "./Navigation.tsx";
 export { Carousel, EmptyState, HistoryTimeline, ReportCard, ReportPhoto, ReportRow, ReportStatus, SeeAllCard, type HistoryEntry, type LatestUpdate } from "./Report.tsx";
 export { BrandRow, Screen, TopBar } from "./Screen.tsx";

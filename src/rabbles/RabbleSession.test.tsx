@@ -1,4 +1,5 @@
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { wholeText } from "../test/text.ts";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { FeedItem, ProblemDetail, ProblemUpdate } from "../data/types.ts";
@@ -124,10 +125,10 @@ describe("RabbleSession with the Worker's data", () => {
     fireEvent.click(await nearby.findByRole("button", { name: "Join campaign: A fountain at the park" }));
     // No "joined" flash that gets taken back: the prompt asks first.
     expect(screen.getByRole("dialog", { name: "Sign in to join the campaign" })).toBeInTheDocument();
-    expect(nearby.getByText("8 joined")).toBeInTheDocument();
+    expect(nearby.getByText(wholeText("8 joined"))).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Not now" }));
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
-    expect(nearby.getByText("8 joined")).toBeInTheDocument();
+    expect(nearby.getByText(wholeText("8 joined"))).toBeInTheDocument();
     expect(calls("/api/data/joins")).toHaveLength(0);
   });
 
@@ -137,8 +138,8 @@ describe("RabbleSession with the Worker's data", () => {
     const nearby = within(await screen.findByRole("region", { name: "Near you" }));
     await waitFor(() => expect(calls("/api/data/me", "GET").length).toBeGreaterThan(0));
     fireEvent.click(await nearby.findByRole("button", { name: "Join campaign: A fountain at the park" }));
-    expect(nearby.getByText("9 joined")).toBeInTheDocument();
-    await waitFor(() => expect(nearby.getByText("8 joined")).toBeInTheDocument());
+    expect(nearby.getByText(wholeText("9 joined"))).toBeInTheDocument();
+    await waitFor(() => expect(nearby.getByText(wholeText("8 joined"))).toBeInTheDocument());
     expect(calls("/api/data/joins")).toHaveLength(1);
     expect(await screen.findByRole("dialog", { name: "Sign in to join the campaign" })).toBeInTheDocument();
   });

@@ -27,20 +27,8 @@ export function usePresence<T, E extends HTMLElement = HTMLDivElement>(open: boo
   useLayoutEffect(() => {
     if (!closing) return;
     // Read now, after data-state flipped: these are the exit's animations. An entry still playing was replaced by them,
-    // so its cancel can't end the exit early.
-    const exits = ref.current ? playing(ref.current) : [];
-    if (exits.length === 0) {
-      setPresent(false);
-      return;
-    }
-    let current = true;
-    // `finished` rejects when an animation is cancelled (a reopen), which ends the wait too.
-    void Promise.allSettled(exits.map((animation) => animation.finished)).then(() => {
-      if (current) setPresent(false);
-    });
-    return () => {
-      current = false;
-    };
+    // so its cancel can't end the exit early. A reopen cancels the exit, which ends the wait too.
+    return whenPlayed(ref.current, () => setPresent(false));
   }, [closing]);
 
   return {
@@ -52,9 +40,53 @@ export function usePresence<T, E extends HTMLElement = HTMLDivElement>(open: boo
   };
 }
 
-function playing(element: HTMLElement) {
+/** The animations playing on an element now, and on everything inside it with `subtree`. */
+function running(element: Element, subtree = false) {
   if (typeof element.getAnimations !== "function") return [];
-  return element.getAnimations().filter((animation) => animation.playState === "running" || animation.pending);
+  return element.getAnimations({ subtree }).filter((animation) => animation.playState === "running" || animation.pending);
+}
+
+/** Calls `done` once the animations playing on `element` now (and inside it, with `subtree`) have finished, or at once
+ * when nothing plays (no CSS, as in tests). Returns a cancel for an effect's cleanup. No timers: the CSS owns the timing. */
+function whenPlayed(element: Element | null, done: () => void, subtree = false) {
+  let current = true;
+  const finish = () => {
+    if (current) done();
+  };
+  const animations = element ? running(element, subtree) : [];
+  // `finished` rejects when an animation is cancelled (the part left early), which ends the wait too.
+  if (animations.length === 0) finish();
+  else void Promise.allSettled(animations.map((animation) => animation.finished)).then(finish);
+  return () => {
+    current = false;
+  };
+}
+
+/**
+ * A part's entry beat: the moment that says "that worked", like the Joined chip popping in while its check draws on.
+ * With `play`, put `ref` on the part and give it its entry animations while `playing`; `onDone` runs once they have all
+ * finished (the part's and everything inside it), so a screen can hold what comes next, like the report sheet after a
+ * join, until the beat has played. Without `play`, nothing plays and `onDone` runs at once. Only on mount: a part
+ * plays its beat when it arrives, never again while it stays.
+ */
+export function useEntry<E extends Element = HTMLSpanElement>(play: boolean, onDone?: () => void) {
+  const [playing, setPlaying] = useState(play);
+  const ref = useRef<E>(null);
+  const done = useRef(onDone);
+  done.current = onDone;
+  // A layout effect, so a part with nothing to play settles before the screen paints.
+  useLayoutEffect(() => whenPlayed(play ? ref.current : null, () => {
+    setPlaying(false);
+    done.current?.();
+  }, true), []);
+  return { ref, playing };
+}
+
+/** Removes a leaving layer (Swap) once its exit has played, or at once with nothing to play. */
+export function useLeave<E extends Element = HTMLSpanElement>(onDone: () => void) {
+  const ref = useRef<E>(null);
+  useLayoutEffect(() => whenPlayed(ref.current, onDone), []);
+  return ref;
 }
 
 /**

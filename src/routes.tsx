@@ -2,6 +2,7 @@ import type { RouteObject } from "react-router";
 import { ReportFlow } from "./flow/ReportFlow.tsx";
 import { RabbleSession } from "./rabbles/RabbleSession.tsx";
 import { SignIn } from "./signin/SignIn.tsx";
+import { ToastProvider } from "./ui/index.ts";
 import { DescribeYourself } from "./screens/DescribeYourself.tsx";
 import { CheckReport } from "./screens/CheckReport.tsx";
 import { Home } from "./screens/Home.tsx";
@@ -18,11 +19,11 @@ import { StartCampaign } from "./screens/StartCampaign.tsx";
 import { TabScreens } from "./screens/TabBar.tsx";
 
 // One entry per screen. ReportFlow wraps them all and holds the report in progress. SignIn, around it, holds the
-// sign-in prompt and picks an action back up after Google. The main screens sit inside
+// sign-in prompt and picks an action back up after Google. ToastProvider, around that, is the app's one toast slot. The main screens sit inside
 // TabScreens, which adds the tab bar. The report flow's screens sit outside it, so the tab bar hides during a report.
 export const routes: RouteObject[] = [
   {
-    element: <RabbleSession><SignIn><ReportFlow /></SignIn></RabbleSession>,
+    element: <RabbleSession><ToastProvider><SignIn><ReportFlow /></SignIn></ToastProvider></RabbleSession>,
     children: [
       {
         element: <TabScreens />,

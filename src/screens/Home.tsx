@@ -11,11 +11,12 @@ import { joinAction, startRabbleAction } from "../signin/actions.ts";
 import { useSignIn } from "../signin/SignIn.tsx";
 import { SignInButton } from "../signin/SignInButton.tsx";
 import {
-  BrandRow, Button, Carousel, Chip, Display, Feed, FeedCard, Group, GroupRow, Highlight, Notice, ReportCard, Row, Rows, Screen,
-  SectionHead, SeeAllCard, EmptyState,
+  BrandRow, Button, Carousel, Count, Display, Feed, FeedCard, JoinedChip, Group, GroupRow, Highlight, Notice, ReportCard, Row, Rows, Screen,
+  SectionHead, SeeAllCard, EmptyState, Swap,
 } from "../ui/index.ts";
 import { latestUpdate, ProblemUpdateEditor, UpdateAction, UpdateConfirmation, useUpdateConfirmation } from "./ProblemUpdates.tsx";
 import { Unreachable } from "./Unreachable.tsx";
+import type { CommunityEntry } from "./Rabble.tsx";
 import type { OpenedFrom } from "./use-back.ts";
 
 // Home: the first screen. The headline says what FixFinder is for; the camera button in the dock below starts a
@@ -49,6 +50,9 @@ export function Home() {
   const nearbySection = useRef<HTMLElement>(null);
   const [addingUpdate, setAddingUpdate] = useState(false);
   const [stepsOpen, setStepsOpen] = useState(false);
+  // The card the user just joined from, so its Join turns into Joined in front of them (only a tap plays it, never a
+  // reload). Cleared once the beat has played.
+  const [justJoined, setJustJoined] = useState<string | null>(null);
   // Home still loading, the can't-reach notice, a notice, a report in progress, a sign-in being picked back up, or
   // another sheet keeps the steps from opening.
   const stepsBlocked = !ready || unreachable || Boolean(notice) || photo !== null || checkingReturn || returned !== null || addingUpdate;
@@ -145,24 +149,35 @@ export function Home() {
                 place={item.distanceMiles === undefined ? item.place : `${item.place} · ${item.distanceMiles} mi`}
                 thumb={item.thumb}
                 photos={communityPhotoCount(item, filedReports)}
-                count={item.joined === undefined ? reportsLabel(item.reportCount ?? item.posts.length) : `${item.joined} joined`}
+                count={item.joined === undefined
+                  ? reportsLabel(item.reportCount ?? item.posts.length)
+                  : <><Count value={item.joined} play={justJoined === item.id} /> joined</>}
                 countIcon={item.joined === undefined ? "list" : "user"}
                 onOpen={() => navigate(itemPath(item), { state: FROM_HOME })}
-                end={item.joinedByYou ? <span role="status"><Chip tone="ok" icon="check">Joined</Chip></span> : (
-                  <Button variant="outline" aria-label={`${action}: ${item.title}`} onClick={() => {
-                    // Signed out, the sign-in prompt asks first, and the user lands back here in Near you after Google.
-                    if (item.kind === "Problem") {
-                      guard({ action: startRabbleAction(item.id), after: "/#near-you" }, () => {
-                        startRabble(item);
-                        navigate(`/rabble/${item.id}`, { state: { ...FROM_HOME, offerReport: true } });
-                      });
-                      return;
-                    }
-                    guard({ action: joinAction({ kind: item.kind, id: item.id }), after: "/#near-you" }, () => {
-                      join(item);
-                      if (item.kind === "Rabble") navigate(itemPath(item), { state: { ...FROM_HOME, offerReport: true } });
-                    });
-                  }}>{action}</Button>
+                end={(
+                  // Join turns into Joined where it sits (Swap); joining a rabble or starting one opens its page, where the
+                  // moment plays on arrival (moment in the page's state).
+                  <Swap id={item.joinedByYou ? "joined" : "join"} play={justJoined === item.id} enter={false} align="end">
+                    {item.joinedByYou ? (
+                      <JoinedChip fresh={justJoined === item.id} onSettled={() => setJustJoined((id) => id === item.id ? null : id)} />
+                    ) : (
+                      <Button variant="outline" aria-label={`${action}: ${item.title}`} onClick={() => {
+                        // Signed out, the sign-in prompt asks first, and the user lands back here in Near you after Google.
+                        if (item.kind === "Problem") {
+                          guard({ action: startRabbleAction(item.id), after: "/#near-you" }, () => {
+                            startRabble(item);
+                            navigate(`/rabble/${item.id}`, { state: { ...FROM_HOME, offerReport: true, moment: "started" } satisfies CommunityEntry });
+                          });
+                          return;
+                        }
+                        guard({ action: joinAction({ kind: item.kind, id: item.id }), after: "/#near-you" }, () => {
+                          setJustJoined(item.id);
+                          join(item);
+                          if (item.kind === "Rabble") navigate(itemPath(item), { state: { ...FROM_HOME, offerReport: true, moment: "joined" } satisfies CommunityEntry });
+                        });
+                      }}>{action}</Button>
+                    )}
+                  </Swap>
                 )}
               />
             );

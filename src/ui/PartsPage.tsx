@@ -2,8 +2,8 @@ import { useCallback, useEffect, useState, type ReactNode } from "react";
 import {
   ActionButton, BackButton, BigMark, BodyText, BrandRow, Button, ButtonPair, Carousel, Checkbox, Chip, Display, Dock,
   ExternalLink, Feed, FeedCard, Field, Group, GroupRow, Highlight, HistoryTimeline, Icon, ICON_NAMES, Label, Notice, NumberedSteps,
-  PhotoOverlayButton, Quote, ReportCard, ReportPhoto, ReportRow, ReportStatus, Row, Rows, Screen, SeeAllCard, EmptyState, SectionHead, SectionTitle,
-  Sheet, Small, StepList, SummaryRow, TextArea, TextInput, Title, TitleHead, Toast, TopBar, Value,
+  PhotoOverlayButton, Quote, Count, DrawnCheck, JoinedChip, Swap, ReportCard, ReportPhoto, ReportRow, ReportStatus, Row, Rows, Screen, SeeAllCard, EmptyState, SectionHead, SectionTitle,
+  Sheet, Small, StepList, SummaryRow, TextArea, TextInput, Title, TitleHead, ToastProvider, TopBar, useToast, Value,
 } from "./index.ts";
 import pothole from "./parts/pothole.webp";
 import streetSign from "./parts/street-sign.webp";
@@ -36,11 +36,15 @@ const SWATCHES = [
 const DRAFT = "Hello, I'd like to report a pothole at 2160 Shattuck Avenue, Berkeley. I noticed it today and attached a photo. Could you please take a look? Thank you.";
 
 export function PartsPage() {
+  return <ToastProvider><Parts /></ToastProvider>;
+}
+
+function Parts() {
   const [joined, setJoined] = useState(false);
   const [stillThere, setStillThere] = useState<boolean | null>(null);
   const [text, setText] = useState(DRAFT);
   const [sheetOpen, setSheetOpen] = useState(false);
-  const [toast, setToast] = useState<string | null>(null);
+  const say = useToast();
   const closeSheet = useCallback(() => setSheetOpen(false), []);
   // The late-content demo: each run starts without its content and gets it a moment later.
   const [lateRun, setLateRun] = useState(0);
@@ -49,16 +53,19 @@ export function PartsPage() {
     setLateLoaded(false);
     setLateRun((run) => run + 1);
   };
+  // The joined demo: on a page (the chip in the title row, Leave quieter) and in a feed card (Join turns into Joined).
+  const [members, setMembers] = useState(4);
+  const [inIt, setInIt] = useState(false);
+  const [moment, setMoment] = useState<"joined" | "left" | null>(null);
+  const [cardJoined, setCardJoined] = useState(false);
+  const [cardFresh, setCardFresh] = useState(false);
+  const [kindRun, setKindRun] = useState(0);
+  const [checkRun, setCheckRun] = useState(0);
   useEffect(() => {
     if (lateLoaded) return;
     const timer = setTimeout(() => setLateLoaded(true), 900);
     return () => clearTimeout(timer);
   }, [lateLoaded]);
-  useEffect(() => {
-    if (!toast) return;
-    const timer = setTimeout(() => setToast(null), 1800);
-    return () => clearTimeout(timer);
-  }, [toast]);
 
   return (
     <Screen
@@ -70,8 +77,8 @@ export function PartsPage() {
             { to: "/reports", label: "My activity", icon: "list" },
             { to: "/settings", label: "Settings", icon: "sliders" },
           ]}
-          onTakePhoto={() => setToast("Take a photo")}
-          onChoosePhoto={() => setToast("Choose a photo")}
+          onTakePhoto={() => say("Take a photo")}
+          onChoosePhoto={() => say("Choose a photo")}
         />
       }
     >
@@ -219,7 +226,7 @@ export function PartsPage() {
 
       <Part name="Rows" rule="Lists sit on the page, split by thin lines, with their action on the right. A row that opens its own page takes onOpen: its title gets a chevron, and it can take a photo at its left.">
         <Rows>
-          <Row title="Pothole" photo={pothole} meta="Shattuck Ave & Rose St · 4 joined · 2 days ago" onOpen={() => setToast("Opens the pothole's page")} action={<Button variant="outline" icon="plus">Join</Button>} />
+          <Row title="Pothole" photo={pothole} meta="Shattuck Ave & Rose St · 4 joined · 2 days ago" onOpen={() => say("Opens the pothole's page")} action={<Button variant="outline" icon="plus">Join</Button>} />
           <Row title="Graffiti" meta="Milvia St & Allston Way · reported 3 weeks ago">
             <div className="ui-hint">
               <ButtonPair>
@@ -327,22 +334,22 @@ export function PartsPage() {
       <Part name="Sheet and toast" rule="A sheet asks one question FixFinder can't answer itself, or shows steps the user takes outside FixFinder (the Home Screen steps); one tap closes it. A toast confirms something that happened out of sight, then goes away. Both leave the way they came: the sheet slides back down as its backdrop fades, and the toast fades out (usePresence).">
         <ButtonPair>
           <Button variant="outline" wide onClick={() => setSheetOpen(true)}>Show the sheet</Button>
-          <Button variant="outline" wide onClick={() => setToast("Report text copied")}>Show a toast</Button>
+          <Button variant="outline" wide onClick={() => say("Report text copied")}>Show a toast</Button>
         </ButtonPair>
       </Part>
 
       <Part name="Pressed state" rule="Press and hold any of these. Every tappable part answers the finger: it shrinks a little and fills or dims. Under Reduce Motion only the fill or dim stays. A part that doesn't open never presses.">
         <div className="ui-part-row">
           <Button variant="outline" icon="plus">Join</Button>
-          <Chip tone="ok" icon="check" onClick={() => setToast("Opens Leave")}>Joined</Chip>
+          <Chip tone="ok" icon="check" onClick={() => say("Opens Leave")}>Joined</Chip>
           <ActionButton icon="pencil">Edit</ActionButton>
         </div>
         <Group>
-          <GroupRow icon="users" title="A row that opens" value="Fills while pressed" onClick={() => setToast("Opens its page")} />
+          <GroupRow icon="users" title="A row that opens" value="Fills while pressed" onClick={() => say("Opens its page")} />
           <GroupRow icon="clock" title="A row that doesn't" value="Never presses" />
         </Group>
         <Feed label="Pressed feed card">
-          <FeedCard kind="Rabble" title="Pothole in the bike lane" place="Shattuck & Rose" thumb={pothole} count="5 joined" onOpen={() => setToast("Opens the rabble")} />
+          <FeedCard kind="Rabble" title="Pothole in the bike lane" place="Shattuck & Rose" thumb={pothole} count="5 joined" onOpen={() => say("Opens the rabble")} />
         </Feed>
       </Part>
 
@@ -350,6 +357,50 @@ export function PartsPage() {
         <Button variant="outline" icon="retry" onClick={replayLate}>Load it again</Button>
         <ReportStatus key={lateRun} pending={!lateLoaded} sent={lateLoaded ? "Sent to Berkeley Public Works · Nov 29" : undefined}
           update={lateLoaded ? { text: "Someone put a cone beside the pothole.", byline: "Dec 1" } : undefined} />
+      </Part>
+
+      <Part name="Joined" rule="The one moment for joining a rabble or campaign or starting a rabble: the count ticks up and the Joined chip pops in while its check draws on in green (JoinedChip, Count, DrawnCheck). Leaving is quieter: the count ticks down, the chip fades out after the sheet's exit, and a toast confirms. Something turning into something else changes in place (Swap). Each plays only when the user just made the change.">
+        <div className="ui-title-row">
+          <Chip tone="kind">Campaign</Chip>
+          <JoinedChip joined={inIt} fresh={moment === "joined"} onSettled={() => setMoment((now) => now === "joined" ? null : now)}
+            onLeave={() => {
+              setMoment("left");
+              setInIt(false);
+              setMembers((n) => n - 1);
+              say("You left the campaign");
+            }} />
+        </div>
+        <Small>Civic Center Park · <Count value={members} play={moment !== null} afterSheet={moment === "left"} /> joined</Small>
+        {!inIt && <Button variant="outline" icon="plus" onClick={() => {
+          setMoment("joined");
+          setInIt(true);
+          setMembers((n) => n + 1);
+        }}>Join campaign</Button>}
+        <Feed label="Joined demo">
+          <FeedCard kind="Campaign" title="Public restrooms in Civic Center Park" place="Civic Center Park" thumb="pin"
+            count={<><Count value={cardJoined ? 13 : 12} play={cardFresh} /> joined</>}
+            end={<Swap id={cardJoined ? "joined" : "join"} play={cardFresh} enter={false} align="end">
+              {cardJoined
+                ? <JoinedChip fresh={cardFresh} onSettled={() => setCardFresh(false)} />
+                : <Button variant="outline" onClick={() => {
+                  setCardFresh(true);
+                  setCardJoined(true);
+                }}>Join campaign</Button>}
+            </Swap>} />
+        </Feed>
+        <div className="ui-part-row">
+          <Swap key={kindRun} id="Rabble" from={kindRun > 0 ? <Chip tone="kind">Problem</Chip> : undefined} play={kindRun > 0}>
+            <Chip tone="kind">Rabble</Chip>
+          </Swap>
+          <span className="ui-part-check"><DrawnCheck key={checkRun} size={30} /></span>
+        </div>
+        <ButtonPair>
+          <Button variant="outline" wide onClick={() => setKindRun((run) => run + 1)}>Start a rabble</Button>
+          <Button variant="outline" wide icon="retry" onClick={() => {
+            setCheckRun((run) => run + 1);
+            setCardJoined(false);
+          }}>Again</Button>
+        </ButtonPair>
       </Part>
 
       <Part name="Icons" rule="Line icons in the text color. Use these names with <Icon name=...>; add a new one to Icon.tsx.">
@@ -373,7 +424,6 @@ export function PartsPage() {
       >
         <Small>FixFinder can't see your mail app, so it asks.</Small>
       </Sheet>
-      <Toast>{toast}</Toast>
     </Screen>
   );
 }

@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
 import { Icon, type IconName } from "./Icon.tsx";
 import { usePresence } from "./motion.ts";
 
@@ -61,4 +61,38 @@ export function Toast({ children }: { children?: ReactNode }) {
       {view.content}
     </div>
   );
+}
+
+/** How long a toast from the shared slot stays up. */
+const TOAST_MS = 3000;
+
+const ToastContext = createContext<((message: string) => void) | null>(null);
+
+/**
+ * The app's one toast slot. Screens and the sign-in return (SignIn) say a confirmation through `useToast()`, and it shows
+ * here for a few seconds, then fades out. One slot for everything, so two confirmations can never stack: a new one
+ * takes the place of the one showing.
+ */
+export function ToastProvider({ children }: { children: ReactNode }) {
+  // A fresh object each time, so the same message said twice shows for its full time again.
+  const [toast, setToast] = useState<{ message: string } | null>(null);
+  useEffect(() => {
+    if (!toast) return;
+    const timer = setTimeout(() => setToast(null), TOAST_MS);
+    return () => clearTimeout(timer);
+  }, [toast]);
+  const say = useCallback((message: string) => setToast({ message }), []);
+  return (
+    <ToastContext.Provider value={say}>
+      {children}
+      <Toast>{toast?.message}</Toast>
+    </ToastContext.Provider>
+  );
+}
+
+/** Says a short confirmation in the app's toast slot (ToastProvider): `const say = useToast(); say("You left the rabble")`. */
+export function useToast() {
+  const say = useContext(ToastContext);
+  if (!say) throw new Error("useToast needs a ToastProvider above it");
+  return say;
 }

@@ -7,6 +7,8 @@ import {
   BackButton,
   Button,
   Chip,
+  Count,
+  JoinedChip,
   Notice,
   ReportPhoto,
   Row,
@@ -15,10 +17,12 @@ import {
   SectionHead,
   Sheet,
   Small,
+  Swap,
   Thumb,
   Title,
   TopBar,
   useAppear,
+  useToast,
   type FeedKind,
 } from "../ui/index.ts";
 import { PhotoInput } from "./PhotoInput.tsx";
@@ -30,7 +34,11 @@ import { useBack, type OpenedFrom } from "./use-back.ts";
 import { joinAction, startRabbleAction } from "../signin/actions.ts";
 import { useSignIn } from "../signin/SignIn.tsx";
 
-type CommunityEntry = Partial<OpenedFrom> & { offerReport?: boolean };
+/**
+ * What a page is opened with. `moment` says the tap that opened it just changed it (Join the rabble or Start a rabble
+ * on Home or the problem's page), so the page plays that change on arrival instead of showing up already changed.
+ */
+export type CommunityEntry = Partial<OpenedFrom> & { offerReport?: boolean; moment?: "joined" | "started" };
 
 // The page for one rabble, campaign, or problem, opened from My activity or from Home's Near you and Is this
 // still there?. Back goes to whichever opened it.
@@ -70,6 +78,12 @@ function CommunityDetail({ item }: { item: SessionItem }) {
   const photoInput = useRef<HTMLInputElement>(null);
   const photoLoad = useRef<AbortController | null>(null);
   const [offerReport, setOfferReport] = useState(Boolean(state?.offerReport));
+  // The change the user just made here, or that opened this page: it plays once (the count ticks, the Joined chip pops
+  // in, Problem turns into Rabble), and only then does the report sheet open. A tap sets it, never a data change.
+  const [moment, setMoment] = useState<"joined" | "started" | "left" | null>(state?.moment ?? null);
+  const [arrival] = useState(state?.moment);
+  const [beatPlayed, setBeatPlayed] = useState(!state?.moment);
+  const say = useToast();
   const [choosingPhoto, setChoosingPhoto] = useState(false);
   const [addingComment, setAddingComment] = useState(false);
   const [askingLeave, setAskingLeave] = useState(false);
@@ -83,6 +97,19 @@ function CommunityDetail({ item }: { item: SessionItem }) {
     setOfferReport(false);
     if (state?.offerReport) navigate(location.pathname, { state: { backLabel: state.backLabel }, replace: true });
   }
+
+  // The Joined chip's beat has played (or there was none).
+  function beatDone() {
+    setBeatPlayed(true);
+    setMoment((now) => now === "left" ? now : null);
+  }
+  // Then the arrival's moment comes out of history on its own path, so Back or a reload doesn't play it again even when
+  // no report sheet follows. An effect, since navigate does nothing during the page's first layout.
+  useEffect(() => {
+    if (!beatPlayed || !state?.moment) return;
+    const { moment: _played, ...rest } = state;
+    navigate(location.pathname, { state: rest, replace: true });
+  }, [beatPlayed]);
 
   function closePhotoChoice() {
     photoLoad.current?.abort();
@@ -132,6 +159,8 @@ function CommunityDetail({ item }: { item: SessionItem }) {
   // Signed out, joining and starting ask to sign in first, and the user lands back on this page after Google.
   if (!item.joinedByYou && words.join) action = (
     <Button icon="plus" onClick={() => guard({ action: joinAction({ kind: item.kind as "Rabble" | "Campaign", id: item.id }), after: location.pathname }, () => {
+      setMoment("joined");
+      setBeatPlayed(false);
       join(item);
       if (item.kind === "Rabble") setOfferReport(true);
     })}>{words.join}</Button>
@@ -141,7 +170,11 @@ function CommunityDetail({ item }: { item: SessionItem }) {
   }
   else if (item.kind === "Rabble" && !item.posts.some((post) => post.yours) && ownReports.length === 0 && reportLocation) {
     action = (
-      <Button icon="camera" onClick={() => setChoosingPhoto(true)}>
+      <Button icon="camera" onClick={() => {
+        // Acting before the report sheet opens answers it, so two sheets never stack.
+        if (offerReport) closeReportPrompt();
+        setChoosingPhoto(true);
+      }}>
         File your own report
       </Button>
     );
@@ -149,7 +182,7 @@ function CommunityDetail({ item }: { item: SessionItem }) {
   else if (item.kind === "Problem" && !isOwnReport(item)) {
     action = <Button icon="plus" onClick={() => guard({ action: startRabbleAction(item.id), after: `/rabble/${item.id}` }, () => {
       startRabble(item);
-      navigate(`/rabble/${item.id}`, { state: { backLabel: state?.backLabel, offerReport: true }, replace: true });
+      navigate(`/rabble/${item.id}`, { state: { backLabel: state?.backLabel, offerReport: true, moment: "started" } satisfies CommunityEntry, replace: true });
     })}>Start a rabble</Button>;
   }
 
@@ -172,17 +205,20 @@ function CommunityDetail({ item }: { item: SessionItem }) {
       {/* Every tag together above the title, then the title on its own line, so none is left alone on a row. */}
       <div className="ui-title-head">
         <div className="ui-title-row">
-          <Chip tone="kind">{item.kind}</Chip>
+          <Swap id={item.kind} from={arrival === "started" ? <Chip tone="kind">Problem</Chip> : undefined} play={moment === "started"}>
+            <Chip tone="kind">{item.kind}</Chip>
+          </Swap>
           {yourReportHere && <Chip tone="yours">Your report</Chip>}
-          {item.joinedByYou && (
-            <Chip tone="ok" icon="check" onClick={canLeave ? () => setAskingLeave(true) : undefined}>
-              Joined
-            </Chip>
-          )}
+          <JoinedChip joined={item.joinedByYou} fresh={moment === "joined" || moment === "started"} onSettled={beatDone}
+            onLeave={canLeave ? () => setAskingLeave(true) : undefined} />
         </div>
         <Title>{item.title}</Title>
         <Small>
-          {item.place} · {item.joined === undefined ? reportsLabel(reportTotal) : `${item.joined} joined`}
+          {item.place} · {item.joined === undefined ? reportsLabel(reportTotal) : <>
+            {/* On arrival the count ticks from what it was: one fewer after a join, the reporter alone after a start. */}
+            <Count value={item.joined} play={moment !== null} afterSheet={moment === "left"}
+              from={arrival === "joined" ? item.joined - 1 : arrival === "started" ? 1 : undefined} /> joined
+          </>}
         </Small>
         {item.joinedByYou && reportKeepsYou && <Small>Your report is part of this rabble, so you stay in it.</Small>}
       </div>
@@ -213,7 +249,7 @@ function CommunityDetail({ item }: { item: SessionItem }) {
       </section>}
       {item.kind === "Campaign" && <CampaignCommentEditor open={addingComment} item={item} onClose={() => setAddingComment(false)} />}
       {item.kind === "Rabble" && <PhotoInput ref={photoInput} onPick={(file) => startRabbleReport(file)} />}
-      <Sheet open={offerReport && Boolean(reportLocation)} onClose={closeReportPrompt} title="File your own report?" actions={(
+      <Sheet open={offerReport && beatPlayed && item.joinedByYou && Boolean(reportLocation)} onClose={closeReportPrompt} title="File your own report?" actions={(
         <>
           <Button onClick={() => {
             closeReportPrompt();
@@ -222,13 +258,15 @@ function CommunityDetail({ item }: { item: SessionItem }) {
           <Button variant="text" onClick={closeReportPrompt}>Not now</Button>
         </>
       )}>
-        <Small>You’ve joined the rabble.</Small>
+        <Small>{arrival === "started" ? "You started this rabble." : "You’ve joined the rabble."}</Small>
       </Sheet>
       <Sheet open={askingLeave && canLeave} onClose={() => setAskingLeave(false)} title={item.kind === "Campaign" ? "Leave this campaign?" : "Leave this rabble?"} actions={(
         <>
           <Button onClick={() => {
             setAskingLeave(false);
+            setMoment("left");
             leave(item);
+            say(item.kind === "Campaign" ? "You left the campaign" : "You left the rabble");
           }}>{words.leave}</Button>
           <Button variant="text" onClick={() => setAskingLeave(false)}>Cancel</Button>
         </>
