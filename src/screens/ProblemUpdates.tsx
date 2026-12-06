@@ -47,7 +47,7 @@ function UpdateNote({ entry }: { entry: ProblemUpdate }) {
 const OTHER_UPDATE_CHOICE = { id: "other", label: "Other" } as const;
 const UPDATE_CHOICES = [
   { id: "still-there", label: "Still there" },
-  { id: "resolved", label: "It’s resolved" },
+  { id: "resolved", label: "Resolved" },
   OTHER_UPDATE_CHOICE,
 ] as const;
 

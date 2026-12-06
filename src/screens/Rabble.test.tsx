@@ -232,7 +232,7 @@ describe("Rabble, campaign, and problem pages", () => {
       await waitFor(() => expect(screen.queryByRole("dialog", { name: "Add update" })).not.toBeInTheDocument());
     };
 
-    await saveUpdate("It’s resolved");
+    await saveUpdate("Resolved");
     expect(screen.queryByRole("button", { name: "Join the rabble" })).not.toBeInTheDocument();
     // Nothing left to rally around, so not File your own report either.
     expect(screen.queryByRole("button", { name: "File your own report" })).not.toBeInTheDocument();
@@ -251,7 +251,7 @@ describe("Rabble, campaign, and problem pages", () => {
     await renderAt("/rabble/university-bus-shelter");
     fireEvent.click(screen.getByRole("button", { name: "Add update" }));
     const form = within(screen.getByRole("dialog", { name: "Add update" }));
-    fireEvent.click(form.getByRole("button", { name: "It’s resolved" }));
+    fireEvent.click(form.getByRole("button", { name: "Resolved" }));
     fireEvent.click(form.getByRole("button", { name: "Submit update" }));
     await waitFor(() => expect(screen.queryByRole("dialog", { name: "Add update" })).not.toBeInTheDocument());
 

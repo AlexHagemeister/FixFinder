@@ -154,7 +154,7 @@ function Parts() {
         </div>
         <ButtonPair>
           <Button variant="outline" wide icon="x" on={stillThere === true} onClick={() => setStillThere(true)}>Still there</Button>
-          <Button variant="outline" wide icon="check" on={stillThere === false} onClick={() => setStillThere(false)}>It’s resolved</Button>
+          <Button variant="outline" wide icon="check" on={stillThere === false} onClick={() => setStillThere(false)}>Resolved</Button>
         </ButtonPair>
         <ButtonPair>
           <Button variant="outline" wide>Cancel</Button>
@@ -231,7 +231,7 @@ function Parts() {
         </div>
       </Part>
 
-      <Part name="Check badge" rule="The small green check in a disc: a problem marked Resolved, a report saved. Smaller on a card. With fresh, right after the user made it so, it pops in while its check draws on (see Sent and It's resolved).">
+      <Part name="Check badge" rule="The small green check in a disc: a problem marked Resolved, a report saved. Smaller on a card. With fresh, right after the user made it so, it pops in while its check draws on (see Sent and Resolved).">
         <div className="ui-part-row">
           <CheckBadge label="Reported resolved" />
           <CheckBadge size={10} strokeWidth={2} label="Reported resolved" />
@@ -257,7 +257,7 @@ function Parts() {
             <div className="ui-hint">
               <ButtonPair>
                 <Button variant="outline" wide icon="x">Still there</Button>
-                <Button variant="outline" wide icon="check">It’s resolved</Button>
+                <Button variant="outline" wide icon="check">Resolved</Button>
               </ButtonPair>
             </div>
           </Row>
@@ -441,14 +441,14 @@ function Parts() {
         </ButtonPair>
       </Part>
 
-      <Part name="Sent and It's resolved" rule="The two big wins play the same beat as Joined. Sent opens with the big green check drawing itself on while what's under it rises in. The small green check (CheckBadge) does the same, smaller: by Added to My activity when the save lands, and on an update marked Resolved. Something the user just added rises into its list (ui-rise): their report on Home, a problem update, a comment. After a sheet it waits out the sheet's exit (is-after-sheet). Each plays only when the user just made the change.">
+      <Part name="Sent and Resolved" rule="The two big wins play the same beat as Joined. Sent opens with the big green check drawing itself on while what's under it rises in. The small green check (CheckBadge) does the same, smaller: by Added to My activity when the save lands, and on an update marked Resolved. Something the user just added rises into its list (ui-rise): their report on Home, a problem update, a comment. After a sheet it waits out the sheet's exit (is-after-sheet). Each plays only when the user just made the change.">
         {/* Its own box, so only what follows the big mark inside the demo rises in, not Play it. */}
         <div key={winRun}>
           <TitleHead mark={<BigMark tone="ok" fresh={winRun > 0} />} title="Sent to Berkeley Public Works">
             <BodyText>It went by email, from your own address.</BodyText>
           </TitleHead>
           <SectionHead mark={<CheckBadge fresh={winRun > 0} />} title="Added to My activity" />
-          <ReportStatus sent="Sent to Berkeley Public Works · Nov 12" update={{ text: "It’s resolved", byline: "Dec 5", resolved: true }} fresh={winRun > 0} />
+          <ReportStatus sent="Sent to Berkeley Public Works · Nov 12" update={{ text: "Resolved", byline: "Dec 5", resolved: true }} fresh={winRun > 0} />
           <Rows>
             <Row className={winRun > 0 ? "ui-rise" : undefined} title="You" meta="Dec 5"><p className="post-text">Count me in.</p></Row>
           </Rows>

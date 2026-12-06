@@ -38,7 +38,7 @@ export function Button({ variant = "primary", icon, iconAfter, wide, on, childre
   );
 }
 
-/** Two outline buttons side by side (Still there / It’s resolved, Cancel / Save). */
+/** Two outline buttons side by side (Still there / Resolved, Cancel / Save). */
 export function ButtonPair({ children }: { children: ReactNode }) {
   return <div className="ui-pair">{children}</div>;
 }

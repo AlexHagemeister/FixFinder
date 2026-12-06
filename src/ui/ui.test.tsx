@@ -422,7 +422,7 @@ describe("the joined moment", () => {
   });
 });
 
-// Sent and It's resolved play the same beat as Joined (#92): the mark pops in while its check draws on, and what the user
+// Sent and Resolved play the same beat as Joined (#92): the mark pops in while its check draws on, and what the user
 // just added rises into place. Without CSS nothing plays, so these check what each part asks ui.css to play.
 describe("the wins", () => {
   it("draws Sent's big green check only when the report was just sent", () => {
@@ -453,16 +453,16 @@ describe("the wins", () => {
   });
 
   it("raises a fresh update into Report status after the sheet, with a resolved one's check drawing on", () => {
-    const resolved = { text: "It’s resolved", byline: "Dec 5", resolved: true };
+    const resolved = { text: "Resolved", byline: "Dec 5", resolved: true };
     const { container, rerender } = render(<ReportStatus sent="Sent to Berkeley Public Works · Nov 12" update={resolved} fresh afterSheet />);
-    const item = screen.getByText("It’s resolved").closest(".ui-status-item");
+    const item = screen.getByText("Resolved").closest(".ui-status-item");
     expect(item).toHaveClass("ui-rise", "is-after-sheet");
     expect(screen.getByRole("img", { name: "Reported resolved" })).toHaveClass("is-fresh");
     expect(container.querySelector(".ui-drawn-check")).not.toBeNull();
     // The sent line doesn't move: only the update arrived.
     expect(screen.getByText("Sent to Berkeley Public Works · Nov 12").closest(".ui-status-item")).not.toHaveClass("ui-rise");
     rerender(<ReportStatus sent="Sent to Berkeley Public Works · Nov 12" update={resolved} />);
-    expect(screen.getByText("It’s resolved").closest(".ui-status-item")).not.toHaveClass("ui-rise");
+    expect(screen.getByText("Resolved").closest(".ui-status-item")).not.toHaveClass("ui-rise");
     expect(screen.getByRole("img", { name: "Reported resolved" })).not.toHaveClass("is-fresh");
   });
 

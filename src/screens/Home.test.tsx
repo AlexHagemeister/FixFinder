@@ -128,14 +128,14 @@ describe("Home", () => {
 
     const check = within(screen.getByRole("region", { name: "Is this still there?" }));
     expect(check.queryByRole("button", { name: "Still there" })).not.toBeInTheDocument();
-    expect(check.queryByRole("button", { name: "It’s resolved" })).not.toBeInTheDocument();
+    expect(check.queryByRole("button", { name: "Resolved" })).not.toBeInTheDocument();
     const addUpdate = check.getByRole("button", { name: "Add update" });
     expect(addUpdate.closest(".ui-row")).toHaveTextContent("Graffiti");
     fireEvent.click(addUpdate);
     const editor = within(screen.getByRole("dialog", { name: "Add update" }));
     const textbox = editor.getByRole("textbox", { name: "What did you see?" });
     const resolved = editor.getByRole("checkbox", { name: "Mark as resolved" });
-    const resolvedChoice = editor.getByRole("button", { name: "It’s resolved" });
+    const resolvedChoice = editor.getByRole("button", { name: "Resolved" });
     const otherChoice = editor.getByRole("button", { name: "Other" });
     expect(otherChoice).toHaveAttribute("aria-pressed", "true");
     expect(textbox).toBeEnabled();
@@ -143,7 +143,7 @@ describe("Home", () => {
     expect(editor.getByRole("button", { name: "Submit update" })).toBeDisabled();
     fireEvent.click(resolvedChoice);
     expect(resolvedChoice).toHaveAttribute("aria-pressed", "true");
-    expect(textbox).toHaveValue("It’s resolved");
+    expect(textbox).toHaveValue("Resolved");
     expect(textbox).toBeDisabled();
     expect(resolved).toBeChecked();
     expect(resolved).toBeDisabled();
@@ -170,19 +170,19 @@ describe("Home", () => {
     expect(reopened.getByRole("textbox", { name: "What did you see?" })).toHaveValue("");
     expect(reopened.getByRole("checkbox", { name: "Mark as resolved" })).not.toBeChecked();
 
-    fireEvent.click(reopened.getByRole("button", { name: "It’s resolved" }));
+    fireEvent.click(reopened.getByRole("button", { name: "Resolved" }));
     fireEvent.click(reopened.getByRole("button", { name: "Submit update" }));
     expect(check.getByRole("status")).toHaveTextContent("Thanks for checking. Update saved.");
     const undo = check.getByRole("button", { name: "Undo" });
     expect(undo).toHaveClass("is-inverse");
     expect(check.queryByRole("button", { name: "Add update" })).not.toBeInTheDocument();
-    expect(check.queryByText(/^It’s resolved · You/)).not.toBeInTheDocument();
+    expect(check.queryByText(/^Resolved · You/)).not.toBeInTheDocument();
     fireEvent.click(undo);
     expect(check.queryByRole("status")).not.toBeInTheDocument();
     expect(check.getByRole("button", { name: "Add update" })).toBeInTheDocument();
     fireEvent.click(check.getByRole("button", { name: /^Graffiti/ }));
     const timeline = within(await screen.findByRole("region", { name: "Report status" }));
-    expect(timeline.queryByText("It’s resolved")).not.toBeInTheDocument();
+    expect(timeline.queryByText("Resolved")).not.toBeInTheDocument();
   });
 
   it("stops asking Is this still there? once you report it resolved, and asks again after Undo", async () => {
@@ -192,7 +192,7 @@ describe("Home", () => {
 
     fireEvent.click(check.getByRole("button", { name: "Add update" }));
     const editor = within(screen.getByRole("dialog", { name: "Add update" }));
-    fireEvent.click(editor.getByRole("button", { name: "It’s resolved" }));
+    fireEvent.click(editor.getByRole("button", { name: "Resolved" }));
     fireEvent.click(editor.getByRole("button", { name: "Submit update" }));
     expect(check.getByText(/Reported resolved/)).toBeInTheDocument();
     expect(check.queryByText(/· reported /)).not.toBeInTheDocument();
@@ -442,7 +442,7 @@ describe("Home", () => {
     };
 
     expect(within(graffitiCard()).queryByText("Resolved")).not.toBeInTheDocument();
-    saveUpdate("It’s resolved");
+    saveUpdate("Resolved");
     expect(within(graffitiCard()).getByText("Problem").nextElementSibling).toHaveTextContent("Resolved");
     // Settled, so it no longer offers Start a rabble (#112). A later update unsettles it.
     expect(screen.queryByRole("button", { name: "Start a rabble: Graffiti by the bus stop" })).not.toBeInTheDocument();
@@ -453,7 +453,7 @@ describe("Home", () => {
     fireEvent.click(screen.getByRole("button", { name: "Start a rabble: Graffiti by the bus stop" }));
     const prompt = within(await screen.findByRole("dialog", { name: "File your own report?" }));
     fireEvent.click(prompt.getByRole("button", { name: "Not now" }));
-    saveUpdate("It’s resolved");
+    saveUpdate("Resolved");
     fireEvent.click(screen.getByRole("button", { name: "Home" }));
     expect(within(graffitiCard()).getByText("Rabble").nextElementSibling).toHaveTextContent("Resolved");
     fireEvent.click(graffitiCard());
@@ -481,7 +481,7 @@ describe("Home", () => {
 
     await openFromHome("Pothole in the bike lane");
     expect(router.state.location.pathname).toBe("/rabble/shattuck-rose-pothole");
-    saveUpdate("It’s resolved");
+    saveUpdate("Resolved");
     fireEvent.click(screen.getByRole("button", { name: "Home" }));
     const pothole = cardOf("Pothole in the bike lane");
     expect(within(pothole).getByText("Resolved")).toBeInTheDocument();
@@ -494,7 +494,7 @@ describe("Home", () => {
     expect(feed().getByRole("button", { name: "Join the rabble: Pothole in the bike lane" })).toBeInTheDocument();
 
     await openFromHome("Bus shelter smashed");
-    saveUpdate("It’s resolved");
+    saveUpdate("Resolved");
     fireEvent.click(screen.getByRole("button", { name: "Home" }));
     const shelter = cardOf("Bus shelter smashed");
     expect(within(shelter).getByText("Resolved")).toBeInTheDocument();
@@ -577,10 +577,10 @@ describe("Home", () => {
     expect(status.getByRole("button", { name: "Add update" }).closest(".ui-swap")).not.toHaveClass("is-after-sheet");
     fireEvent.click(status.getByRole("button", { name: "Add update" }));
     const editor = within(screen.getByRole("dialog", { name: "Add update" }));
-    fireEvent.click(editor.getByRole("button", { name: "It’s resolved" }));
+    fireEvent.click(editor.getByRole("button", { name: "Resolved" }));
     fireEvent.click(editor.getByRole("button", { name: "Submit update" }));
     // The update rises in and its check draws on, after the sheet's exit, so neither plays under its backdrop.
-    expect(status.getByText("It’s resolved").closest(".ui-status-item")).toHaveClass("ui-rise", "is-after-sheet");
+    expect(status.getByText("Resolved").closest(".ui-status-item")).toHaveClass("ui-rise", "is-after-sheet");
     expect(status.getByRole("img", { name: "Reported resolved" })).toHaveClass("is-fresh");
     expect(status.getByRole("status")).toHaveClass("ui-rise", "is-after-sheet");
     // Undo takes Add update's place once the sheet has gone, and works at once.
@@ -593,7 +593,7 @@ describe("Home", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Done" }));
     status = within(await screen.findByRole("region", { name: "Report status" }));
     expect(status.getByRole("button", { name: "Undo" }).closest(".ui-swap-in")).not.toHaveClass("is-entering");
-    expect(status.getByText("It’s resolved").closest(".ui-status-item")).not.toHaveClass("ui-rise");
+    expect(status.getByText("Resolved").closest(".ui-status-item")).not.toHaveClass("ui-rise");
     expect(status.getByRole("img", { name: "Reported resolved" })).not.toHaveClass("is-fresh");
     expect(status.getByRole("status")).not.toHaveClass("ui-rise");
   });
