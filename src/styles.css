@@ -131,6 +131,8 @@ div.result-hero-photo { background: var(--photo-bg); }
   position: relative; margin-top: -56px; padding: 12px var(--ui-gutter) 0;
   background: var(--ui-bg); border-radius: var(--ui-r-sheet) var(--ui-r-sheet) 0 0;
 }
+/* When the answer arrives while Result shows, the sheet slides up as the photo grows (useMorph on the photo). */
+.result-sheet.is-arriving { animation: ui-slide-in var(--ui-dur-slow) var(--ui-ease-out) both; }
 .result-grab { width: 40px; height: 4px; border-radius: 2px; background: #34353a; margin: 0 auto 18px; }
 .result-kicker { margin: 0 0 10px; font-size: 13.5px; font-weight: 600; color: var(--ui-muted); }
 .result-desc { margin-bottom: 22px; }

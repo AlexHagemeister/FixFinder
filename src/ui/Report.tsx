@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import type { ReactNode, Ref } from "react";
 import { Link } from "react-router";
 import { Icon, type IconName } from "./Icon.tsx";
 import { Thumb } from "./Lists.tsx";
@@ -124,9 +124,10 @@ export function HistoryTimeline({ entries }: { entries: HistoryEntry[] }) {
 
 /**
  * The report's photo, large, at the top of its own page. `scanning` runs a line down it while FixFinder reads it
- * (Working on your report).
+ * (Working on your report). `ref` reaches its box, for a morph into another layout (useMorph).
  */
 export function ReportPhoto({
+  ref,
   src,
   alt = "Photo of the problem",
   scanning,
@@ -136,6 +137,7 @@ export function ReportPhoto({
   word,
   after,
 }: {
+  ref?: Ref<HTMLDivElement>;
   /** Without one, an empty box stands in, with `icon` and `word` (a campaign's map pin). */
   src?: string;
   alt?: string;
@@ -156,7 +158,7 @@ export function ReportPhoto({
   ) : null;
   if (!src) {
     return (
-      <div className="ui-detail-photo is-empty" role="img" aria-label={word ? `Photo: ${word}` : "No photo"}>
+      <div ref={ref} className="ui-detail-photo is-empty" role="img" aria-label={word ? `Photo: ${word}` : "No photo"}>
         <Icon name={icon} size={28} />
         {word && <span className="ui-detail-word">{word}</span>}
         {badge}
@@ -179,7 +181,7 @@ export function ReportPhoto({
     );
   }
   return (
-    <div className={scanning ? "ui-detail-photo is-scanning" : "ui-detail-photo"}>
+    <div ref={ref} className={scanning ? "ui-detail-photo is-scanning" : "ui-detail-photo"}>
       <img src={src} alt={alt} onError={onError} />
       {badge}
     </div>

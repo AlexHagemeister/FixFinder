@@ -45,6 +45,7 @@ export function PartsPage() {
   // The late-content demo: each run starts without its content and gets it a moment later.
   const [lateRun, setLateRun] = useState(0);
   const [lateLoaded, setLateLoaded] = useState(true);
+  const [located, setLocated] = useState(false);
   const replayLate = () => {
     setLateLoaded(false);
     setLateRun((run) => run + 1);
@@ -305,14 +306,21 @@ export function PartsPage() {
         ]} />
       </Part>
 
-      <Part name="Step list" rule="What FixFinder is doing, one row per step (the report flow's steps). Blue spinner on the current step; a done step shows what it found, and an action like Edit on its right when the user can correct it.">
+      <Part name="Step list" rule="What FixFinder is doing, one row per step (the report flow's steps). Blue spinner on the current step; a done step shows what it found, and an action like Edit on its right when the user can correct it. A step that finishes while the list shows pops its check in and fills the line down to the next step; steps already done when it opens don't move.">
         <StepList
           steps={[
             { title: "Reading the photo", detail: "Pothole", status: "done", action: <ActionButton>Edit</ActionButton> },
-            { title: "Pinning down the location", detail: "Getting your location", status: "current" },
-            { title: "Finding who is responsible", detail: "Waiting", status: "waiting" },
+            located
+              ? { title: "Pinning down the location", detail: "2160 Shattuck Ave", status: "done" }
+              : { title: "Pinning down the location", detail: "Getting your location", status: "current" },
+            located
+              ? { title: "Finding who is responsible", detail: "Checking who maintains this location", status: "current" }
+              : { title: "Finding who is responsible", detail: "Waiting", status: "waiting" },
           ]}
         />
+        <Button variant="outline" onClick={() => setLocated((done) => !done)}>
+          {located ? "Reset the step" : "Finish the location step"}
+        </Button>
         <StepList label="A step that failed" steps={[{ title: "Reading the photo", detail: "Couldn't tell what the problem is", status: "failed" }]} />
       </Part>
 

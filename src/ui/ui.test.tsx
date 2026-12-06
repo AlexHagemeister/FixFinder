@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { Button, PhotoButton, ReportCard, ReportPhoto, ReportRow, ReportStatus, Sheet, StepList, Toast } from "./index.ts";
+import { Button, morphFrom, PhotoButton, ReportCard, ReportPhoto, ReportRow, ReportStatus, Sheet, StepList, Toast } from "./index.ts";
 import { PartsPage } from "./PartsPage.tsx";
 
 describe("design system parts", () => {
@@ -210,5 +210,45 @@ describe("exits (usePresence)", () => {
     rerender(<ReportStatus sent="Sent to Berkeley Public Works · Nov 12" update={update} />);
     expect(screen.getByText("Sent to Berkeley Public Works · Nov 12").closest(".ui-status-item")).toHaveClass("ui-appear");
     expect(screen.getByText("The raised slab is still there.").closest(".ui-status-item")).not.toHaveClass("ui-appear");
+  });
+
+  it("pops in the check of a step that finishes while the list shows, and not of one already done", () => {
+    const list = (location: "current" | "done") => (
+      <StepList
+        steps={[
+          { title: "Reading the photo", detail: "Pothole", status: "done" },
+          { title: "Pinning down the location", detail: "Here", status: location },
+        ]}
+      />
+    );
+    const { rerender } = render(list("current"));
+    let steps = screen.getAllByRole("listitem");
+    expect(steps[0]).not.toHaveClass("is-arriving");
+    rerender(list("done"));
+    steps = screen.getAllByRole("listitem");
+    expect(steps[0]).not.toHaveClass("is-arriving");
+    expect(steps[1]).toHaveClass("is-done", "is-arriving");
+    rerender(list("current"));
+    expect(screen.getAllByRole("listitem")[1]).not.toHaveClass("is-arriving");
+  });
+
+  it("starts a morph at the old box: one scale, the move between centers, cropped to the old shape", () => {
+    // The photo's card on Working on your report, then full width on the answer.
+    const card = { left: 22, top: 56, width: 346, height: 210 };
+    const hero = { left: 0, top: 0, width: 390, height: 330 };
+    const start = morphFrom(card, hero, 22);
+    expect(start.scale).toBeCloseTo(346 / 390);
+    expect(start.x).toBeCloseTo(0);
+    expect(start.y).toBeCloseTo(161 - 165);
+    expect(start.insetX).toBeCloseTo(0);
+    expect(start.insetY).toBeCloseTo((330 - 210 / start.scale) / 2);
+    expect(start.radius).toBeCloseTo(22 / start.scale);
+    // Shown at that scale, the uncropped part is exactly the old box.
+    expect((hero.height - 2 * start.insetY) * start.scale).toBeCloseTo(card.height);
+    // Back the other way, the wide photo crops the card from the sides instead.
+    const back = morphFrom(hero, card);
+    expect(back.scale).toBeCloseTo(330 / 210);
+    expect(back.insetY).toBeCloseTo(0);
+    expect((card.width - 2 * back.insetX) * back.scale).toBeCloseTo(hero.width);
   });
 });
