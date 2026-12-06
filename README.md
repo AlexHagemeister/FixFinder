@@ -46,7 +46,7 @@ We build FixFinder partly with AI coding agents, tools like Claude Code, Cursor,
 
 **[DESIGN-SYSTEM.md](DESIGN-SYSTEM.md) keeps every screen looking like the same app.** It points at the components in `src/ui/`, lists which one to use for what, and holds a few rules (one job per color, one primary button per screen, cards only for things that open). Run the app and open `/parts` to see every component; [design/system/prototype.html](design/system/prototype.html) shows how the screens look and flow. A screen that needs a part the library doesn't have adds it there.
 
-**[AGENTS.md](AGENTS.md) holds the standing rules for agents.** Agents read it at the start of every session. It points them at the three files above and at this README's build section, and sets how they write design findings. A rule we want every agent to follow goes here.
+**[AGENTS.md](AGENTS.md) holds the standing rules for agents.** Agents read it at the start of every session. It points them at the four files above and at this README's build section, and sets how they write design findings. A rule we want every agent to follow goes here.
 
 **[REVIEWING.md](REVIEWING.md) is the checklist a reviewing agent follows.** It is not session context like the four files above: agents read it only when they review a PR, so it costs nothing the rest of the time.
 
@@ -128,7 +128,7 @@ FixFinder is a web app that you save to your phone's Home Screen, so it opens li
 
 The steps come from [Apple's iPhone guide](https://support.apple.com/guide/iphone/bookmark-a-website-iph42ab2f3a7/ios) and [Google's Chrome help](https://support.google.com/chrome/answer/9658361), read on 2026-12-05. The in-app steps live in `src/install/device.ts`; change both together.
 
-The app asks for your location the first time you use it. It needs your location to find the agency responsible for the spot you photographed.
+The app asks for your location when you take or choose a photo for a report, because it needs your location to find the agency responsible for the spot you photographed. Near you asks only when you tap Use my location, and opening Home never asks.
 
 ## Run it locally
 
