@@ -251,9 +251,12 @@ describe("GET feed", () => {
     // With a position, the nearest.
     const near = await ok<FeedResponse>(await call("GET", `/api/data/feed?latitude=${BERKELEY.latitude}&longitude=${BERKELEY.longitude}`));
     expect(near.stillThere?.id).toBe("shelter");
-    // Fixed problems drop out; with none left, null.
-    await db.prepare("INSERT INTO problem_updates (id, problem_id, kind, created_at) VALUES ('f1', 'pothole', 'fixed', '2026-11-20T00:00:00Z'), ('f2', 'shelter', 'gone', '2026-11-20T00:00:00Z')").run();
-    expect((await ok<FeedResponse>(await call("GET", "/api/data/feed"))).stillThere).toBeNull();
+    // Settled problems drop out even while still in Near you (settled a day ago, inside the window); with none left, null.
+    const yesterday = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
+    await db.prepare("INSERT INTO problem_updates (id, problem_id, kind, created_at) VALUES ('f1', 'pothole', 'fixed', ?), ('f2', 'shelter', 'gone', ?)").bind(yesterday, yesterday).run();
+    const settled = await ok<FeedResponse>(await call("GET", "/api/data/feed"));
+    expect(settled.items.map((item) => item.id)).toEqual(expect.arrayContaining(["pothole", "shelter"]));
+    expect(settled.stillThere).toBeNull();
   });
 });
 
