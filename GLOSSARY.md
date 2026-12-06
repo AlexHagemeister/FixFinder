@@ -125,7 +125,6 @@ _Avoid_: preferences, options
 
 **Sounds**:
 The on/off row in Settings for every sound FixFinder plays: the chimes when the user gets into a rabble or campaign, when FixFinder finds who is responsible, and when a report is sent, and the softer one that steps down when they leave or something didn't work. On by default, and kept on this device, so it works signed out and survives a reload. Off changes nothing else: sparks and other motion still follow Reduce Motion. Turning it on plays a short chime. The phone's own silent switch also silences them.
-_Avoid_: audio, sound effects, mute
 
 **Delete account**:
 The row in Settings, under the account and shown only when signed in, that deletes the account and everything the user posted. It opens a sheet that names what goes (the account, saved reports with their photos, campaigns they started, campaign comments, and joins) and says it can't be undone; Cancel is the sheet's main button. Confirming deletes all of it or none of it, signs the user out, and opens Home. A rabble whose first report was theirs keeps going on the next report, and a problem left with no reports goes. Problem updates carry no author, so they stay. Not the same as Sign out, which keeps everything, or leaving a rabble or campaign, which removes one join.

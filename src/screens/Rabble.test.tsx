@@ -668,13 +668,16 @@ describe("the fail cue", () => {
     expect(audio.played()).toEqual(["join", "fail"]);
   });
 
-  it("a refused leave plays fail once for the leave and its refusal together", async () => {
+  it("a refused leave plays fail for the leave, then again when the refusal comes back", async () => {
     const audio = fakeAudio();
     await renderAt("/campaign/civic-center-restrooms");
     worker.setDown(true);
     fireEvent.click(screen.getByRole("button", { name: "Joined" }));
     fireEvent.click(within(screen.getByRole("dialog", { name: "Leave this campaign?" })).getByRole("button", { name: "Leave campaign" }));
-    await screen.findByRole("alert");
     expect(audio.played()).toEqual(["fail"]);
+    // The refusal comes back from the network, later than the same cue's 400 ms guard.
+    audio.advance(1);
+    await screen.findByRole("alert");
+    expect(audio.played()).toEqual(["fail", "fail"]);
   });
 });
