@@ -108,6 +108,29 @@ describe("Rabble, campaign, and problem pages", () => {
     expect(await screen.findByText("Keep one restroom open during community events.")).toBeInTheDocument();
   });
 
+  it("a campaign comment doesn't count as the user's report, on the campaign's page or in My activity", async () => {
+    await renderAt("/campaign/civic-center-restrooms");
+    fireEvent.click(screen.getByRole("button", { name: "Add comment" }));
+    const editor = within(screen.getByRole("dialog", { name: "Add comment" }));
+    fireEvent.change(editor.getByRole("textbox", { name: "Your comment" }), { target: { value: "Count me in." } });
+    fireEvent.click(editor.getByRole("button", { name: "Post comment" }));
+    const comments = within(screen.getByRole("region", { name: "Comments" }));
+    // Once the Worker has the comment, it comes back as one of the user's own posts.
+    await waitFor(() => expect(comments.getByText("5")).toBeInTheDocument());
+    expect(screen.queryByText("Your report")).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "My activity" }));
+    const card = (await screen.findByText("Public restrooms open")).closest<HTMLElement>('[role="listitem"]')!;
+    expect(within(card).queryByText("Your report")).not.toBeInTheDocument();
+  });
+
+  it("the user's own problem still shows Your report, and offers no Start a rabble", async () => {
+    // Sam reported the Shattuck pothole (seed).
+    await renderAt("/problem/shattuck-pothole");
+    const head = within(screen.getByRole("heading", { level: 1 }).closest<HTMLElement>(".ui-title-head")!);
+    expect(head.getByText("Your report")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Start a rabble" })).not.toBeInTheDocument();
+  });
+
   it("keeps two comments with the same words as two rows, each in its own place", async () => {
     await renderAt("/campaign/civic-center-restrooms");
     const comments = within(screen.getByRole("region", { name: "Comments" }));
