@@ -1,8 +1,10 @@
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { BigMark, Button, CheckBadge, Count, JoinedChip, morphFrom, PhotoButton, useMorph, ReportCard, ReportPhoto, ReportRow, ReportStatus, Sheet, StepList, Swap, Toast, ToastProvider, useToast } from "./index.ts";
 import { PartsPage } from "./PartsPage.tsx";
+import { fakeAudio } from "../test/fake-audio.ts";
+import { resetChimeForTests } from "./chime.ts";
 
 describe("design system parts", () => {
   it("draws each button variant with its own class", () => {
@@ -131,6 +133,23 @@ describe("design system parts", () => {
     for (const name of ["Color roles", "Primary button", "Title head", "Summary row", "Report row", "Step list", "Sheet and toast", "Icons"]) {
       expect(screen.getByRole("region", { name })).toBeInTheDocument();
     }
+  });
+
+  it("replays the sparks and chime from Again beside the Joined chip on the parts page", () => {
+    const audio = fakeAudio();
+    render(
+      <MemoryRouter initialEntries={["/parts"]}>
+        <PartsPage />
+      </MemoryRouter>,
+    );
+    const joined = within(screen.getByRole("region", { name: "Joined" }));
+    const again = joined.getAllByRole("button", { name: "Again" })[0];
+    fireEvent.click(again);
+    expect(again.parentElement!.querySelector(".ui-sparks")).not.toBeNull();
+    expect(audio.chimes()).toBe(1);
+    audio.advance(1);
+    fireEvent.click(again);
+    expect(audio.chimes()).toBe(2);
   });
 });
 
@@ -355,6 +374,64 @@ describe("the joined moment", () => {
     rerender(chip(true, true));
     // Nothing plays on the chip itself in jsdom, so its beat settles at once: it did start again.
     expect(settled).toHaveBeenCalledTimes(1);
+  });
+
+  it("a fresh Joined chip bursts sparks and plays the chime once, after a tap has unlocked sound", () => {
+    const audio = fakeAudio();
+    fireEvent.click(document.body);
+    const { container } = render(<JoinedChip fresh />);
+    expect(container.querySelectorAll(".ui-sparks .ui-spark")).toHaveLength(8);
+    expect(container.querySelector(".ui-sparks")).toHaveAttribute("aria-hidden", "true");
+    // Outside the chip's entry, so the beat settles on its own timing.
+    expect(container.querySelector(".ui-joined .ui-sparks")).toBeNull();
+    expect(audio.chimes()).toBe(1);
+  });
+
+  it("a Joined chip that was already there has no sparks and no chime", () => {
+    const audio = fakeAudio();
+    fireEvent.click(document.body);
+    const { container } = render(<JoinedChip />);
+    expect(container.querySelector(".ui-sparks")).toBeNull();
+    expect(audio.chimes()).toBe(0);
+  });
+
+  it("the chime stays quiet until a tap or key press has unlocked sound, and the sparks still play", () => {
+    const audio = fakeAudio();
+    const { container } = render(<JoinedChip fresh />);
+    expect(container.querySelector(".ui-sparks")).not.toBeNull();
+    expect(audio.chimes()).toBe(0);
+  });
+
+  it("the sparks stay to finish once the screen stops calling the chip fresh", () => {
+    fakeAudio();
+    const { container, rerender } = render(<JoinedChip fresh />);
+    rerender(<JoinedChip fresh={false} />);
+    expect(container.querySelector(".ui-sparks")).not.toBeNull();
+  });
+
+  it("joining again plays it again, but one join never chimes twice", () => {
+    const audio = fakeAudio();
+    fireEvent.click(document.body);
+    const { rerender } = render(<><JoinedChip key="a" fresh /><JoinedChip key="b" fresh /></>);
+    expect(audio.chimes()).toBe(1);
+    audio.advance(1);
+    rerender(<><JoinedChip key="c" fresh /></>);
+    expect(audio.chimes()).toBe(2);
+  });
+
+  it("still chimes once when the joining tap is the one that wakes a suspended sound", async () => {
+    const audio = fakeAudio({ suspended: true });
+    fireEvent.click(document.body);
+    render(<JoinedChip fresh />);
+    expect(audio.chimes()).toBe(0);
+    await act(async () => {});
+    expect(audio.chimes()).toBe(1);
+  });
+
+  it("does nothing without Web Audio", () => {
+    resetChimeForTests();
+    fireEvent.click(document.body);
+    expect(() => render(<JoinedChip fresh />)).not.toThrow();
   });
 
   it("Swap keeps the old content leaving beside the new only when the change was played", async () => {

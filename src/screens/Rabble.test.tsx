@@ -9,6 +9,7 @@ import { routes } from "../routes.tsx";
 import { PROBLEMS } from "../../scripts/seed-data.ts";
 import { formatDate } from "../rabbles/updates.ts";
 import { fakeWorker, type FakeWorker } from "../test/fake-worker.ts";
+import { fakeAudio } from "../test/fake-audio.ts";
 
 // The pages against a stand-in Worker serving the seed data, signed in as Sam Park (seed-sam).
 let worker: FakeWorker;
@@ -542,5 +543,106 @@ describe("Leaving a rabble or campaign (#82)", () => {
     expect(await screen.findByText(wholeText(/5 joined/))).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Join campaign" })).toBeInTheDocument();
     expect(within(screen.getByRole("region", { name: "Comments" })).getByText("4")).toBeInTheDocument();
+  });
+});
+
+// Getting in plays sparks and a chime with the Joined beat (#131), on all four ways in, and only then.
+describe("sparks and chime on getting in", () => {
+  const sparks = () => document.querySelectorAll(".ui-sparks").length;
+
+  it("Join the rabble on its page plays them once, and leaving plays neither", async () => {
+    const audio = fakeAudio();
+    await renderAt("/rabble/shattuck-rose-pothole");
+    expect(sparks()).toBe(0);
+    fireEvent.click(screen.getByRole("button", { name: "Join the rabble" }));
+    expect(sparks()).toBe(1);
+    expect(audio.chimes()).toBe(1);
+    fireEvent.click(within(screen.getByRole("dialog", { name: "File your own report?" })).getByRole("button", { name: "Not now" }));
+    audio.advance(1);
+    fireEvent.click(await screen.findByRole("button", { name: "Joined" }));
+    fireEvent.click(within(screen.getByRole("dialog", { name: "Leave this rabble?" })).getByRole("button", { name: "Leave rabble" }));
+    expect(audio.chimes()).toBe(1);
+  });
+
+  it("Join the rabble from Near you plays them on the page it opens, once", async () => {
+    const audio = fakeAudio();
+    const router = await renderAt("/");
+    const feed = within(screen.getByRole("region", { name: "Near you" }));
+    fireEvent.click(feed.getByRole("button", { name: /^Join the rabble: Pothole in the bike lane/ }));
+    await screen.findByRole("dialog", { name: "File your own report?" });
+    expect(router.state.location.pathname).toBe("/rabble/shattuck-rose-pothole");
+    expect(sparks()).toBe(1);
+    expect(audio.chimes()).toBe(1);
+  });
+
+  it("Join campaign plays them, on its page and on its Near you card", async () => {
+    const audio = fakeAudio();
+    worker = fakeWorker({ user: "seed-marcus" });
+    const router = await renderAt("/campaign/civic-center-restrooms");
+    fireEvent.click(screen.getByRole("button", { name: "Joined" }));
+    fireEvent.click(within(screen.getByRole("dialog", { name: "Leave this campaign?" })).getByRole("button", { name: "Leave campaign" }));
+    expect(audio.chimes()).toBe(0);
+    await waitFor(() => expect(worker.calls).toContain("POST /api/data/leaves"));
+    fireEvent.click(screen.getByRole("button", { name: "Join campaign" }));
+    expect(sparks()).toBe(1);
+    expect(audio.chimes()).toBe(1);
+
+    audio.advance(1);
+    await router.navigate("/");
+    const feed = within(await screen.findByRole("region", { name: "Near you" }));
+    expect(sparks()).toBe(0);
+    fireEvent.click(feed.getByRole("button", { name: /^Join campaign:/ }));
+    expect(sparks()).toBe(1);
+    expect(audio.chimes()).toBe(2);
+  });
+
+  it("Start a rabble plays them on the rabble's page, and a reload plays neither", async () => {
+    const audio = fakeAudio();
+    const router = await renderAt("/problem/milvia-graffiti");
+    fireEvent.click(await screen.findByRole("button", { name: "Start a rabble" }));
+    expect(router.state.location.pathname).toBe("/rabble/milvia-graffiti");
+    expect(sparks()).toBe(1);
+    expect(audio.chimes()).toBe(1);
+
+    audio.advance(1);
+    await router.navigate("/reports");
+    await screen.findByRole("list", { name: "Your activity" });
+    await router.navigate("/rabble/milvia-graffiti");
+    expect(await screen.findByRole("button", { name: "Joined" })).toBeInTheDocument();
+    expect(sparks()).toBe(0);
+    expect(audio.chimes()).toBe(1);
+  });
+
+  it("Start a campaign plays them on its Near you card once, and coming back to Home plays neither", async () => {
+    const audio = fakeAudio();
+    const router = await renderAt("/campaign/new");
+    fireEvent.change(screen.getByRole("textbox", { name: "What do you want here?" }), { target: { value: "A bench at the playground" } });
+    fireEvent.change(screen.getByRole("textbox", { name: "Location" }), { target: { value: "Cedar Rose Park" } });
+    fireEvent.click(screen.getByRole("button", { name: "Start a campaign" }));
+    const feed = within(await screen.findByRole("region", { name: "Near you" }));
+    const card = feed.getByRole("button", { name: /A bench at the playground/ }).closest<HTMLElement>('[role="listitem"]')!;
+    expect(card.querySelector(".ui-sparks")).not.toBeNull();
+    expect(sparks()).toBe(1);
+    expect(audio.chimes()).toBe(1);
+    // Read once: the history entry no longer carries it, so a reload or Back doesn't play it again.
+    expect(router.state.location.state).toBeNull();
+
+    audio.advance(1);
+    await router.navigate("/reports");
+    await screen.findByRole("list", { name: "Your activity" });
+    await router.navigate("/");
+    await screen.findByRole("region", { name: "Near you" });
+    expect(sparks()).toBe(0);
+    expect(audio.chimes()).toBe(1);
+  });
+
+  it("a page opened already joined plays neither", async () => {
+    const audio = fakeAudio();
+    fireEvent.click(document.body);
+    worker = fakeWorker({ user: "seed-marcus" });
+    await renderAt("/campaign/civic-center-restrooms");
+    expect(screen.getByRole("button", { name: "Joined" })).toBeInTheDocument();
+    expect(sparks()).toBe(0);
+    expect(audio.chimes()).toBe(0);
   });
 });

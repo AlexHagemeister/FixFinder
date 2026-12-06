@@ -92,7 +92,7 @@ The flow opened from the Start a campaign row near the top of Home, under Your l
 The action on someone else's problem that brings the original reporter and the user into a rabble. It offers the same optional report prompt as Join the rabble.
 
 **Joined chip**:
-The green chip with a check that says the user is in a rabble or campaign, beside its kind on its page and in place of the join button on its feed card. On the page, tapping it opens Leave. Joining or starting plays it in: it pops in while its check draws on, and the count ticks up. Leaving fades it out.
+The green chip with a check that says the user is in a rabble or campaign, beside its kind on its page and in place of the join button on its feed card. On the page, tapping it opens Leave. Joining or starting plays it in: it pops in while its check draws on, a few sparks burst out of it with a soft chime, and the count ticks up. Leaving fades it out.
 
 **File your own report**:
 The way into the report flow from a rabble. It starts with the rabble's description and location. The user chooses the rabble's photo or takes a new one, then checks and can edit the details before submitting.
