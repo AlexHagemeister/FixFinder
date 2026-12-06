@@ -213,4 +213,4 @@ A group of people behind something a place is missing, like public restrooms in 
 A member’s entry in a campaign’s Comments section, where people discuss the goal, why they joined, and possible next steps.
 
 **Feed card**:
-How a problem, rabble, or campaign shows in a list (My activity, later Near you): a thumbnail, its kind, what it is, where, how many people are in it, and one action or status. Tapping it opens its page.
+How a problem, rabble, or campaign shows in a list (Near you and My activity): a thumbnail, its kind, what it is, where, how many people are in it, and one action or status. Tapping it opens its page.
