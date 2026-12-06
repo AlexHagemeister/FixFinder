@@ -124,7 +124,7 @@ function JoinedChipBody({ fresh, onSettled, onLeave }: { fresh: boolean; onSettl
 const SPARK_COUNT = 8;
 
 /**
- * A short burst of small sparks out of the chip it sits beside, in green and grey (their colors are set once, on
+ * A burst of small sparks out of the chip it sits beside, one after another like the chime's strum, in green and grey (their colors are set once, on
  * `.ui-sparks` in ui.css). Decoration only: hidden from screen readers, takes no taps and no space, and gone under
  * Reduce Motion.
  */
@@ -132,7 +132,7 @@ function Sparks() {
   return (
     <span className="ui-sparks" aria-hidden="true" data-testid="sparks">
       {Array.from({ length: SPARK_COUNT }, (_, i) => (
-        <span key={i} className="ui-spark" style={{ "--ui-spark-angle": `${(360 / SPARK_COUNT) * i + 360 / SPARK_COUNT / 2}deg` } as CSSProperties} />
+        <span key={i} className="ui-spark" style={{ "--ui-spark-angle": `${(360 / SPARK_COUNT) * i + 360 / SPARK_COUNT / 2}deg`, "--ui-spark-i": i } as CSSProperties} />
       ))}
     </span>
   );

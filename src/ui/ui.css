@@ -47,6 +47,8 @@
   --ui-dur-fast: 150ms;   /* color changes; toast and dimmed-page exits */
   --ui-dur-base: 220ms;   /* rises, fades in, the sheet's exit */
   --ui-dur-slow: 300ms;   /* big moves only: the sheet's slide up and its backdrop, and a morph (useMorph) */
+  --ui-dur-ring: 750ms;   /* the Joined sparks only: each one's flight, so they fade as the chime's strum rings out */
+  --ui-stagger-strum: 25ms; /* the gap between one Joined spark and the next, so the burst sweeps out like the strum */
   --ui-ease-out: cubic-bezier(0.2, 0.8, 0.2, 1); /* coming in, and changes of state */
   --ui-ease-in: cubic-bezier(0.4, 0, 1, 1);      /* going away */
   /* How far things move. Reduce Motion sets them to nothing, below. */
@@ -451,13 +453,15 @@
 /* The Joined chip pops in, then its check draws on: the whole beat ends by about 370 ms (rule 9). */
 .ui-joined-slot, .ui-joined { display: inline-flex; }
 .ui-joined-slot { position: relative; }
-/* Sparks: a short burst out of a fresh Joined chip, starting as it pops and gone by about 380 ms. Each spark leaves the
-   chip's edge at its own angle (--ui-spark-angle) and fades as it goes. Their two colors are named here, once:
-   green for "it worked" and the light grey, so blue keeps its one job (rule 1). */
-.ui-sparks { --ui-spark-color: var(--ui-success); --ui-spark-color-2: var(--ui-fg); --ui-spark-rx: 34px; --ui-spark-ry: 11px; --ui-spark-reach: 12px;
+/* Sparks: a burst out of a fresh Joined chip that plays with the chime. They start as it pops, one after another around
+   the chip (--ui-spark-i, --ui-stagger-strum) the way the strum's notes follow each other, and each fades as it flies
+   (--ui-dur-ring), so the last is gone at about 1 s, as the strum rings out. They block nothing, so they are the one
+   change of state allowed past about 400 ms (rule 9). Each leaves the chip's edge at its own angle (--ui-spark-angle).
+   Their two colors are named here, once: green for "it worked" and the light grey, so blue keeps its one job (rule 1). */
+.ui-sparks { --ui-spark-color: var(--ui-success); --ui-spark-color-2: var(--ui-fg); --ui-spark-rx: 34px; --ui-spark-ry: 11px; --ui-spark-reach: 22px;
   position: absolute; left: 50%; top: 50%; width: 0; height: 0; pointer-events: none; }
 .ui-spark { position: absolute; left: -1.5px; top: -1.5px; width: 3px; height: 3px; border-radius: 50%; background: var(--ui-spark-color); opacity: 0;
-  animation: ui-spark var(--ui-dur-slow) var(--ui-ease-out) var(--ui-dur-press) forwards; }
+  animation: ui-spark var(--ui-dur-ring) var(--ui-ease-out) calc(var(--ui-dur-press) + var(--ui-spark-i) * var(--ui-stagger-strum)) forwards; }
 .ui-spark:nth-child(even) { background: var(--ui-spark-color-2); }
 @keyframes ui-spark {
   from { opacity: 1; translate: calc(cos(var(--ui-spark-angle)) * var(--ui-spark-rx) * 0.8) calc(sin(var(--ui-spark-angle)) * var(--ui-spark-ry) * 0.8); }
