@@ -1,4 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
+import { Button } from "./Button.tsx";
 import { playCue } from "./chime.ts";
 import { DrawnCheck, Icon, type IconName } from "./Icon.tsx";
 import { usePresence } from "./motion.ts";
@@ -74,51 +75,72 @@ export function CheckBadge({ size = 12, strokeWidth = 2.4, fresh = false, label 
   );
 }
 
+/** One thing the user can do from a toast, right after the change it confirms: `{ label: "Undo", onClick }`. */
+export type ToastAction = { label: string; onClick: () => void };
+
 /**
  * A short confirmation of something that happened out of sight (copied, opening your mail app). Never holds anything
  * the user must read: it goes away by itself. One per screen, always rendered: it shows while it has text and fades
  * out, keeping its last text, when its screen passes it nothing (`<Toast>{message}</Toast>`, with message null when
  * there is nothing to say). One slot also means two confirmations can't stack on top of each other.
+ * `action` puts one light inverse button at its end (Undo after leaving a rabble, Nielsen 3); a toast on its way out
+ * takes no taps (rule 9).
  */
-export function Toast({ children }: { children?: ReactNode }) {
-  const view = usePresence(Boolean(children), children);
+export function Toast({ children, action }: { children?: ReactNode; action?: ToastAction }) {
+  const view = usePresence(Boolean(children), { children, action });
   if (!view.present) return null;
+  const shown = view.content;
   return (
-    <div className="ui-toast" role="status" data-state={view.state} ref={view.ref}>
+    <div className={shown.action ? "ui-toast has-action" : "ui-toast"} role="status" data-state={view.state} ref={view.ref} inert={view.closing}>
       <Icon name="check" size={16} />
-      {view.content}
+      {shown.children}
+      {shown.action && <Button variant="inverse" onClick={shown.action.onClick}>{shown.action.label}</Button>}
     </div>
   );
 }
 
 /** How long a toast from the shared slot stays up. */
 const TOAST_MS = 3000;
+/** How long a toast with an action stays up: long enough to read it and reach its button. */
+const TOAST_ACTION_MS = 6000;
 
-const ToastContext = createContext<((message: string) => void) | null>(null);
+type Say = (message: string, action?: ToastAction) => void;
+const ToastContext = createContext<Say | null>(null);
 
 /**
  * The app's one toast slot. Screens and the sign-in return (SignIn) say a confirmation through `useToast()`, and it shows
  * here for a few seconds, then fades out. One slot for everything, so two confirmations can never stack: a new one
- * takes the place of the one showing.
+ * takes the place of the one showing. A toast with an action stays up longer, and tapping the action runs it and
+ * closes the toast.
  */
 export function ToastProvider({ children }: { children: ReactNode }) {
   // A fresh object each time, so the same message said twice shows for its full time again.
-  const [toast, setToast] = useState<{ message: string } | null>(null);
+  const [toast, setToast] = useState<{ message: string; action?: ToastAction } | null>(null);
   useEffect(() => {
     if (!toast) return;
-    const timer = setTimeout(() => setToast(null), TOAST_MS);
+    const timer = setTimeout(() => setToast(null), toast.action ? TOAST_ACTION_MS : TOAST_MS);
     return () => clearTimeout(timer);
   }, [toast]);
-  const say = useCallback((message: string) => setToast({ message }), []);
+  const say = useCallback<Say>((message, action) => setToast(action ? { message, action } : { message }), []);
+  const action = toast?.action && {
+    label: toast.action.label,
+    onClick: () => {
+      setToast(null);
+      toast.action!.onClick();
+    },
+  };
   return (
     <ToastContext.Provider value={say}>
       {children}
-      <Toast>{toast?.message}</Toast>
+      <Toast action={action}>{toast?.message}</Toast>
     </ToastContext.Provider>
   );
 }
 
-/** Says a short confirmation in the app's toast slot (ToastProvider): `const say = useToast(); say("You left the rabble")`. */
+/**
+ * Says a short confirmation in the app's toast slot (ToastProvider): `const say = useToast(); say("Report text copied")`.
+ * An optional action puts a button on it: `say("You left the rabble", { label: "Undo", onClick: undo })`.
+ */
 export function useToast() {
   const say = useContext(ToastContext);
   if (!say) throw new Error("useToast needs a ToastProvider above it");

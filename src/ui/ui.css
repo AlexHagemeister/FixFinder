@@ -399,6 +399,9 @@
 .ui-body > .ui-toast { margin-inline: 0; }
 .ui-toast[data-state="closing"] { animation: ui-fade-out var(--ui-dur-fast) var(--ui-ease-in) both; }
 .ui-toast .ui-icon { color: var(--ui-success); }
+/* With an action: the button keeps its 40 px tap target (rule 8), so the pill grows around it. */
+.ui-toast.has-action { height: auto; padding: 4px 4px 4px 16px; gap: 10px; }
+.ui-toast.has-action .ui-obtn { margin-left: 2px; }
 
 /* ---------- Brand row ---------- */
 .ui-brand { display: flex; align-items: center; justify-content: space-between; font-weight: 800; font-size: 18px; letter-spacing: -0.01em; }
