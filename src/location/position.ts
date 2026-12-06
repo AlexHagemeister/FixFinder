@@ -90,6 +90,9 @@ export function forgetPosition(): void {
   lastPosition = null;
 }
 
+/** How far a rounded position (roughPosition) can be from where the user is: about 100 m, as its rounding allows. */
+export const ROUGH_POSITION_METERS = 100;
+
 /**
  * A position rounded to three decimal places, about 100 m, for sorting Near you. The feed needs only roughly where the
  * viewer is, so it never gets the exact spot (Privacy says so).

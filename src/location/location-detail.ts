@@ -2,7 +2,7 @@
 // - the location, a short phrase a person would say, shown on Result (VISION invariant 9), and
 // - the location detail, the fuller record the lookup gets.
 
-import type { Position } from "./position.ts";
+import { roughPosition, ROUGH_POSITION_METERS, type Position } from "./position.ts";
 import { reverseGeocode, type ReverseGeocode } from "./nominatim.ts";
 
 /** The fuller record of where the problem is, for the lookup. Never shown on screen as it is. */
@@ -187,4 +187,15 @@ export async function findLocation(position: Position): Promise<FoundLocation> {
       landmarks: landmark && !isRough(position.accuracyMeters) ? [landmark] : [],
     },
   };
+}
+
+/**
+ * Roughly where the user is, for the line under Home's Near you heading: the rounded position Near you sorts by
+ * (roughPosition), put into words the way the report flow does. A rounded position could be anywhere within about
+ * 100 m, so it always reads rough, like "Near Shattuck Avenue, Berkeley", never a house number or landmark. Null when
+ * there is nothing a person would recognize or Nominatim can't be reached.
+ */
+export async function findRoughLocation(position: Pick<Position, "latitude" | "longitude">): Promise<string | null> {
+  const { location } = await findLocation({ ...roughPosition(position), accuracyMeters: ROUGH_POSITION_METERS });
+  return location;
 }

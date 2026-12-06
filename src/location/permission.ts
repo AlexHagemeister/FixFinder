@@ -11,7 +11,7 @@
 export const INSTANT_DENIAL_MS = 1000;
 
 /** The Permissions API's answer for location, or null where the browser lacks it or refuses to say. */
-async function permissionState(): Promise<PermissionState | null> {
+export async function permissionState(): Promise<PermissionState | null> {
   try {
     if (typeof navigator === "undefined" || !navigator.permissions) return null;
     const status = await navigator.permissions.query({ name: "geolocation" });

@@ -7,13 +7,15 @@ import type {
   ProblemUpdate as SharedUpdate, RecordReportRequest, StartCampaignRequest, UploadPhotoResponse,
 } from "../data/types.ts";
 import type { LocationDetail } from "../location/location-detail.ts";
-import { knownPosition, positionWithoutPrompt, roughPosition, type Position } from "../location/position.ts";
+import { knownPosition, roughPosition, type Position } from "../location/position.ts";
 import { shrinkPhoto } from "../lookup/shrink-photo.ts";
 import type { FeedKind } from "../ui/index.ts";
 import { sentLine, type FiledRabbleReport, type MemberPost, type SessionItem } from "./items.ts";
+import { useFeedLocation, type FeedLocation } from "./feed-location.ts";
 import { formatDate, type ProblemUpdate, type ProblemUpdateKind } from "./updates.ts";
 
 export type { FiledRabbleReport, SessionItem } from "./items.ts";
+export type { FeedLocation } from "./feed-location.ts";
 
 // The demo's shared data for every screen: Near you, My activity, the problem, rabble, and campaign pages, problem
 // updates, campaign comments, and filed reports (issue #74).
@@ -337,6 +339,10 @@ const RabbleSessionContext = createContext<{
   user: { id: string; name: string } | null;
   /** Home's Near you. */
   nearby: SessionItem[];
+  /** What Near you is near: roughly where the user is, or why it is newest first (feed-location.ts). */
+  feedLocation: FeedLocation;
+  /** Use my location: asks the phone for its position, for Near you (only ever on a tap). */
+  askForLocation: () => void;
   /** Home's Is this still there?. Null when there is nothing to ask about. */
   stillThere: StillThere | null;
   /** My activity: the user's reports and the rabbles and campaigns they joined or started. Empty signed out. */
@@ -430,14 +436,11 @@ export function RabbleSession({ children }: { children: ReactNode }) {
     setRefusal(null);
     void refresh(targetsFor(pathname));
   }, [pathname, refresh]);
-  // When the phone already allows location, a reading comes without a prompt; once it does, Near you loads again
-  // sorted by distance. Without one, Near you stays newest first and nothing asks the user.
-  useEffect(() => {
-    if (knownPosition()) return;
-    void positionWithoutPrompt().then((position) => {
-      if (position && mounted.current) void refresh(targetsFor(pathRef.current));
-    });
-  }, [refresh]);
+  // When the phone already allows location, a reading comes without a prompt, and Use my location can bring one; once
+  // one does, Near you loads again sorted by distance. Without one, Near you stays newest first and says so.
+  const { feedLocation, askForLocation } = useFeedLocation(pathname, () => {
+    if (mounted.current) void refresh(targetsFor(pathRef.current));
+  });
   useEffect(() => {
     const again = () => {
       if (document.visibilityState === "visible") void refresh(targetsFor(pathRef.current));
@@ -770,6 +773,8 @@ export function RabbleSession({ children }: { children: ReactNode }) {
     clearRefusal: () => setRefusal(null),
     user: liveData.me ? liveData.me.user : null,
     nearby: derived.nearby,
+    feedLocation,
+    askForLocation,
     stillThere: derived.stillThere,
     myItems: derived.myItems,
     latestReports: derived.latestReports,

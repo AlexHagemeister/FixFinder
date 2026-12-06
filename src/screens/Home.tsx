@@ -15,6 +15,7 @@ import {
   SectionHead, SeeAllCard, EmptyState, Swap,
 } from "../ui/index.ts";
 import { latestUpdate, ProblemUpdateEditor, UpdateAction, UpdateConfirmation, useUpdateConfirmation } from "./ProblemUpdates.tsx";
+import { NearYouHead } from "./NearYouHead.tsx";
 import { Unreachable } from "./Unreachable.tsx";
 import type { CommunityEntry } from "./Rabble.tsx";
 import type { OpenedFrom } from "./use-back.ts";
@@ -131,7 +132,7 @@ export function Home() {
       </section>
 
       <section id="near-you" ref={nearbySection} aria-label="Near you">
-        <SectionHead title="Near you" />
+        <NearYouHead />
         {/* A refused join or start shows here, by the cards it came from (Nielsen 1). */}
         {refusal && NEAR_YOU_ROUTES.has(refusal.route) && <Notice>{refusal.message}</Notice>}
         {nearby.length === 0 && (

@@ -1,0 +1,183 @@
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { createMemoryRouter, RouterProvider } from "react-router";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { reloadPage } from "../flow/reload.ts";
+import { reverseGeocode, type ReverseGeocode } from "../location/nominatim.ts";
+import { routes } from "../routes.tsx";
+import { fakeWorker } from "../test/fake-worker.ts";
+
+// The line under Home's Near you heading (issue #103): roughly where the user is, or that the feed is newest first and
+// how to turn location on. Home against the seed-data stand-in Worker, with the phone's location stubbed.
+
+vi.mock("../location/nominatim.ts", () => ({ reverseGeocode: vi.fn() }));
+vi.mock("../flow/reload.ts", () => ({ reloadPage: vi.fn() }));
+
+const STATION: ReverseGeocode = {
+  name: "Downtown Berkeley",
+  category: "railway",
+  type: "station",
+  address: { railway: "Downtown Berkeley", house_number: "2160", road: "Shattuck Avenue", city: "Berkeley" },
+  latitude: 37.8701,
+  longitude: -122.2681,
+};
+
+type Success = (position: { coords: { latitude: number; longitude: number; accuracy: number } }) => void;
+type Failure = (error: { code: number; message: string }) => void;
+
+/** Stands in for navigator.geolocation. Each call waits until the test answers it. */
+function stubGeolocation() {
+  const pending: { success: Success; failure: Failure }[] = [];
+  const getCurrentPosition = vi.fn((success: Success, failure: Failure) => pending.push({ success, failure }));
+  Object.defineProperty(navigator, "geolocation", { value: { getCurrentPosition }, configurable: true });
+  return {
+    getCurrentPosition,
+    allow: () => pending.shift()!.success({ coords: { latitude: 37.870_12, longitude: -122.268_12, accuracy: 10 } }),
+    deny: () => pending.shift()!.failure({ code: 1, message: "" }),
+  };
+}
+
+function stubPermission(state: PermissionState) {
+  Object.defineProperty(navigator, "permissions", { value: { query: vi.fn(async () => ({ state })) }, configurable: true });
+}
+
+async function renderHome() {
+  const router = createMemoryRouter(routes, { initialEntries: ["/"] });
+  render(<RouterProvider router={router} />);
+  const region = await screen.findByRole("region", { name: "Near you" });
+  return { router, nearYou: within(region) };
+}
+
+beforeEach(() => {
+  fakeWorker();
+  vi.mocked(reverseGeocode).mockResolvedValue(STATION);
+  // Only Date is faked, so a denial can be timed as the phone's own (instant) or a person's (seconds later).
+  vi.useFakeTimers({ toFake: ["Date"] });
+});
+
+afterEach(() => {
+  vi.useRealTimers();
+  vi.mocked(reverseGeocode).mockReset();
+  vi.mocked(reloadPage).mockReset();
+  sessionStorage.clear();
+  Reflect.deleteProperty(navigator, "geolocation");
+  Reflect.deleteProperty(navigator, "permissions");
+});
+
+describe("Near you's line", () => {
+  it("with location already allowed, says roughly where the user is, from the rounded position", async () => {
+    stubPermission("granted");
+    const phone = stubGeolocation();
+    const pending = renderHome();
+    await waitFor(() => expect(phone.getCurrentPosition).toHaveBeenCalled());
+    phone.allow();
+    const { nearYou } = await pending;
+
+    // Rough, as the feed's position is: the street, not the station or its house number.
+    expect(await nearYou.findByText("Near Shattuck Avenue, Berkeley")).toBeInTheDocument();
+    expect(reverseGeocode).toHaveBeenCalledWith(37.87, -122.268);
+    expect(nearYou.queryByRole("button", { name: "Use my location" })).not.toBeInTheDocument();
+  });
+
+  it("puts each rough position into words once, not on every load of the feed", async () => {
+    stubPermission("granted");
+    const phone = stubGeolocation();
+    const pending = renderHome();
+    await waitFor(() => expect(phone.getCurrentPosition).toHaveBeenCalled());
+    phone.allow();
+    const { router, nearYou } = await pending;
+    await nearYou.findByText("Near Shattuck Avenue, Berkeley");
+
+    await router.navigate("/reports");
+    await router.navigate("/");
+    expect(await screen.findByText("Near Shattuck Avenue, Berkeley")).toBeInTheDocument();
+    expect(reverseGeocode).toHaveBeenCalledTimes(1);
+  });
+
+  it("says Nearest to you first when the position can't be put into words", async () => {
+    vi.mocked(reverseGeocode).mockRejectedValue(new TypeError("Failed to fetch"));
+    stubPermission("granted");
+    const phone = stubGeolocation();
+    const pending = renderHome();
+    await waitFor(() => expect(phone.getCurrentPosition).toHaveBeenCalled());
+    phone.allow();
+    const { nearYou } = await pending;
+    expect(await nearYou.findByText("Nearest to you first")).toBeInTheDocument();
+  });
+
+  it("without a position, says newest first and asks for location only when Use my location is tapped", async () => {
+    stubPermission("prompt");
+    const phone = stubGeolocation();
+    const { nearYou } = await renderHome();
+
+    expect(await nearYou.findByText("Newest first")).toBeInTheDocument();
+    expect(phone.getCurrentPosition).not.toHaveBeenCalled();
+
+    fireEvent.click(nearYou.getByRole("button", { name: "Use my location" }));
+    expect(await nearYou.findByText("Finding your location…")).toBeInTheDocument();
+    expect(phone.getCurrentPosition).toHaveBeenCalledTimes(1);
+    phone.allow();
+    expect(await nearYou.findByText("Near Shattuck Avenue, Berkeley")).toBeInTheDocument();
+  });
+
+  it("when the user says no, says location is off and asks again after a reload", async () => {
+    stubPermission("prompt");
+    const phone = stubGeolocation();
+    const { nearYou } = await renderHome();
+    fireEvent.click(await nearYou.findByRole("button", { name: "Use my location" }));
+    // A person reads the prompt and taps Don't Allow.
+    vi.setSystemTime(Date.now() + 3000);
+    phone.deny();
+
+    expect(await nearYou.findByText("Newest first. Location is off for FixFinder.")).toBeInTheDocument();
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    // Safari keeps a denial for the life of the page, so the next ask comes after a reload, as on Location needed.
+    fireEvent.click(nearYou.getByRole("button", { name: "Use my location" }));
+    expect(reloadPage).toHaveBeenCalledTimes(1);
+    expect(phone.getCurrentPosition).toHaveBeenCalledTimes(1);
+  });
+
+  it("when the phone denies on its own, opens the settings steps, like Location needed", async () => {
+    stubPermission("prompt");
+    const phone = stubGeolocation();
+    const { nearYou } = await renderHome();
+    fireEvent.click(await nearYou.findByRole("button", { name: "Use my location" }));
+    phone.deny();
+
+    const sheet = within(await screen.findByRole("dialog", { name: "Turn on location" }));
+    expect(sheet.getByText("If your phone does not ask, turn location on in its settings:")).toBeInTheDocument();
+    expect(sheet.getByText("Come back to FixFinder and tap Use my location.")).toBeInTheDocument();
+    expect(nearYou.getByText("Newest first. Location is off for FixFinder.")).toBeInTheDocument();
+
+    fireEvent.click(sheet.getByRole("button", { name: "Use my location" }));
+    expect(reloadPage).toHaveBeenCalledTimes(1);
+  });
+
+  it("when location is blocked on opening, points to the phone's settings without asking", async () => {
+    stubPermission("denied");
+    const phone = stubGeolocation();
+    const { nearYou } = await renderHome();
+
+    expect(await nearYou.findByText("Newest first. Location is off for FixFinder.")).toBeInTheDocument();
+    expect(phone.getCurrentPosition).not.toHaveBeenCalled();
+    fireEvent.click(nearYou.getByRole("button", { name: "How to turn it on" }));
+    expect(await screen.findByRole("dialog", { name: "Turn on location" })).toBeInTheDocument();
+  });
+
+  it("asks straight away on the page that loads after Use my location's reload", async () => {
+    sessionStorage.setItem("fixfinder.askLocationAfterReload", "1");
+    stubPermission("prompt");
+    const phone = stubGeolocation();
+    const pending = renderHome();
+    await waitFor(() => expect(phone.getCurrentPosition).toHaveBeenCalledTimes(1));
+    phone.allow();
+    const { nearYou } = await pending;
+    expect(await nearYou.findByText("Near Shattuck Avenue, Berkeley")).toBeInTheDocument();
+    expect(sessionStorage.getItem("fixfinder.askLocationAfterReload")).toBeNull();
+  });
+
+  it("says so when the browser can't share a location, with nothing to tap", async () => {
+    const { nearYou } = await renderHome();
+    expect(await nearYou.findByText("Newest first. This browser can’t share your location.")).toBeInTheDocument();
+    expect(nearYou.queryByRole("button", { name: "Use my location" })).not.toBeInTheDocument();
+  });
+});
