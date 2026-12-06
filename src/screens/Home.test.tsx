@@ -334,6 +334,10 @@ describe("Home", () => {
     // Sam reported the Shattuck pothole (seed): no action on its card, so no sheet and no false count.
     const own = feed.getByRole("button", { name: feedCardNamed("Pothole.*2160 Shattuck") }).closest<HTMLElement>('[role="listitem"]')!;
     expect(within(own).queryByRole("button", { name: /^Start a rabble/ })).not.toBeInTheDocument();
+    // The chip says why, as it does in My activity; someone else's problem has none.
+    expect(within(own).getByText("Your report")).toBeInTheDocument();
+    const others = feed.getByRole("button", { name: feedCardNamed("Graffiti by the bus stop") }).closest<HTMLElement>('[role="listitem"]')!;
+    expect(within(others).queryByText("Your report")).not.toBeInTheDocument();
     // Someone else's problem still offers it.
     expect(feed.getByRole("button", { name: "Start a rabble: Graffiti by the bus stop" })).toBeInTheDocument();
     // Its card opens the user's report, as the problem's page does.

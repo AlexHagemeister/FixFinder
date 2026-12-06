@@ -146,6 +146,7 @@ export function Home() {
               <FeedCard
                 key={item.id}
                 kind={item.kind}
+                yours={Boolean(item.yourReport)}
                 reportedFixed={item.kind !== "Campaign" && updates[item.id]?.[0]?.kind === "fixed"}
                 title={item.title}
                 place={item.distanceMiles === undefined ? item.place : `${item.place} · ${item.distanceMiles} mi`}
