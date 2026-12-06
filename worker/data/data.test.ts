@@ -256,7 +256,8 @@ describe("GET feed", () => {
     expect(near.stillThere?.id).toBe("shelter");
     // Settled problems drop out even while still in Near you (settled a day ago, inside the window); with none left, null.
     const yesterday = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
-    await db.prepare("INSERT INTO problem_updates (id, problem_id, kind, created_at) VALUES ('f1', 'pothole', ?, ?), ('f2', 'shelter', ?, ?)").bind(RESOLVED, yesterday, RESOLVED, yesterday).run();
+    // Written as the database holds it: a Resolved update is stored as 'fixed' (RESOLVED), as rows saved before #121 are.
+    await db.prepare("INSERT INTO problem_updates (id, problem_id, kind, created_at) VALUES ('f1', 'pothole', 'fixed', ?), ('f2', 'shelter', 'fixed', ?)").bind(yesterday, yesterday).run();
     const settled = await ok<FeedResponse>(await call("GET", "/api/data/feed"));
     expect(settled.items.map((item) => item.id)).toEqual(expect.arrayContaining(["pothole", "shelter"]));
     expect(settled.stillThere).toBeNull();

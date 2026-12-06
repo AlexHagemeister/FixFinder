@@ -70,7 +70,7 @@ _Avoid_: hearing back, follow-up, received, in progress
 
 **Problem update**:
 A dated account of what someone saw about a problem. It can say the problem is still there, say it is Resolved, or describe what changed. Resolved is the one word for a problem that is taken care of, whether it was repaired or hauled away.
-_Avoid_: fixed, gone, still broken
+_Avoid_: fixed, gone
 
 In code, the stored kind of a Resolved update is `"fixed"`, kept so updates saved before the word changed still count. It lives only in `RESOLVED` in `src/data/types.ts`; it is not another word for Resolved.
 
