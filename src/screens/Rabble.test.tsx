@@ -664,7 +664,8 @@ describe("the fail cue", () => {
     await router.navigate("/reports");
     await screen.findByRole("main");
     await router.navigate("/rabble/shattuck-rose-pothole");
-    expect(await screen.findByRole("button", { name: "Join the rabble" })).toBeInTheDocument();
+    // Waits for the page to settle; the button can be replaced while the data reloads.
+    await waitFor(() => expect(screen.getByRole("button", { name: "Join the rabble" })).toBeInTheDocument());
     expect(audio.played()).toEqual(["join", "fail"]);
   });
 
