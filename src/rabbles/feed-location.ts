@@ -2,27 +2,34 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { reloadPage } from "../flow/reload.ts";
 import { findRoughLocation } from "../location/location-detail.ts";
 import { permissionState, phoneWillNotAskAgain } from "../location/permission.ts";
-import { getPosition, knownPosition, PositionError, positionWithoutPrompt, roughPosition, type Position } from "../location/position.ts";
+import { getPosition, knownPosition, PositionError, roughPosition, type Position } from "../location/position.ts";
 
 // What Near you is near (issue #103): roughly where the user is, or why the feed is newest first instead. RabbleSession
 // keeps it beside the feed it describes, and the line under the Near you heading says it (Nielsen 1).
 //
-// Opening Home never makes the phone ask for location. A position comes without a prompt only when the user already
-// allowed location (positionWithoutPrompt), or when the report flow got one earlier in this page's life. Otherwise only
-// a tap on Use my location asks.
+// Opening a page never makes the phone ask for location. A position comes without a prompt only when the browser says
+// the user already allowed location (then asking shows no prompt), or when the report flow got one earlier in this
+// page's life. Otherwise only a tap on Use my location asks.
 
 /** Why Near you is newest first. Null when nothing went wrong: location just hasn't been turned on here. */
 export type LocationOff = "denied" | "failed" | "unsupported" | null;
 
 export type FeedLocation =
-  /** Not known yet, on opening: the line holds its space, so it never says one thing and then another. */
+  /** Not known yet, on opening, while FixFinder checks whether location is allowed: the line holds its space. */
   | { status: "checking" }
-  /** After Use my location, while the phone answers and FixFinder puts the position into words. */
+  /** While the phone takes its reading: after Use my location, or on opening when location is already allowed. */
   | { status: "finding" }
-  /** Nearest first. `location` is roughly where the user is, or null when it couldn't be put into words. */
+  /**
+   * Nearest first. `location` is roughly where the user is. It is null while Nominatim answers, and stays null when
+   * the position couldn't be put into words; either way the line says the feed is nearest first.
+   */
   | { status: "near"; location: string | null }
-  /** Newest first. `phoneWillNotAsk` is true when only the phone's settings can turn location back on. */
-  | { status: "newest"; off: LocationOff; phoneWillNotAsk: boolean };
+  /**
+   * Newest first. `phoneWillNotAsk` is true when only the phone's settings can turn location back on. `afterTap` is
+   * true when this denial answered a tap on Use my location (the reload's ask included), so the settings steps open
+   * for it; it clears once the user moves to another page, so they open once.
+   */
+  | { status: "newest"; off: LocationOff; phoneWillNotAsk: boolean; afterTap: boolean };
 
 // Set just before the reload that follows a denial, so the page that loads asks straight away (the user tapped).
 const ASK_AFTER_RELOAD_KEY = "fixfinder.askLocationAfterReload";
@@ -75,6 +82,8 @@ export function useFeedLocation(pathname: string, onPosition: () => void) {
       return;
     }
     described.current = { key };
+    // The feed is already nearest first, so the line says so while Nominatim answers (Nielsen 1).
+    setFeedLocation({ status: "near", location: null });
     const location = await findRoughLocation(position);
     if (described.current?.key !== key) return;
     described.current = { key, location };
@@ -92,9 +101,10 @@ export function useFeedLocation(pathname: string, onPosition: () => void) {
       const reason = error instanceof PositionError ? error.reason : "unavailable";
       if (reason === "denied") {
         const phoneWillNotAsk = await phoneWillNotAskAgain(Date.now() - askedAt);
-        setFeedLocation({ status: "newest", off: "denied", phoneWillNotAsk });
+        setFeedLocation({ status: "newest", off: "denied", phoneWillNotAsk, afterTap: true });
       } else {
-        setFeedLocation({ status: "newest", off: reason === "unsupported" ? "unsupported" : "failed", phoneWillNotAsk: false });
+        const off = reason === "unsupported" ? "unsupported" : "failed";
+        setFeedLocation({ status: "newest", off, phoneWillNotAsk: false, afterTap: false });
       }
     }
   }, [describe]);
@@ -113,29 +123,32 @@ export function useFeedLocation(pathname: string, onPosition: () => void) {
       return;
     }
     if (geolocationMissing()) {
-      setFeedLocation({ status: "newest", off: "unsupported", phoneWillNotAsk: false });
+      setFeedLocation({ status: "newest", off: "unsupported", phoneWillNotAsk: false, afterTap: false });
       return;
     }
     void (async () => {
-      const position = await positionWithoutPrompt();
-      if (position) {
-        onPositionRef.current();
-        await describe(position);
+      const state = await permissionState();
+      if (current.current.status !== "checking") return;
+      // Only a definite "granted" means asking shows no prompt, so the reading starts now; a reading that fails says
+      // the location couldn't be found. The Permissions API's "denied" means the phone won't ask. Its "prompt" proves
+      // nothing (permission.ts), and a browser without the API can't say, so those offer Use my location, and a
+      // denial on tap tells them apart.
+      if (state === "granted") {
+        void ask();
         return;
       }
-      // The Permissions API's "denied" means the phone won't ask. Its "prompt" proves nothing (permission.ts), so
-      // anything else offers Use my location, and a denial on tap tells the two apart.
-      const denied = (await permissionState()) === "denied";
-      if (current.current.status === "checking") {
-        setFeedLocation({ status: "newest", off: denied ? "denied" : null, phoneWillNotAsk: denied });
-      }
+      const denied = state === "denied";
+      setFeedLocation({ status: "newest", off: denied ? "denied" : null, phoneWillNotAsk: denied, afterTap: false });
     })();
   }, [ask, describe]);
 
-  // A position the report flow got since (the user allowed location there) moves Near you to it too.
+  // On moving to another page: a position the report flow got since (the user allowed location there) moves Near you
+  // to it too, and a denial's settings steps, already shown, don't open again on coming back to Home.
   useEffect(() => {
+    const now = current.current;
     const known = knownPosition();
-    if (known && current.current.status !== "checking" && current.current.status !== "finding") void describe(known);
+    if (known && now.status !== "checking" && now.status !== "finding") void describe(known);
+    else if (now.status === "newest" && now.afterTap) setFeedLocation({ ...now, afterTap: false });
   }, [pathname, describe]);
 
   /**

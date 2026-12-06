@@ -3,10 +3,11 @@
 //
 // Nominatim's usage policy (https://operations.osmfoundation.org/policies/nominatim/) allows a moderate number of users,
 // at most one lookup a second. Most lookups are ones the user starts: taking a photo for a report, or Use my location.
-// One is not: when the user has already allowed location, opening Home looks up roughly where they are, for the line
-// under Near you (feed-location.ts). That runs once per change of rough position (about 100 m) in a page's life, not on
-// every visit to Home, and the cache below reuses the answer. The phone calls Nominatim directly: the browser's Referer
-// names FixFinder, which the policy accepts in place of a custom User-Agent. Result credits OpenStreetMap, as it also asks.
+// One is not: when the user has already allowed location, opening any page looks up roughly where they are, for the
+// line under Home's Near you (feed-location.ts, which RabbleSession runs around every page). That runs once per change
+// of rough position (about 100 m) in a page's life, not on every page the user opens, and the cache below reuses the
+// answer. The phone calls Nominatim directly: the browser's Referer names FixFinder, which the policy accepts in place of
+// a custom User-Agent. Result credits OpenStreetMap, as it also asks.
 
 const ENDPOINT = "https://nominatim.openstreetmap.org/reverse";
 

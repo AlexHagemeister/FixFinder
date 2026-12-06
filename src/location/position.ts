@@ -68,23 +68,6 @@ export function knownPosition(): Position | null {
   return lastPosition;
 }
 
-/**
- * A position without a permission prompt: the last one this page got, or, when the browser says location is already
- * allowed, a fresh reading (which shows no prompt). Null otherwise, including when the browser can't say, so a screen
- * that only wants a position for sorting never makes the phone ask (VISION: location only when the user allows it).
- */
-export async function positionWithoutPrompt(): Promise<Position | null> {
-  if (lastPosition) return lastPosition;
-  try {
-    if (typeof navigator === "undefined" || !navigator.permissions) return null;
-    const status = await navigator.permissions.query({ name: "geolocation" });
-    if (status.state !== "granted") return null;
-    return await getPosition();
-  } catch {
-    return null;
-  }
-}
-
 /** For tests: forget the last position. */
 export function forgetPosition(): void {
   lastPosition = null;

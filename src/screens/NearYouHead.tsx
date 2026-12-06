@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { useRabbleSession, type FeedLocation } from "../rabbles/RabbleSession.tsx";
 import { ActionButton, Button, SectionHead, Sheet, Small, useAppear } from "../ui/index.ts";
 import { LocationSettingsSteps } from "./LocationSettingsSteps.tsx";
@@ -32,11 +32,10 @@ export function NearYouHead() {
   const appear = useAppear(feedLocation.status !== "checking");
 
   // A tap on Use my location that the phone denies on its own opens the steps straight away, so the tap visibly did
-  // something (Nielsen 1).
-  const was = useRef(feedLocation.status);
+  // something (Nielsen 1). The denial says it answered a tap, so this works even when it arrived before Home showed,
+  // as after Use my location's reload.
   useEffect(() => {
-    if (was.current === "finding" && feedLocation.status === "newest" && feedLocation.phoneWillNotAsk) setStepsOpen(true);
-    was.current = feedLocation.status;
+    if (feedLocation.status === "newest" && feedLocation.afterTap && feedLocation.phoneWillNotAsk) setStepsOpen(true);
   }, [feedLocation]);
 
   const newest = feedLocation.status === "newest" ? feedLocation : null;
