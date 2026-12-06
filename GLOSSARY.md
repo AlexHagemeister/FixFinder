@@ -92,7 +92,7 @@ The flow opened from the Start a campaign row near the top of Home, under Your l
 The action on someone else's problem that brings the original reporter and the user into a rabble. It offers the same optional report prompt as Join the rabble.
 
 **Joined chip**:
-The green chip with a check that says the user is in a rabble or campaign, beside its kind on its page and in place of the join button on its feed card. On the page, tapping it opens Leave. Joining or starting plays it in: it pops in while its check draws on, a few sparks burst out of it with a soft chime, and the count ticks up. Leaving fades it out.
+The green chip with a check that says the user is in a rabble or campaign, beside its kind on its page and in place of the join button on its feed card. On the page, tapping it opens Leave. Joining or starting plays it in: it pops in while its check draws on, a few sparks burst out of it with a soft chime, and the count ticks up. Leaving fades it out, with a soft chime that steps down.
 
 **File your own report**:
 The way into the report flow from a rabble. It starts with the rabble's description and location. The user chooses the rabble's photo or takes a new one, then checks and can edit the details before submitting.
@@ -120,8 +120,12 @@ _Avoid_: My reports (it holds rabbles and campaigns too)
 The page for one report the user sent, opened from Home's Your latest reports: its photo, its report status, the responsible party, and what the user sent. A report the shared demo data doesn't have, or any report while signed out, goes to My activity instead.
 
 **Settings**:
-FixFinder's own settings tab and screen: the account (Sign in with Google, or the account's name, Sign out, and Delete account), the Add to Home Screen row, and the Privacy page. It has no rows that do nothing. The phone's settings are always "the Settings app" or "your phone's settings", never just "Settings".
+FixFinder's own settings tab and screen: the account (Sign in with Google, or the account's name, Sign out, and Delete account), the Sounds row, the Add to Home Screen row, and the Privacy page. It has no rows that do nothing. The phone's settings are always "the Settings app" or "your phone's settings", never just "Settings".
 _Avoid_: preferences, options
+
+**Sounds**:
+The on/off row in Settings for every sound FixFinder plays: the chimes when the user gets into a rabble or campaign, when FixFinder finds who is responsible, and when a report is sent, and the softer one that steps down when they leave or something didn't work. On by default, and kept on this device, so it works signed out and survives a reload. Off changes nothing else: sparks and other motion still follow Reduce Motion. Turning it on plays a short chime. The phone's own silent switch also silences them.
+_Avoid_: audio, sound effects, mute
 
 **Delete account**:
 The row in Settings, under the account and shown only when signed in, that deletes the account and everything the user posted. It opens a sheet that names what goes (the account, saved reports with their photos, campaigns they started, campaign comments, and joins) and says it can't be undone; Cancel is the sheet's main button. Confirming deletes all of it or none of it, signs the user out, and opens Home. A rabble whose first report was theirs keeps going on the next report, and a problem left with no reports goes. Problem updates carry no author, so they stay. Not the same as Sign out, which keeps everything, or leaving a rabble or campaign, which removes one join.

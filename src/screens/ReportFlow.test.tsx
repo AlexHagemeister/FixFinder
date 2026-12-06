@@ -10,6 +10,8 @@ import { reverseGeocode, type ReverseGeocode } from "../location/nominatim.ts";
 import { describePhoto } from "../lookup/describe-photo.ts";
 import { lookup, type LookupResponse } from "../lookup/lookup.ts";
 import { routes } from "../routes.tsx";
+import { fakeAudio } from "../test/fake-audio.ts";
+import { setSoundsOn } from "../ui/chime.ts";
 
 const mapEvents = vi.hoisted(() => ({
   moveStart: () => {},
@@ -1935,5 +1937,163 @@ describe("Real responsible party", () => {
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
     expect(markOf("Responsible party")).toBe("done");
     expect(screen.getByRole("button", { name: "Draft the report" })).toBeInTheDocument();
+  });
+});
+
+// The report flow's sounds (#133, #134): found as the answer lands on Result, sent with Sent's big check, and the soft
+// fail cue when the report stops. Each plays once, only for what the user just did, and never on coming back.
+describe("Sounds in the report flow", () => {
+  // A tap anywhere unlocks sound, as the camera button's tap does on a phone.
+  function unlocked() {
+    const audio = fakeAudio();
+    fireEvent.click(document.body);
+    return audio;
+  }
+
+  async function reachAnswer() {
+    const geo = stubGeolocation();
+    const router = await renderAt("/");
+    await takePhoto();
+    await vi.waitFor(() => expect(geo.getCurrentPosition).toHaveBeenCalledTimes(1));
+    geo.allow();
+    await lookupStarts();
+    await findAnswer();
+    return router;
+  }
+
+  async function send() {
+    fireEvent.click(screen.getByRole("button", { name: "Draft the report" }));
+    await act(async () => {
+      fireEvent.click(await screen.findByRole("link", { name: "Copy and open the form" }));
+    });
+    fireEvent.click(within(await screen.findByRole("dialog", { name: "Did you submit the form?" })).getByRole("button", { name: "Yes, I submitted it" }));
+    await screen.findByRole("heading", { name: "Sent to Berkeley Public Works" });
+  }
+
+  it("plays found once when the answer lands, and not when Result opens on it again", async () => {
+    const audio = unlocked();
+    const router = await reachAnswer();
+    expect(audio.played()).toEqual(["found"]);
+
+    fireEvent.click(screen.getByRole("button", { name: "Draft the report" }));
+    await vi.waitFor(() => expect(router.state.location.pathname).toBe("/report"));
+    await act(() => router.navigate(-1));
+    await screen.findByText("Here is what FixFinder found");
+    expect(audio.played()).toEqual(["found"]);
+  });
+
+  it("stays quiet for a lookup again after an edit, which keeps its answer", async () => {
+    const audio = unlocked();
+    await reachAnswer();
+    audio.advance(1);
+    fireEvent.click(screen.getByRole("button", { name: "Edit description" }));
+    fireEvent.change(screen.getByLabelText("Description"), { target: { value: "Broken curb" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    await vi.waitFor(() => expect(lookup).toHaveBeenCalledTimes(2));
+    await act(async () => {});
+    expect(audio.played()).toEqual(["found"]);
+  });
+
+  it("plays found again when a lookup from scratch at a picked location finds the party", async () => {
+    Object.defineProperties(HTMLDialogElement.prototype, {
+      showModal: { configurable: true, value(this: HTMLDialogElement) { this.open = true; } },
+      close: { configurable: true, value(this: HTMLDialogElement) { this.open = false; } },
+    });
+    const audio = unlocked();
+    await reachAnswer();
+    audio.advance(1);
+    fireEvent.click(screen.getByRole("button", { name: "Change location" }));
+    await screen.findByRole("dialog", { name: "Change location" });
+    act(() => {
+      mapEvents.tilesLoaded();
+      mapEvents.moveEnd();
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Use this location" }));
+    await vi.waitFor(() => expect(lookup).toHaveBeenCalledTimes(2));
+    await findAnswer();
+    expect(audio.played()).toEqual(["found", "found"]);
+  });
+
+  it("plays sent and a big burst of sparks on Sent, once, and not on coming back to it", async () => {
+    const audio = unlocked();
+    const router = await reachAnswer();
+    audio.advance(1);
+    await send();
+    expect(audio.played()).toEqual(["found", "sent"]);
+    expect(document.querySelectorAll(".ui-bigmark .ui-sparks.is-mark .ui-spark")).toHaveLength(12);
+
+    // Back to Result and forward to Sent again: the send already played.
+    audio.advance(1);
+    await act(() => router.navigate(-1));
+    await act(() => router.navigate(1));
+    await screen.findByRole("heading", { name: "Sent to Berkeley Public Works" });
+    expect(audio.played()).toEqual(["found", "sent"]);
+  });
+
+  it("plays fail when FixFinder can't tell what the problem is, and again when a retake fails too", async () => {
+    vi.mocked(describePhoto).mockResolvedValue({ outcome: "unclear" });
+    stubGeolocation();
+    const audio = unlocked();
+    await renderAt("/");
+    await takePhoto();
+    await screen.findByRole("alert");
+    expect(audio.played()).toEqual(["fail"]);
+
+    audio.advance(1);
+    const input = document.querySelector<HTMLInputElement>('input[type="file"]')!;
+    fireEvent.change(input, { target: { files: [photoFile()] } });
+    await vi.waitFor(() => expect(describePhoto).toHaveBeenCalledTimes(2));
+    await act(async () => {});
+    expect(audio.played()).toEqual(["fail", "fail"]);
+  });
+
+  it("plays fail when FixFinder can't reach the photo reader", async () => {
+    vi.mocked(describePhoto).mockResolvedValue({ outcome: "unreachable" });
+    stubGeolocation();
+    const audio = unlocked();
+    await renderAt("/");
+    await takePhoto();
+    await screen.findByRole("alert");
+    expect(audio.played()).toEqual(["fail"]);
+  });
+
+  it("plays fail when the first lookup fails, and stays quiet outside Berkeley", async () => {
+    vi.mocked(lookup).mockRejectedValueOnce(new Error("offline"));
+    const geo = stubGeolocation();
+    const audio = unlocked();
+    await renderAt("/");
+    await takePhoto();
+    await vi.waitFor(() => expect(geo.getCurrentPosition).toHaveBeenCalledTimes(1));
+    geo.allow();
+    await screen.findByText("Couldn't finish the lookup");
+    expect(audio.played()).toEqual(["fail"]);
+
+    audio.advance(1);
+    vi.mocked(lookup).mockResolvedValueOnce({ outsideBerkeley: true });
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    await screen.findByText("Outside Berkeley");
+    expect(audio.played()).toEqual(["fail"]);
+  });
+
+  it("plays fail once when a report stops on Home, and not when Home shows the notice again", async () => {
+    const geo = stubGeolocation();
+    const audio = unlocked();
+    const router = await renderAt("/");
+    await takePhoto();
+    await vi.waitFor(() => expect(geo.getCurrentPosition).toHaveBeenCalled());
+    geo.fail(3);
+    expect(await screen.findByRole("alert")).toHaveTextContent(NOTICES.locationFailed);
+    expect(router.state.location.pathname).toBe("/");
+    expect(audio.played()).toEqual(["fail"]);
+    audio.advance(1);
+    await act(async () => {});
+    expect(audio.played()).toEqual(["fail"]);
+  });
+
+  it("plays nothing with Sounds off", async () => {
+    const audio = unlocked();
+    setSoundsOn(false);
+    await reachAnswer();
+    expect(audio.played()).toEqual([]);
   });
 });

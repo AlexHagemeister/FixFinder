@@ -1,6 +1,8 @@
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
+import { playCue } from "./chime.ts";
 import { DrawnCheck, Icon, type IconName } from "./Icon.tsx";
 import { usePresence } from "./motion.ts";
+import { Sparks } from "./Sparks.tsx";
 
 /**
  * A small label beside a field name.
@@ -40,14 +42,21 @@ export function Notice({ children, alert = true }: { children: ReactNode; alert?
 /**
  * The big mark at the top of a screen. Amber, with an icon: a screen that stops the flow (Location needed). Green, with
  * `tone="ok"`: the report went out (Sent), the one screen where things went well that gets one. With `fresh` (the user
- * just sent it) it plays the "that worked" beat: it pops in while its check draws on (rule 9).
+ * just sent it) it plays the app's biggest "that worked" beat (rule 9): it pops in while its check draws on, a big
+ * burst of sparks flies out of it, and the sent cue plays (chime.ts), the fullest one. Only on arrival: the sparks and
+ * the cue play once, however often the screen renders.
  */
 export function BigMark(props: { icon: IconName; tone?: "notice" } | { tone: "ok"; fresh?: boolean }) {
   const ok = props.tone === "ok";
   const fresh = ok && Boolean(props.fresh);
+  const [celebrate] = useState(fresh);
+  useEffect(() => {
+    if (celebrate) playCue("sent");
+  }, [celebrate]);
   return (
     <span className={["ui-bigmark", ok && "is-ok", fresh && "is-fresh"].filter(Boolean).join(" ")}>
       {!ok ? <Icon name={props.icon} size={30} /> : fresh ? <DrawnCheck size={30} /> : <Icon name="check" size={30} />}
+      {celebrate && <Sparks size="mark" />}
     </span>
   );
 }

@@ -43,8 +43,8 @@ export function Sent() {
 
 /**
  * The top of Sent: a big green check, then who received it. `fresh` when the user just sent it (Check the report opened
- * this screen): the check draws itself on and what's under it rises in (rule 9). Back from Google it is simply there,
- * so the send isn't celebrated twice.
+ * this screen): the check draws itself on, a big burst of sparks flies out of it, the sent cue plays, and what's under
+ * it rises in (rule 9). Back from Google, or back on Sent again, it is simply there, so the send isn't celebrated twice.
  */
 function SentHead({ snapshot, fresh }: { snapshot: SentSnapshot; fresh: boolean }) {
   return (
@@ -73,6 +73,12 @@ function homeAfterSent(reportId: string | undefined): { state: HomeEntry } | und
   return reportId ? { state: { justSent: reportId } } : undefined;
 }
 
+/**
+ * The reports whose send Sent has already celebrated, by id. Coming back to Sent (back to Result, then forward) shows the
+ * check simply there, so one send never plays its beat, sparks, and sent cue twice (rule 9).
+ */
+const celebrated = new Set<string>();
+
 function SentNow() {
   const { photo, location, correctedLocation, description, result, rabbleReport, reportText } = useReportFlow();
   const { filedReports, findItem, live, refusal } = useRabbleSession();
@@ -81,6 +87,10 @@ function SentNow() {
   const entry = useLocation().state as SentEntry | null;
   // A report with no id from Check the report (opened another way) gets one here, made once.
   const [reportId] = useState(() => entry?.reportId ?? rabbleReport?.reportId ?? crypto.randomUUID());
+  const [fresh] = useState(() => !celebrated.has(reportId));
+  useEffect(() => {
+    celebrated.add(reportId);
+  }, [reportId]);
 
   if (!photo) return null;
   if (!result || !description) return <Navigate to="/result" replace />;
@@ -131,7 +141,7 @@ function SentNow() {
     : "Not saved to My activity";
   return (
     <Screen label="Sent" actions={<Button onClick={() => navigate("/", homeAfterSent(saved ? reportId : undefined))}>Done</Button>}>
-      <SentHead snapshot={snapshot} fresh />
+      <SentHead snapshot={snapshot} fresh={fresh} />
       <section aria-label={canSave ? "Save your report" : "Saved report"}>
         <SectionHead mark={<SavedMark saved={saved} />} title={heading} />
         {canSave && <Small>Keep it in My activity to follow what happens to it.</Small>}

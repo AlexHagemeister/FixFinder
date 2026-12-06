@@ -22,6 +22,7 @@ import {
   Title,
   TopBar,
   useAppear,
+  playCue,
   useToast,
   type FeedKind,
 } from "../ui/index.ts";
@@ -279,6 +280,8 @@ function CommunityDetail({ item }: { item: SessionItem }) {
             setAskingLeave(false);
             setMoment("left");
             leave(item);
+            // Leaving is the one quiet way out, so it plays the fail cue, soft and descending, with the toast (rule 9).
+            playCue("fail");
             say(item.kind === "Campaign" ? "You left the campaign" : "You left the rabble");
           }}>{words.leave}</Button>
           <Button variant="text" onClick={() => setAskingLeave(false)}>Cancel</Button>

@@ -9,6 +9,7 @@ import type {
 import type { LocationDetail } from "../location/location-detail.ts";
 import { knownPosition, roughPosition, type Position } from "../location/position.ts";
 import { shrinkPhoto } from "../lookup/shrink-photo.ts";
+import { playCue } from "../ui/chime.ts";
 import type { FeedKind } from "../ui/index.ts";
 import { hasYourReport, isOwnReport, sentLine, type FiledRabbleReport, type MemberPost, type SessionItem } from "./items.ts";
 import { useFeedLocation, type FeedLocation } from "./feed-location.ts";
@@ -384,6 +385,15 @@ export function RabbleSession({ children }: { children: ReactNode }) {
   const [needsSignIn, setNeedsSignIn] = useState<PendingAction | null>(null);
   const [ready, setReady] = useState(false);
   const [refusal, setRefusal] = useState<Refusal | null>(null);
+  /**
+   * Records an action the Worker refused (for any reason but sign-in), for its section's notice, and plays the fail cue
+   * (rule 9) here, where it happens: every refusal answers something the user just did, and a notice showing again
+   * (coming back, a reload) stays quiet.
+   */
+  const refuse = (route: DataRouteName, result: DataResult<unknown>) => {
+    playCue("fail");
+    setRefusal(refused(route, result));
+  };
   /** Rabbles and campaigns the user is leaving, until the Worker answers: the joined count to show meanwhile. */
   const [leaving, setLeaving] = useState<Record<string, number>>({});
   const [joining, setJoining] = useState<Record<string, true>>({});
@@ -468,7 +478,7 @@ export function RabbleSession({ children }: { children: ReactNode }) {
       return result;
     }
     if (result.reason === "sign-in") setNeedsSignIn(pending);
-    else setRefusal(refused(pending.route, result));
+    else refuse(pending.route, result);
     settle(false);
     return result;
   }
@@ -479,7 +489,7 @@ export function RabbleSession({ children }: { children: ReactNode }) {
       const uploaded = await upload(photo);
       if (!uploaded.ok) {
         if (uploaded.reason === "sign-in") setNeedsSignIn({ ...pending, photo });
-        else setRefusal(refused(pending.route, uploaded));
+        else refuse(pending.route, uploaded);
         settle(false);
         return;
       }
@@ -564,7 +574,7 @@ export function RabbleSession({ children }: { children: ReactNode }) {
     }));
     const added = client.addUpdate(problemId, { kind, ...(text ? { text } : {}) }).then(async (result) => {
       if (!result.ok) {
-        setRefusal(refused("addUpdate", result));
+        refuse("addUpdate", result);
         return takeBack();
       }
       // The screens keep the id they were given: the Worker's copy shows under it, and Undo finds its token.
@@ -590,7 +600,7 @@ export function RabbleSession({ children }: { children: ReactNode }) {
       if (!saved) return;
       const result = await client.undoUpdate(saved.serverId, { undoToken: saved.token });
       if (!result.ok) {
-        setRefusal(refused("undoUpdate", result));
+        refuse("undoUpdate", result);
         return restore();
       }
       undoTokens.current.delete(updateId);
@@ -670,14 +680,14 @@ export function RabbleSession({ children }: { children: ReactNode }) {
     if (pending.photo) {
       const uploaded = await upload(pending.photo);
       if (!uploaded.ok) {
-        if (uploaded.reason !== "sign-in") setRefusal(refused(pending.route, uploaded));
+        if (uploaded.reason !== "sign-in") refuse(pending.route, uploaded);
         return false;
       }
       body = { ...(body as object), photoId: uploaded.data.photoId };
     }
     const result = await client.request(pending.route, { params: pending.params, body });
     if (!result.ok) {
-      if (result.reason !== "sign-in") setRefusal(refused(pending.route, result));
+      if (result.reason !== "sign-in") refuse(pending.route, result);
       return false;
     }
     setNeedsSignIn(null);

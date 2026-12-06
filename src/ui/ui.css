@@ -47,8 +47,8 @@
   --ui-dur-fast: 150ms;   /* color changes; toast and dimmed-page exits */
   --ui-dur-base: 220ms;   /* rises, fades in, the sheet's exit */
   --ui-dur-slow: 300ms;   /* big moves only: the sheet's slide up and its backdrop, and a morph (useMorph) */
-  --ui-dur-ring: 750ms;   /* the Joined sparks only: each one's flight, so they fade as the chime's strum rings out */
-  --ui-stagger-strum: 25ms; /* the gap between one Joined spark and the next, so the burst sweeps out like the strum */
+  --ui-dur-ring: 750ms;   /* the sparks only (Joined chip, Sent's big check): each one's flight, so they fade as the chime's strum rings out */
+  --ui-stagger-strum: 25ms; /* the gap between one spark and the next, so the burst sweeps out like the strum */
   --ui-ease-out: cubic-bezier(0.2, 0.8, 0.2, 1); /* coming in, and changes of state */
   --ui-ease-in: cubic-bezier(0.4, 0, 1, 1);      /* going away */
   /* How far things move. Reduce Motion sets them to nothing, below. */
@@ -203,7 +203,7 @@
 /* ---------- Notice and big mark ---------- */
 .ui-notice { display: flex; gap: 10px; align-items: flex-start; padding: 12px 14px; border-radius: var(--ui-r-sm); background: var(--ui-notice-soft); color: var(--ui-notice); font-size: 13.5px; font-weight: 600; line-height: 1.45; }
 .ui-notice .ui-icon { margin-top: 1px; }
-.ui-bigmark { width: 72px; height: 72px; border-radius: 50%; display: grid; place-items: center; background: var(--ui-notice-soft); color: var(--ui-notice); border: 1px solid rgba(233, 196, 106, 0.35); }
+.ui-bigmark { position: relative; width: 72px; height: 72px; border-radius: 50%; display: grid; place-items: center; background: var(--ui-notice-soft); color: var(--ui-notice); border: 1px solid rgba(233, 196, 106, 0.35); }
 /* Green: the report went out (Sent). Its check draws itself on (rule 9). */
 .ui-bigmark.is-ok { background: var(--ui-success-soft); color: var(--ui-success); border-color: transparent; }
 
@@ -239,7 +239,16 @@
 .ui-summary-row { display: flex; align-items: center; gap: 12px; }
 .ui-group { background: var(--ui-surface); border: 1px solid var(--ui-edge); border-radius: var(--ui-r-lg); overflow: hidden; }
 .ui-group-row { display: flex; align-items: center; gap: 14px; width: 100%; padding: 15px 16px; text-align: left; }
-.ui-group-row + .ui-group-row { border-top: 1px solid var(--ui-line); }
+.ui-group-row + .ui-group-row, .ui-group-row + .ui-group-item, .ui-group-item + .ui-group-row, .ui-group-item + .ui-group-item { border-top: 1px solid var(--ui-line); }
+/* An on/off setting's switch (GroupRow with toggle): a hairline track with a grey knob when off; when on, the track
+   takes the soft blue and the knob slides right in blue (tappable, rule 1). The knob slides (not under Reduce Motion). */
+.ui-switch { position: relative; flex-shrink: 0; width: 44px; height: 26px; border-radius: 13px; background: var(--ui-surface-2); border: var(--ui-hair) solid var(--ui-edge-strong);
+  transition: background-color var(--ui-dur-fast) var(--ui-ease-out), border-color var(--ui-dur-fast) var(--ui-ease-out); }
+.ui-switch-knob { position: absolute; left: 3px; top: 3px; width: 18px; height: 18px; border-radius: 50%; background: var(--ui-muted);
+  transition: translate var(--ui-dur-fast) var(--ui-ease-out), background-color var(--ui-dur-fast) var(--ui-ease-out); }
+.ui-switch.is-on { background: var(--ui-accent-soft); border-color: var(--ui-accent); }
+.ui-switch.is-on .ui-switch-knob { translate: 18px 0; background: var(--ui-accent); }
+@media (prefers-reduced-motion: reduce) { .ui-switch-knob { transition: background-color var(--ui-dur-fast) var(--ui-ease-out); } }
 .ui-group-row .ui-tile { width: 36px; height: 36px; border-radius: 10px; background: var(--ui-surface-2); display: grid; place-items: center; color: var(--ui-muted); flex-shrink: 0; }
 .ui-block { display: block; }
 .ui-grow { flex: 1; min-width: 0; display: flex; flex-direction: column; }
@@ -463,6 +472,10 @@
 .ui-spark { position: absolute; left: -1.5px; top: -1.5px; width: 3px; height: 3px; border-radius: 50%; background: var(--ui-spark-color); opacity: 0;
   animation: ui-spark var(--ui-dur-ring) var(--ui-ease-out) calc(var(--ui-dur-press) + var(--ui-spark-i) * var(--ui-stagger-strum)) forwards; }
 .ui-spark:nth-child(even) { background: var(--ui-spark-color-2); }
+/* Sent's big check: a bigger burst, the app's biggest moment. More sparks (Sparks size="mark"), a little bigger, from
+   the edge of the round mark and flying further, in the same time. */
+.ui-sparks.is-mark { --ui-spark-rx: 38px; --ui-spark-ry: 38px; --ui-spark-reach: 40px; }
+.ui-sparks.is-mark .ui-spark { left: -2.5px; top: -2.5px; width: 5px; height: 5px; }
 @keyframes ui-spark {
   from { opacity: 1; translate: calc(cos(var(--ui-spark-angle)) * var(--ui-spark-rx) * 0.8) calc(sin(var(--ui-spark-angle)) * var(--ui-spark-ry) * 0.8); }
   40% { opacity: 1; }

@@ -550,7 +550,7 @@ describe("Leaving a rabble or campaign (#82)", () => {
 describe("sparks and chime on getting in", () => {
   const sparks = () => document.querySelectorAll(".ui-sparks").length;
 
-  it("Join the rabble on its page plays them once, and leaving plays neither", async () => {
+  it("Join the rabble on its page plays them once, and leaving plays only the soft fail cue", async () => {
     const audio = fakeAudio();
     await renderAt("/rabble/shattuck-rose-pothole");
     expect(sparks()).toBe(0);
@@ -561,7 +561,8 @@ describe("sparks and chime on getting in", () => {
     audio.advance(1);
     fireEvent.click(await screen.findByRole("button", { name: "Joined" }));
     fireEvent.click(within(screen.getByRole("dialog", { name: "Leave this rabble?" })).getByRole("button", { name: "Leave rabble" }));
-    expect(audio.chimes()).toBe(1);
+    expect(audio.played()).toEqual(["join", "fail"]);
+    expect(sparks()).toBe(0);
   });
 
   it("Join the rabble from Near you plays them on the page it opens, once", async () => {
@@ -644,5 +645,36 @@ describe("sparks and chime on getting in", () => {
     expect(screen.getByRole("button", { name: "Joined" })).toBeInTheDocument();
     expect(sparks()).toBe(0);
     expect(audio.chimes()).toBe(0);
+  });
+});
+
+// The soft fail cue (#134) on leaving and on an action the Worker refused, played where it happens: once, and never
+// when the page shows again.
+describe("the fail cue", () => {
+  it("a refused join plays join, then fail when the Worker refuses it, and coming back plays nothing", async () => {
+    const audio = fakeAudio();
+    const router = await renderAt("/rabble/shattuck-rose-pothole");
+    worker.setDown(true);
+    fireEvent.click(screen.getByRole("button", { name: "Join the rabble" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("You weren’t added.");
+    expect(audio.played()).toEqual(["join", "fail"]);
+
+    audio.advance(1);
+    worker.setDown(false);
+    await router.navigate("/reports");
+    await screen.findByRole("main");
+    await router.navigate("/rabble/shattuck-rose-pothole");
+    expect(await screen.findByRole("button", { name: "Join the rabble" })).toBeInTheDocument();
+    expect(audio.played()).toEqual(["join", "fail"]);
+  });
+
+  it("a refused leave plays fail once for the leave and its refusal together", async () => {
+    const audio = fakeAudio();
+    await renderAt("/campaign/civic-center-restrooms");
+    worker.setDown(true);
+    fireEvent.click(screen.getByRole("button", { name: "Joined" }));
+    fireEvent.click(within(screen.getByRole("dialog", { name: "Leave this campaign?" })).getByRole("button", { name: "Leave campaign" }));
+    await screen.findByRole("alert");
+    expect(audio.played()).toEqual(["fail"]);
   });
 });

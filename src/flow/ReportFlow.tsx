@@ -17,6 +17,7 @@ import {
   type StepId,
   type StepStatus,
 } from "./flow-context.ts";
+import { playCue } from "../ui/chime.ts";
 import { NOTICES } from "./notices.ts";
 import { reloadPage } from "./reload.ts";
 import { clearPhoto, loadPhoto, SAVED_PHOTO_MAX_AGE_MS, savePhoto } from "./saved-photo.ts";
@@ -126,8 +127,11 @@ export function ReportFlow() {
       const run = ++runRef.current;
       lookupRef.current += 1;
       const isLatest = () => runRef.current === run;
+      // A run that stops plays the fail cue as it records why (rule 9): here, where it happens, and never where the
+      // notice shows, so Home showing it again (a tab switch, a reload) stays quiet.
       const stop = (notice: string) => {
         if (!isLatest()) return;
+        playCue("fail");
         setState((current) => ({ ...current, notice }));
         navigate("/", { replace: true });
       };
@@ -156,6 +160,7 @@ export function ReportFlow() {
           if (reading.outcome !== "described") {
             // The run stops on Result, which says what went wrong and offers next steps with the same photo.
             const photoProblem: PhotoProblem = reading.outcome;
+            playCue("fail");
             setState((current) => ({ ...current, photoProblem, steps: { ...current.steps, photo: "failed" } }));
             return;
           }
@@ -359,6 +364,9 @@ export function ReportFlow() {
           ]);
         } catch {
           if (!isLatest()) return;
+          // A first lookup that fails stops the report, so it plays the fail cue. A lookup again keeps its earlier
+          // answer, so it stays quiet, as does outside Berkeley (below), which is a limit of FixFinder, not a failure.
+          if (!again) playCue("fail");
           setState((current) =>
             again
               ? { ...current, recheck: "failed" }

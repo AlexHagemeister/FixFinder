@@ -1,12 +1,13 @@
-import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
-import { playChime } from "./chime.ts";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { playCue } from "./chime.ts";
 import { Chip } from "./Feedback.tsx";
 import { DrawnCheck, Icon } from "./Icon.tsx";
 import { useEntry, useLeave, usePresence } from "./motion.ts";
+import { Sparks } from "./Sparks.tsx";
 
 // The "that worked" moment and the parts it is made of (DESIGN-SYSTEM.md rule 9). Joining a rabble or campaign, or
 // starting a rabble, plays it the same way wherever it happens: the count ticks, and the Joined chip pops in while its
-// check draws on in green, a few sparks burst out of it, and a soft chime plays. Leaving is the quieter version: the count ticks down and the chip fades out.
+// check draws on in green, a few sparks burst out of it, and a soft chime (the join cue) plays. Leaving is the quieter version: the count ticks down and the chip fades out.
 // A screen plays a change only when the user made it in front of them (a tap, or the page that tap opened), never when
 // data simply changes underneath (a reload, a refused join coming back off), so nothing celebrates what didn't happen.
 
@@ -78,7 +79,7 @@ export function Count({ value, from, play, afterSheet, onSettled }: { value: num
 
 /**
  * The green Joined chip: the user is in this rabble or campaign. With `fresh` (they just joined or started it), it pops
- * in while its check draws on, sparks burst out of it, and the chime plays (chime.ts), and `onSettled` runs once that beat has played, so a screen can hold what comes next
+ * in while its check draws on, sparks burst out of it, and the join cue plays (chime.ts), and `onSettled` runs once that beat has played, so a screen can hold what comes next
  * (the report sheet) until then without timers. Without `fresh` it is simply there, and `onSettled` runs at once.
  * `onLeave` makes it the button that opens Leave; during the beat it waits, and its chevron fades in after.
  * When `joined` turns false it fades out, after a closing sheet's exit (Leave), and takes no taps on the way.
@@ -102,7 +103,7 @@ function JoinedChipBody({ fresh, onSettled, onLeave }: { fresh: boolean; onSettl
   // Only on arrival, like the beat: the sparks stay until they have played, even once the screen stops calling it fresh.
   const [celebrate] = useState(fresh);
   useEffect(() => {
-    if (celebrate) playChime();
+    if (celebrate) playCue("join");
   }, []);
   // Leave that turns up after the chip showed (held through the beat, or once the join has saved) fades its chevron in.
   const [leaveLater] = useState(fresh || !onLeave);
@@ -118,22 +119,5 @@ function JoinedChipBody({ fresh, onSettled, onLeave }: { fresh: boolean; onSettl
       {/* Outside the entry's ref, so the beat settles (and the report sheet opens) on its own timing. */}
       {celebrate && <Sparks />}
     </>
-  );
-}
-
-const SPARK_COUNT = 8;
-
-/**
- * A burst of small sparks out of the chip it sits beside, one after another like the chime's strum, in green and grey (their colors are set once, on
- * `.ui-sparks` in ui.css). Decoration only: hidden from screen readers, takes no taps and no space, and gone under
- * Reduce Motion.
- */
-function Sparks() {
-  return (
-    <span className="ui-sparks" aria-hidden="true" data-testid="sparks">
-      {Array.from({ length: SPARK_COUNT }, (_, i) => (
-        <span key={i} className="ui-spark" style={{ "--ui-spark-angle": `${(360 / SPARK_COUNT) * i + 360 / SPARK_COUNT / 2}deg`, "--ui-spark-i": i } as CSSProperties} />
-      ))}
-    </span>
   );
 }

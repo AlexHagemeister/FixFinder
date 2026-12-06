@@ -29,6 +29,7 @@ import {
   TopBar,
   Value,
   afterMotion,
+  playCue,
   useArrival,
   useMorph,
 } from "../ui/index.ts";
@@ -199,6 +200,13 @@ export function Result() {
   useEffect(() => {
     if (found) afterMotion([photoRef.current, sheetRef.current], () => answerRowRef.current?.scrollIntoView?.({ block: "nearest" }));
   }, [found, photoRef]);
+  // The found cue (rule 9) plays as the answer's sheet slides up: only when the answer arrives while Result shows, so
+  // not when Result opens on it again, and not for a lookup again after an edit, which keeps the answer it had. A
+  // lookup from scratch at a new location (Change location) finds again, so it plays again.
+  const foundNow = arrival("found", found);
+  useEffect(() => {
+    if (foundNow) playCue("found");
+  }, [foundNow]);
   // Likewise a notice that the lookup again did not work, which sits under the answer.
   useEffect(() => {
     if (recheckProblem) recheckProblemRef.current?.scrollIntoView?.({ block: "nearest" });
