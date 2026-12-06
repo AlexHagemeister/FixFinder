@@ -596,8 +596,6 @@ describe("the joined moment", () => {
   });
 });
 
-// Sent and Resolved play the same beat as Joined (#92): the mark pops in while its check draws on, and what the user
-// just added rises into place. Without CSS nothing plays, so these check what each part asks ui.css to play.
 describe("haptics", () => {
   const ALL: Cue[] = ["join", "found", "sent", "fail"];
 
@@ -654,6 +652,8 @@ describe("haptics", () => {
   });
 });
 
+// Sent and Resolved play the same beat as Joined (#92): the mark pops in while its check draws on, and what the user
+// just added rises into place. Without CSS nothing plays, so these check what each part asks ui.css to play.
 describe("the wins", () => {
   it("draws Sent's big green check only when the report was just sent", () => {
     const { container, rerender } = render(<BigMark tone="ok" fresh />);
