@@ -473,13 +473,15 @@
   animation: ui-spark var(--ui-dur-ring) var(--ui-ease-out) calc(var(--ui-dur-press) + var(--ui-spark-i) * var(--ui-stagger-strum)) forwards; }
 .ui-spark:nth-child(even) { background: var(--ui-spark-color-2); }
 /* Sent's big check: a bigger burst, the app's biggest moment. More sparks (Sparks size="mark"), a little bigger, from
-   the edge of the round mark and flying further, in the same time. */
-.ui-sparks.is-mark { --ui-spark-rx: 38px; --ui-spark-ry: 38px; --ui-spark-reach: 40px; }
+   the edge of the round mark and flying further, in the same time. The mark sits at the start of its line, with only
+   the page margin to its left, so sparks fly a short way that side and the whole burst stays on screen. */
+.ui-sparks.is-mark { --ui-spark-rx: 38px; --ui-spark-ry: 38px; --ui-spark-reach: 40px; --ui-spark-reach-start: 10px; }
 .ui-sparks.is-mark .ui-spark { left: -2.5px; top: -2.5px; width: 5px; height: 5px; }
 @keyframes ui-spark {
   from { opacity: 1; translate: calc(cos(var(--ui-spark-angle)) * var(--ui-spark-rx) * 0.8) calc(sin(var(--ui-spark-angle)) * var(--ui-spark-ry) * 0.8); }
   40% { opacity: 1; }
-  to { opacity: 0; scale: 0.5; translate: calc(cos(var(--ui-spark-angle)) * (var(--ui-spark-rx) + var(--ui-spark-reach))) calc(sin(var(--ui-spark-angle)) * (var(--ui-spark-ry) + var(--ui-spark-reach))); }
+  /* Toward the start (left) side a spark flies --ui-spark-reach-start, which defaults to the same reach. */
+  to { opacity: 0; scale: 0.5; translate: calc(cos(var(--ui-spark-angle)) * var(--ui-spark-rx) + max(cos(var(--ui-spark-angle)), 0) * var(--ui-spark-reach) + min(cos(var(--ui-spark-angle)), 0) * var(--ui-spark-reach-start, var(--ui-spark-reach))) calc(sin(var(--ui-spark-angle)) * (var(--ui-spark-ry) + var(--ui-spark-reach))); }
 }
 /* Reduce Motion: no sparks at all (the chime still plays). */
 @media (prefers-reduced-motion: reduce) { .ui-sparks { display: none; } }

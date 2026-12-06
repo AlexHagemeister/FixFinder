@@ -668,7 +668,7 @@ describe("the fail cue", () => {
     expect(audio.played()).toEqual(["join", "fail"]);
   });
 
-  it("a refused leave plays fail for the leave, then again when the refusal comes back", async () => {
+  it("a refused leave plays fail once: at the tap, not again when the refusal comes back", async () => {
     const audio = fakeAudio();
     await renderAt("/campaign/civic-center-restrooms");
     worker.setDown(true);
@@ -678,6 +678,6 @@ describe("the fail cue", () => {
     // The refusal comes back from the network, later than the same cue's 400 ms guard.
     audio.advance(1);
     await screen.findByRole("alert");
-    expect(audio.played()).toEqual(["fail", "fail"]);
+    expect(audio.played()).toEqual(["fail"]);
   });
 });

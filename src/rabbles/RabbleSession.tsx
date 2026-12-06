@@ -66,6 +66,12 @@ function refused(route: DataRouteName, result: DataResult<unknown>): Refusal {
   return { route, message: refusalMessage(route, result) };
 }
 
+/**
+ * Actions whose tap already plays the fail cue (Leave plays it as the user leaves), so a refusal of one stays quiet:
+ * one action, one cue.
+ */
+const FAIL_CUED_AT_TAP: ReadonlySet<DataRouteName> = new Set(["leave"]);
+
 // What an action was, for the notice when the Worker refuses it (Nielsen 1 and 9: never taken back silently).
 const NOT_DONE: Partial<Record<DataRouteName, string>> = {
   addUpdate: "Your update wasn’t saved.",
@@ -388,10 +394,10 @@ export function RabbleSession({ children }: { children: ReactNode }) {
   /**
    * Records an action the Worker refused (for any reason but sign-in), for its section's notice, and plays the fail cue
    * (rule 9) here, where it happens: every refusal answers something the user just did, and a notice showing again
-   * (coming back, a reload) stays quiet.
+   * (coming back, a reload) stays quiet. Not for an action whose tap already played it (FAIL_CUED_AT_TAP).
    */
   const refuse = (route: DataRouteName, result: DataResult<unknown>) => {
-    playCue("fail");
+    if (!FAIL_CUED_AT_TAP.has(route)) playCue("fail");
     setRefusal(refused(route, result));
   };
   /** Rabbles and campaigns the user is leaving, until the Worker answers: the joined count to show meanwhile. */
