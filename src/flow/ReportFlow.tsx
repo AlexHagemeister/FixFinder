@@ -146,12 +146,10 @@ export function ReportFlow() {
             const held = holdPhoto(readable);
             setState((current) => ({ ...current, photo: held }));
           }
-          const [reading] = await Promise.all([
-            start.rabbleReport
-              ? { outcome: "described" as const, description: start.rabbleReport.description, sample: false }
-              : describePhoto(file),
-            pause(STEP_MIN_MS),
-          ]);
+          // A rabble report uses the rabble's description and reads no photo, so it doesn't wait as if it did (Nielsen 1).
+          const [reading] = start.rabbleReport
+            ? [{ outcome: "described" as const, description: start.rabbleReport.description, sample: false }]
+            : await Promise.all([describePhoto(file), pause(STEP_MIN_MS)]);
           if (!isLatest()) return;
           if (reading.outcome !== "described") {
             // The run stops on Result, which says what went wrong and offers next steps with the same photo.
