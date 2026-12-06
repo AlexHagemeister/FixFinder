@@ -33,6 +33,7 @@ function stubGeolocation() {
     getCurrentPosition,
     allow: () => pending.shift()!.success({ coords: { latitude: 37.870_12, longitude: -122.268_12, accuracy: 10 } }),
     deny: () => pending.shift()!.failure({ code: 1, message: "" }),
+    fail: () => pending.shift()!.failure({ code: 2, message: "" }),
   };
 }
 
@@ -150,6 +151,20 @@ describe("Near you's line", () => {
 
     fireEvent.click(sheet.getByRole("button", { name: "Use my location" }));
     expect(reloadPage).toHaveBeenCalledTimes(1);
+  });
+
+  it("when the phone can't find where it is, says so and offers Use my location again", async () => {
+    stubPermission("prompt");
+    const phone = stubGeolocation();
+    const { nearYou } = await renderHome();
+    fireEvent.click(await nearYou.findByRole("button", { name: "Use my location" }));
+    phone.fail();
+
+    expect(await nearYou.findByText("Newest first. FixFinder couldn’t find your location.")).toBeInTheDocument();
+    fireEvent.click(nearYou.getByRole("button", { name: "Use my location" }));
+    // Not a denial, so it asks again on this page, without a reload.
+    expect(phone.getCurrentPosition).toHaveBeenCalledTimes(2);
+    expect(reloadPage).not.toHaveBeenCalled();
   });
 
   it("when location is blocked on opening, points to the phone's settings without asking", async () => {
