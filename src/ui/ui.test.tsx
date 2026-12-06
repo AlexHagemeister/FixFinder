@@ -419,6 +419,15 @@ describe("the joined moment", () => {
     expect(audio.chimes()).toBe(2);
   });
 
+  it("still chimes once when the joining tap is the one that wakes a suspended sound", async () => {
+    const audio = fakeAudio({ suspended: true });
+    fireEvent.click(document.body);
+    render(<JoinedChip fresh />);
+    expect(audio.chimes()).toBe(0);
+    await act(async () => {});
+    expect(audio.chimes()).toBe(1);
+  });
+
   it("does nothing without Web Audio", () => {
     resetChimeForTests();
     fireEvent.click(document.body);

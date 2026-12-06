@@ -1,14 +1,16 @@
-// The chime that plays with the Joined beat (DESIGN-SYSTEM.md rule 9): two soft notes made in the browser with Web
-// Audio, no audio file. JoinedChip plays it when it pops in fresh, so every way in sounds the same.
+// The chime that plays with the Joined beat (DESIGN-SYSTEM.md rule 9): a quick, soft strum up a major chord, made in the
+// browser with Web Audio, no audio file. JoinedChip plays it when it pops in fresh, so every way in sounds the same.
 
-/** The two notes, in Hz, rising a fifth: E5 then B5. Kept under 1 kHz, so the chime sounds soft, not shrill. */
-export const NOTES = [659.25, 987.77];
-/** How long after the first note the second one starts, in seconds. The first is still ringing, so they sound together. */
-const NOTE_GAP = 0.12;
-/** How loud the chime is at its peak, from 0 to 1. Kept low, so it sits under the visual and never startles. */
-const GAIN = 0.09;
-/** How long each note takes to reach its peak, in seconds: slow enough that it swells in with no click. */
-const ATTACK = 0.02;
+/** The strum's notes, in Hz, low to high: C major, C5 E5 G5 C6 E6. Swap in another chord here. */
+export const NOTES = [523.25, 659.25, 783.99, 1046.5, 1318.51];
+/** Each note's loudness relative to GAIN, in the same order: even through the middle, the top eased off so it doesn't jab. */
+const NOTE_LEVELS = [0.85, 0.9, 0.95, 0.85, 0.7];
+/** How long after one note the next starts, in seconds. The earlier ones are still ringing, so the chord rings together. */
+const NOTE_GAP = 0.05;
+/** How loud a note is at its peak, from 0 to 1. Kept low, since five notes ring at once, so it never startles. */
+const GAIN = 0.07;
+/** How long each note takes to reach its peak, in seconds: a soft pluck with no click. */
+const ATTACK = 0.015;
 /** How long each note rings as it fades to silence, in seconds. */
 const DECAY = 1.1;
 /** Each note is two pure sines this many cents either side of it, so they shimmer slightly like a soft bell, not a beep. */
@@ -21,6 +23,8 @@ const REPEAT_GAP = 0.4;
 type AudioContextClass = typeof AudioContext;
 
 let context: AudioContext | null = null;
+/** The wake-up a tap started, while iOS brings a suspended context back (resume is async). */
+let waking: Promise<void> | null = null;
 let lastStart = -Infinity;
 
 function audioContextClass(): AudioContextClass | undefined {
@@ -47,7 +51,12 @@ function unlock() {
       silence.connect(context.destination);
       silence.start();
     }
-    if (context.state !== "running") void context.resume().catch(() => {});
+    if (context.state !== "running") {
+      const wake = context.resume().catch(() => {}).finally(() => {
+        if (waking === wake) waking = null;
+      });
+      waking = wake;
+    }
   } catch {
     // No sound is fine: the chime only adds to the beat.
   }
@@ -67,10 +76,10 @@ function listen() {
 listen();
 
 /** One note: two pure sines, a few cents apart, that swell in and ring out with no sustain, like a struck bell. */
-function note(audio: AudioContext, output: AudioNode, frequency: number, start: number) {
+function note(audio: AudioContext, output: AudioNode, frequency: number, loudness: number, start: number) {
   const level = audio.createGain();
   level.gain.setValueAtTime(0.0001, start);
-  level.gain.linearRampToValueAtTime(GAIN, start + ATTACK);
+  level.gain.linearRampToValueAtTime(GAIN * loudness, start + ATTACK);
   level.gain.exponentialRampToValueAtTime(0.0001, start + ATTACK + DECAY);
   level.connect(output);
   for (const cents of [-DETUNE, DETUNE]) {
@@ -87,20 +96,32 @@ function note(audio: AudioContext, output: AudioNode, frequency: number, start: 
 }
 
 /**
- * Plays the chime now, if a gesture has unlocked sound. Never waits and never asks for anything: without a running
- * context (no tap yet, no Web Audio, as in tests without a fake) it does nothing.
+ * Plays the chime now, if a gesture has unlocked sound, or as soon as the tap that just woke it has (a join right after
+ * the app comes back from the background). Never asks for anything: without a context (no tap yet, no Web Audio, as in
+ * tests without a fake) it does nothing.
  */
 export function playChime() {
   try {
-    if (!context || context.state !== "running") return;
-    const now = context.currentTime;
+    if (!context) return;
+    if (context.state === "running") ring(context);
+    else if (waking) void waking.then(() => {
+      if (context?.state === "running") ring(context);
+    });
+  } catch {
+    // No sound is fine.
+  }
+}
+
+function ring(audio: AudioContext) {
+  try {
+    const now = audio.currentTime;
     if (now - lastStart < REPEAT_GAP) return;
     lastStart = now;
-    const soften = context.createBiquadFilter();
+    const soften = audio.createBiquadFilter();
     soften.type = "lowpass";
     soften.frequency.value = LOWPASS;
-    soften.connect(context.destination);
-    NOTES.forEach((frequency, i) => note(context!, soften, frequency, now + i * NOTE_GAP));
+    soften.connect(audio.destination);
+    NOTES.forEach((frequency, i) => note(audio, soften, frequency, NOTE_LEVELS[i] ?? 1, now + i * NOTE_GAP));
   } catch {
     // No sound is fine.
   }
@@ -109,5 +130,6 @@ export function playChime() {
 /** For tests: forget the context, so each test starts with sound locked. */
 export function resetChimeForTests() {
   context = null;
+  waking = null;
   lastStart = -Infinity;
 }

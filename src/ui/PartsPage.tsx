@@ -398,7 +398,7 @@ function Parts() {
           update={lateLoaded ? { text: "Someone put a cone beside the pothole.", byline: "Dec 1" } : undefined} />
       </Part>
 
-      <Part name="Joined" rule="The one moment for joining a rabble or campaign or starting one: the count ticks up, the Joined chip pops in while its check draws on in green, a few green and grey sparks burst out of it, and a soft two-note chime plays (JoinedChip, Count, DrawnCheck). Under Reduce Motion there are no sparks, and the chime still plays. Leaving is quieter: the count ticks down, the chip fades out after the sheet's exit, and a toast confirms. Something turning into something else changes in place (Swap). Each plays only when the user just made the change.">
+      <Part name="Joined" rule="The one moment for joining a rabble or campaign or starting one: the count ticks up, the Joined chip pops in while its check draws on in green, a few green and grey sparks burst out of it, and a soft chime strums up a major chord (JoinedChip, Count, DrawnCheck). Under Reduce Motion there are no sparks, and the chime still plays. Leaving is quieter: the count ticks down, the chip fades out after the sheet's exit, and a toast confirms. Something turning into something else changes in place (Swap). Each plays only when the user just made the change.">
         <div className="ui-title-row">
           <Chip tone="kind">Campaign</Chip>
           <JoinedChip joined={inIt} fresh={moment === "joined"} onSettled={() => setMoment((now) => now === "joined" ? null : now)}
