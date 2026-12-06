@@ -3,6 +3,7 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import {
   DATA_ROUTES,
+  type FeedItem,
   LIMITS,
   MAX_PHOTO_BYTES,
   type AddCommentResponse,
@@ -16,7 +17,15 @@ import {
   type RecordReportResponse,
   type UploadPhotoResponse,
 } from "../../src/data/types.ts";
-import { handleDataRequest, matchRoute, PHOTO_CACHE_CONTROL, type CurrentUser, type DataEnv } from "./index.ts";
+import {
+  handleDataRequest,
+  matchRoute,
+  PHOTO_CACHE_CONTROL,
+  SETTLED_STAYS_IN_NEAR_YOU_DAYS,
+  stillInNearYou,
+  type CurrentUser,
+  type DataEnv,
+} from "./index.ts";
 import { posterName } from "./read.ts";
 import { emptyTestDb, startTestDb } from "./test-db.ts";
 
@@ -242,9 +251,56 @@ describe("GET feed", () => {
     // With a position, the nearest.
     const near = await ok<FeedResponse>(await call("GET", `/api/data/feed?latitude=${BERKELEY.latitude}&longitude=${BERKELEY.longitude}`));
     expect(near.stillThere?.id).toBe("shelter");
-    // Fixed problems drop out; with none left, null.
-    await db.prepare("INSERT INTO problem_updates (id, problem_id, kind, created_at) VALUES ('f1', 'pothole', 'fixed', '2026-11-20T00:00:00Z'), ('f2', 'shelter', 'gone', '2026-11-20T00:00:00Z')").run();
-    expect((await ok<FeedResponse>(await call("GET", "/api/data/feed"))).stillThere).toBeNull();
+    // Settled problems drop out even while still in Near you (settled a day ago, inside the window); with none left, null.
+    const yesterday = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
+    await db.prepare("INSERT INTO problem_updates (id, problem_id, kind, created_at) VALUES ('f1', 'pothole', 'fixed', ?), ('f2', 'shelter', 'gone', ?)").bind(yesterday, yesterday).run();
+    const settled = await ok<FeedResponse>(await call("GET", "/api/data/feed"));
+    expect(settled.items.map((item) => item.id)).toEqual(expect.arrayContaining(["pothole", "shelter"]));
+    expect(settled.stillThere).toBeNull();
+  });
+});
+
+describe("Near you drops settled problems after SETTLED_STAYS_IN_NEAR_YOU_DAYS", () => {
+  const DAY = 24 * 60 * 60 * 1000;
+  const daysAgo = (days: number) => new Date(Date.now() - days * DAY).toISOString();
+  const addUpdate = (id: string, problemId: string, kind: string, createdAt: string) =>
+    db.prepare("INSERT INTO problem_updates (id, problem_id, kind, created_at) VALUES (?, ?, ?, ?)").bind(id, problemId, kind, createdAt).run();
+  const feedIds = async (as: UserKey | null = null) => (await ok<FeedResponse>(await call("GET", "/api/data/feed", { as }))).items.map((item) => item.id);
+
+  it("keeps a problem fixed within the window, with its fixed update for the Fixed chip", async () => {
+    await addUpdate("f1", "pothole", "fixed", daysAgo(6));
+    const feed = await ok<FeedResponse>(await call("GET", "/api/data/feed"));
+    expect(feed.items.find((item) => item.id === "pothole")?.latestUpdate?.kind).toBe("fixed");
+  });
+
+  it("drops a problem or rabble fixed or gone longer ago than the window", async () => {
+    await addUpdate("f1", "pothole", "fixed", daysAgo(8));
+    await addUpdate("g1", "shelter", "gone", daysAgo(8));
+    expect(await feedIds()).toEqual(["restrooms"]);
+  });
+
+  it("brings it back when a later update says it's still there", async () => {
+    await addUpdate("f1", "pothole", "fixed", daysAgo(8));
+    await addUpdate("s1", "pothole", "still-there", daysAgo(1));
+    expect(await feedIds()).toContain("pothole");
+  });
+
+  it("keeps it in My activity after it leaves Near you", async () => {
+    await addUpdate("f1", "pothole", "fixed", daysAgo(8));
+    expect(await feedIds("carol")).not.toContain("pothole");
+    const me = await ok<MyActivity>(await call("GET", "/api/data/me", { as: "carol" }));
+    expect(me.items.map((item) => item.id)).toContain("pothole");
+  });
+
+  it("counts the window from the update that settled it, up to and including the last moment", () => {
+    const settledAt = Date.parse("2026-11-20T12:00:00.000Z");
+    const item = (kind: string | null) => ({ latestUpdate: kind ? { kind, createdAt: new Date(settledAt).toISOString() } : null }) as FeedItem;
+    const window = SETTLED_STAYS_IN_NEAR_YOU_DAYS * 24 * 60 * 60 * 1000;
+    expect(stillInNearYou(item("fixed"), settledAt + window)).toBe(true);
+    expect(stillInNearYou(item("fixed"), settledAt + window + 1)).toBe(false);
+    expect(stillInNearYou(item("gone"), settledAt + window + 1)).toBe(false);
+    expect(stillInNearYou(item("note"), settledAt + window + 1)).toBe(true);
+    expect(stillInNearYou(item(null), settledAt + window + 1)).toBe(true);
   });
 });
 
