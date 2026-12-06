@@ -269,6 +269,8 @@ const startRabble: Handler = async ({ request, env, user }) => {
   const db = env.DEMO_DB;
   const found = await db.prepare("SELECT reported_by FROM problems WHERE id = ?").bind(problemId).first<{ reported_by: string }>();
   if (!found) throw new DataRequestError("not-found", "No problem with that id.");
+  // A rabble rallies neighbors around someone else's report: the reporter can't start one on their own problem.
+  if (found.reported_by === me.id) throw new DataRequestError("has-report", "You reported this problem, so you can't start a rabble on it.");
   const now = new Date().toISOString();
   // Starting a rabble that exists joins it. The starter and the original reporter are its first members.
   await db.batch([

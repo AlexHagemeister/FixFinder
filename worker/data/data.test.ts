@@ -417,6 +417,12 @@ describe("POST startRabble and join", () => {
     await fails(await call("POST", "/api/data/rabbles", { as: "carol", body: { problemId: "nope" } }), 404, "not-found");
   });
 
+  it("refuses to let the reporter start a rabble on their own problem, and writes nothing", async () => {
+    await fails(await call("POST", "/api/data/rabbles", { as: "carol", body: { problemId: "pothole" } }), 409, "has-report");
+    expect(await db.prepare("SELECT 1 AS one FROM rabbles WHERE problem_id = 'pothole'").first()).toBeNull();
+    expect(await db.prepare("SELECT 1 AS one FROM rabble_members WHERE rabble_id = 'pothole'").first()).toBeNull();
+  });
+
   it("joins a rabble or campaign once, however many times it is asked", async () => {
     expect(await ok<JoinResponse>(await call("POST", "/api/data/joins", { as: "carol", body: { kind: "Rabble", id: "shelter" } }))).toEqual({ joinedCount: 3 });
     expect(await ok<JoinResponse>(await call("POST", "/api/data/joins", { as: "carol", body: { kind: "Rabble", id: "shelter" } }))).toEqual({ joinedCount: 3 });
