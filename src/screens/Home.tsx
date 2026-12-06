@@ -187,7 +187,7 @@ export function Home() {
           </Row>
         </Rows>
       </section>}
-      {addingUpdate && stillThere && <ProblemUpdateEditor problemId={stillThere.id} onSave={confirmation.onSave} onClose={() => setAddingUpdate(false)} />}
+      {stillThere && <ProblemUpdateEditor open={addingUpdate} problemId={stillThere.id} onSave={confirmation.onSave} onClose={() => setAddingUpdate(false)} />}
       </>}
       <HomeScreenSteps open={stepsOpen} onClose={closeSteps} device={currentDevice()} />
     </Screen>

@@ -42,6 +42,18 @@ export function PartsPage() {
   const [sheetOpen, setSheetOpen] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
   const closeSheet = useCallback(() => setSheetOpen(false), []);
+  // The late-content demo: each run starts without its content and gets it a moment later.
+  const [lateRun, setLateRun] = useState(0);
+  const [lateLoaded, setLateLoaded] = useState(true);
+  const replayLate = () => {
+    setLateLoaded(false);
+    setLateRun((run) => run + 1);
+  };
+  useEffect(() => {
+    if (lateLoaded) return;
+    const timer = setTimeout(() => setLateLoaded(true), 900);
+    return () => clearTimeout(timer);
+  }, [lateLoaded]);
   useEffect(() => {
     if (!toast) return;
     const timer = setTimeout(() => setToast(null), 1800);
@@ -312,11 +324,32 @@ export function PartsPage() {
         <Quote>{DRAFT}</Quote>
       </Part>
 
-      <Part name="Sheet and toast" rule="A sheet asks one question FixFinder can't answer itself, or shows steps the user takes outside FixFinder (the Home Screen steps); one tap closes it. A toast confirms something that happened out of sight, then goes away.">
+      <Part name="Sheet and toast" rule="A sheet asks one question FixFinder can't answer itself, or shows steps the user takes outside FixFinder (the Home Screen steps); one tap closes it. A toast confirms something that happened out of sight, then goes away. Both leave the way they came: the sheet slides back down as its backdrop fades, and the toast fades out (usePresence).">
         <ButtonPair>
           <Button variant="outline" wide onClick={() => setSheetOpen(true)}>Show the sheet</Button>
           <Button variant="outline" wide onClick={() => setToast("Report text copied")}>Show a toast</Button>
         </ButtonPair>
+      </Part>
+
+      <Part name="Pressed state" rule="Press and hold any of these. Every tappable part answers the finger: it shrinks a little and fills or dims. Under Reduce Motion only the fill or dim stays. A part that doesn't open never presses.">
+        <div className="ui-part-row">
+          <Button variant="outline" icon="plus">Join</Button>
+          <Chip tone="ok" icon="check" onClick={() => setToast("Opens Leave")}>Joined</Chip>
+          <ActionButton icon="pencil">Edit</ActionButton>
+        </div>
+        <Group>
+          <GroupRow icon="users" title="A row that opens" value="Fills while pressed" onClick={() => setToast("Opens its page")} />
+          <GroupRow icon="clock" title="A row that doesn't" value="Never presses" />
+        </Group>
+        <Feed label="Pressed feed card">
+          <FeedCard kind="Rabble" title="Pothole in the bike lane" place="Shattuck & Rose" thumb={pothole} count="5 joined" onOpen={() => setToast("Opens the rabble")} />
+        </Feed>
+      </Part>
+
+      <Part name="Content that arrives late" rule="When part of a page arrives after the page opened (a rabble's reports, where its report was sent), its space is held and it fades in where it lands, so nothing is pushed down. No 0 that then changes (useAppear).">
+        <Button variant="outline" icon="retry" onClick={replayLate}>Load it again</Button>
+        <ReportStatus key={lateRun} pending={!lateLoaded} sent={lateLoaded ? "Sent to Berkeley Public Works · Nov 29" : undefined}
+          update={lateLoaded ? { text: "Someone put a cone beside the pothole.", byline: "Dec 1" } : undefined} />
       </Part>
 
       <Part name="Icons" rule="Line icons in the text color. Use these names with <Icon name=...>; add a new one to Icon.tsx.">
@@ -340,7 +373,7 @@ export function PartsPage() {
       >
         <Small>FixFinder can't see your mail app, so it asks.</Small>
       </Sheet>
-      {toast && <Toast>{toast}</Toast>}
+      <Toast>{toast}</Toast>
     </Screen>
   );
 }

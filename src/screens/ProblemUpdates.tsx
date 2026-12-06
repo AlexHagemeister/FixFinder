@@ -86,7 +86,9 @@ export function UpdateConfirmation() {
   return <div className="ui-row-meta ui-update-confirmation" role="status">Thanks for checking. Update saved.</div>;
 }
 
-export function ProblemUpdateEditor({ problemId, onClose, onSave }: {
+/** The Add update sheet. It stays mounted so it can slide away; each time it opens, it starts empty. */
+export function ProblemUpdateEditor({ open, problemId, onClose, onSave }: {
+  open: boolean;
   problemId: string;
   onClose: () => void;
   onSave?: (updateId: string) => void;
@@ -96,6 +98,15 @@ export function ProblemUpdateEditor({ problemId, onClose, onSave }: {
   const [choice, setChoice] = useState<(typeof UPDATE_CHOICES)[number]>(OTHER_UPDATE_CHOICE);
   const [customNote, setCustomNote] = useState("");
   const [customFixed, setCustomFixed] = useState(false);
+  const [wasOpen, setWasOpen] = useState(open);
+  if (open !== wasOpen) {
+    setWasOpen(open);
+    if (open) {
+      setChoice(OTHER_UPDATE_CHOICE);
+      setCustomNote("");
+      setCustomFixed(false);
+    }
+  }
   const isOther = choice.id === "other";
   const note = isOther ? customNote : choice.label;
   const fixed = choice.id === "fixed" || (isOther && customFixed);
@@ -109,7 +120,7 @@ export function ProblemUpdateEditor({ problemId, onClose, onSave }: {
   }
 
   return (
-    <Sheet open onClose={onClose} title="Add update" actions={(
+    <Sheet open={open} onClose={onClose} title="Add update" actions={(
       <>
         <Button type="submit" form={formId} disabled={!note.trim()}>Submit update</Button>
         <Button variant="text" onClick={onClose}>Cancel</Button>
@@ -137,7 +148,7 @@ export function ProblemUpdateEditor({ problemId, onClose, onSave }: {
  * update under it, then Add update and the way to the full history. `sent` is left out when FixFinder doesn't know where
  * the first report went, rather than filling the line with a guess.
  */
-export function ProblemUpdateStatus({ problemId, backLabel, sent }: { problemId: string; backLabel: string; sent?: string }) {
+export function ProblemUpdateStatus({ problemId, backLabel, sent, pending }: { problemId: string; backLabel: string; sent?: string; pending?: boolean }) {
   const { updates, refusal } = useRabbleSession();
   const [adding, setAdding] = useState(false);
   const confirmation = useUpdateConfirmation(problemId, "page");
@@ -148,6 +159,7 @@ export function ProblemUpdateStatus({ problemId, backLabel, sent }: { problemId:
       <SectionHead title="Report status" />
       <ReportStatus
         sent={sent}
+        pending={pending}
         update={newest && latestUpdate(newest)}
         action={<UpdateAction saved={confirmation.saved} onAdd={() => setAdding(true)} onUndo={confirmation.undo} />}
         history={{ to: `/updates/${problemId}`, state: { backLabel } }}
@@ -155,7 +167,7 @@ export function ProblemUpdateStatus({ problemId, backLabel, sent }: { problemId:
         {confirmation.saved && <UpdateConfirmation />}
       </ReportStatus>
       {refusal && (refusal.route === "addUpdate" || refusal.route === "undoUpdate") && <Notice>{refusal.message}</Notice>}
-      {adding && <ProblemUpdateEditor problemId={problemId} onSave={confirmation.onSave} onClose={() => setAdding(false)} />}
+      <ProblemUpdateEditor open={adding} problemId={problemId} onSave={confirmation.onSave} onClose={() => setAdding(false)} />
     </section>
   );
 }

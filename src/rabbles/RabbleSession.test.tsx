@@ -261,3 +261,84 @@ describe("RabbleSession shows the Worker's data and nothing else", () => {
     expect(await screen.findByRole("heading", { level: 1, name: "Broken bench" })).toBeInTheDocument();
   });
 });
+
+// A page opened on a card's summary (a join from Near you) waits for its detail before it shows counts, and every path
+// ends with the page loaded: the detail arrives, the Worker says it has none, or the load fails (#90).
+describe("A joined item's page while its detail is coming", () => {
+  /**
+   * Signed in, and the fountain's detail answered by `campaign`. The join is accepted, or with `joinPending` still on
+   * its way, so the page keeps the card's summary from this phone.
+   */
+  function joinsAccepted(campaign: () => Promise<Response>, { joinPending = false } = {}) {
+    signedIn = true;
+    const fallback = vi.mocked(fetch).getMockImplementation()!;
+    vi.mocked(fetch).mockImplementation(async (input, init) => {
+      const url = String(input);
+      if (url === "/api/data/joins") return joinPending ? new Promise<Response>(() => {}) : json({ joinedCount: 9 });
+      if (url === "/api/data/campaigns/fountain" && (init?.method ?? "GET") === "GET") return campaign();
+      return fallback(input, init);
+    });
+  }
+
+  async function joinFountainThenOpen() {
+    const router = await renderAt("/");
+    const nearby = within(await screen.findByRole("region", { name: "Near you" }));
+    await waitFor(() => expect(calls("/api/data/me", "GET").length).toBeGreaterThan(0));
+    fireEvent.click(await nearby.findByRole("button", { name: "Join campaign: A fountain at the park" }));
+    await router.navigate("/campaign/fountain");
+    return within(await screen.findByRole("region", { name: "Comments" }));
+  }
+
+  it("holds the comments' count until the detail arrives, then shows it", async () => {
+    let answer!: (response: Response) => void;
+    joinsAccepted(() => new Promise((resolve) => { answer = resolve; }));
+    const comments = await joinFountainThenOpen();
+    // No 0 and no "No comments yet." while the comments may still be coming.
+    expect(comments.queryByText("0")).not.toBeInTheDocument();
+    expect(comments.queryByText("No comments yet.")).not.toBeInTheDocument();
+    await waitFor(() => expect(answer).toBeDefined());
+    answer(json({
+      item: { ...FOUNTAIN, joinedCount: 9, joinedByYou: true },
+      comments: [{ id: "c1", campaignId: "fountain", posterName: "Maya R.", yours: false, text: "Yes please", createdAt: "2026-11-22T20:00:00Z" }],
+    }));
+    expect(await comments.findByText("Yes please")).toBeInTheDocument();
+    expect(comments.getByText("1")).toBeInTheDocument();
+  });
+
+  it("counts as loaded once the Worker says it has no detail", async () => {
+    joinsAccepted(async () => json({ error: "not-found" }, 404), { joinPending: true });
+    const comments = await joinFountainThenOpen();
+    expect(await comments.findByText("No comments yet.")).toBeInTheDocument();
+    expect(comments.getByText("0")).toBeInTheDocument();
+  });
+
+  it("counts as loaded once a load fails, instead of waiting for good", async () => {
+    let down = false;
+    joinsAccepted(() => down ? Promise.resolve(json({ error: "down" }, 500)) : new Promise(() => {}), { joinPending: true });
+    const comments = await joinFountainThenOpen();
+    expect(comments.queryByText("No comments yet.")).not.toBeInTheDocument();
+    // The Worker stops answering: the next load (coming back to the app) fails.
+    down = true;
+    const fallback = vi.mocked(fetch).getMockImplementation()!;
+    vi.mocked(fetch).mockImplementation(async (input, init) =>
+      String(input).startsWith("/api/data/feed") ? json({ error: "down" }, 500) : fallback(input, init));
+    fireEvent.focus(window);
+    expect(await comments.findByText("No comments yet.")).toBeInTheDocument();
+  });
+
+  it("shows a campaign started on this phone as loaded straight away", async () => {
+    signedIn = true;
+    vi.spyOn(crypto, "randomUUID").mockReturnValue("1-2-3-4-5");
+    const fallback = vi.mocked(fetch).getMockImplementation()!;
+    vi.mocked(fetch).mockImplementation(async (input, init) =>
+      String(input) === "/api/data/campaigns" && init?.method === "POST" ? new Promise(() => {}) : fallback(input, init));
+    const router = await renderAt("/campaign/new");
+    fireEvent.change(await screen.findByRole("textbox", { name: "What do you want here?" }), { target: { value: "A bench" } });
+    fireEvent.change(screen.getByRole("textbox", { name: "Location" }), { target: { value: "Cedar Rose Park" } });
+    fireEvent.click(screen.getByRole("button", { name: "Start a campaign" }));
+    await waitFor(() => expect(calls("/api/data/campaigns")).toHaveLength(1));
+    await router.navigate("/campaign/1-2-3-4-5");
+    const comments = within(await screen.findByRole("region", { name: "Comments" }));
+    expect(comments.getByText("No comments yet.")).toBeInTheDocument();
+  });
+});

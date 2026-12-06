@@ -133,6 +133,7 @@ function fromFeed(item: FeedItem): SessionItem {
     reportCount: item.reportCount,
     yourReport: item.yourReport,
     posts: [],
+    loaded: false,
   };
 }
 
@@ -151,6 +152,7 @@ function fromProblem(detail: ProblemDetail): SessionItem {
     ...(detail.locationDetail ? { locationDetail: detail.locationDetail as LocationDetail } : {}),
     submitted: submittedLine(detail.reports[0]),
     posts,
+    loaded: true,
   };
 }
 
@@ -160,6 +162,7 @@ function fromCampaign(detail: CampaignDetail): SessionItem {
     posts: detail.comments.map((comment) => ({
       id: comment.id, name: comment.posterName, text: comment.text, when: comment.createdAt, yours: comment.yours,
     })),
+    loaded: true,
   };
 }
 
@@ -540,7 +543,7 @@ export function RabbleSession({ children }: { children: ReactNode }) {
     const id = crypto.randomUUID();
     const thumb = photo ? URL.createObjectURL(photo) : "pin";
     if (photo) photoUrls.current.push(thumb);
-    add({ id, kind: "Campaign", title: goal, place: location, thumb, joined: 1, joinedByYou: true, posts: [], startedCampaign: true });
+    add({ id, kind: "Campaign", title: goal, place: location, thumb, joined: 1, joinedByYou: true, posts: [], startedCampaign: true, loaded: true });
     const body: StartCampaignRequest = { id, goal, location };
     void sendWithPhoto({ route: "startCampaign", body }, photo,
       (photoId) => client.startCampaign(photoId ? { ...body, photoId } : body), { campaign: id }, () => drop(id));
@@ -729,7 +732,11 @@ export function RabbleSession({ children }: { children: ReactNode }) {
         const entry = activity.find((item) => item.id === id);
         const detail = kind === "Campaign" ? campaigns[id] : problems[id];
         if (detail === undefined || detail === "missing") {
-          if (entry && (entry.kind === kind || (kind === "Problem" && entry.kind === "Rabble"))) return entry;
+          // A card's summary waits for the detail only while one can still come: not once the Worker said it has none,
+          // and not after a load failed (Try again or coming back to the app loads it again).
+          if (entry && (entry.kind === kind || (kind === "Problem" && entry.kind === "Rabble"))) {
+            return entry.loaded === false && (detail === "missing" || failed) ? { ...entry, loaded: true } : entry;
+          }
           // A problem or campaign the Worker doesn't have isn't there.
           return detail === undefined ? pending : undefined;
         }

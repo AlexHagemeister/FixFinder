@@ -18,6 +18,11 @@ export interface MemberPost {
   yours?: boolean;
 }
 
+/** A post's stable key: the Worker's id, or, for one without an id yet, when it was posted and what it says. */
+export function postKey(post: MemberPost) {
+  return post.id ?? `${post.when}-${post.text}`;
+}
+
 /** A problem, rabble, or campaign, as a card in a feed and on its own page. */
 export interface SessionItem {
   id: string;
@@ -40,6 +45,12 @@ export interface SessionItem {
   reportCount?: number;
   /** True when the user filed a report on the problem. */
   yourReport?: boolean;
+  /**
+   * False while only its feed card's summary is known and its page's detail (reports, comments, where it was sent) may
+   * still be coming, so the page holds that space instead of showing a 0 that then changes (Nielsen 8). Every other
+   * item, including one made on this phone, counts as loaded.
+   */
+  loaded?: boolean;
 }
 
 /** One report the user sent, for Your latest reports and its report detail page. */

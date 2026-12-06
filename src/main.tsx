@@ -15,6 +15,10 @@ import "./styles.css";
 // deploy. A report on the Location needed screen survives that reload through its saved photo.
 registerSW({ immediate: true });
 
+// iOS Safari has long applied :active only on pages with a touch listener, and every pressed state in src/ui/ui.css is
+// :active. This empty, passive listener makes sure presses show there; it never delays scrolling or a tap.
+document.addEventListener("touchstart", () => {}, { passive: true });
+
 const router = createBrowserRouter(routes);
 
 createRoot(document.getElementById("root")!).render(
