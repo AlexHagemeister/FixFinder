@@ -14,7 +14,7 @@ import {
   BrandRow, Button, Carousel, Count, Display, Feed, FeedCard, JoinedChip, Group, GroupRow, Highlight, Notice, ReportCard, Row, Rows, Screen,
   SectionHead, SeeAllCard, EmptyState, Swap,
 } from "../ui/index.ts";
-import { latestUpdate, ProblemUpdateEditor, UpdateAction, UpdateConfirmation, useUpdateConfirmation } from "./ProblemUpdates.tsx";
+import { latestUpdate, ProblemUpdateEditor, UpdateAction, UpdateConfirmation, useAskedAbout } from "./ProblemUpdates.tsx";
 import { Unreachable } from "./Unreachable.tsx";
 import type { CommunityEntry } from "./Rabble.tsx";
 import type { OpenedFrom } from "./use-back.ts";
@@ -43,7 +43,7 @@ export function mayOpenHomeScreenSteps(blocked: boolean): boolean {
 
 export function Home() {
   const { notice, photo } = useReportFlow();
-  const { ready, unreachable, user, nearby, stillThere, latestReports, join, startRabble, filedReports, updates, refusal } = useRabbleSession();
+  const { ready, unreachable, user, nearby, stillThere: picked, latestReports, join, startRabble, filedReports, updates, refusal } = useRabbleSession();
   const { guard, checkingReturn, returned } = useSignIn();
   const navigate = useNavigate();
   const { hash } = useLocation();
@@ -67,8 +67,9 @@ export function Home() {
     markHomeScreenStepsSeen();
     setStepsOpen(false);
   }
+  // Is this still there?: the Worker's pick, or the problem the user just answered, held with Undo until they leave Home.
+  const { asked: stillThere, ...confirmation } = useAskedAbout(picked);
   const stillThereId = stillThere?.id ?? "";
-  const confirmation = useUpdateConfirmation(stillThereId, "home");
   // Once the newest update says it's fixed, the row says so instead of asking again (Nielsen 1).
   const stillThereFix = updates[stillThereId]?.[0]?.kind === "fixed" ? updates[stillThereId][0] : undefined;
   useEffect(() => {
