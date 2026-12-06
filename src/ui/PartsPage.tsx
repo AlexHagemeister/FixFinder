@@ -6,6 +6,7 @@ import {
   Sheet, Small, StepList, SummaryRow, TextArea, TextInput, Title, TitleHead, ToastProvider, TopBar, useMorph, useSounds, useToast, Value,
   playCue, type Cue,
 } from "./index.ts";
+import { flipHiddenSwitch } from "./haptic.ts";
 import pothole from "./parts/pothole.webp";
 import streetSign from "./parts/street-sign.webp";
 import streetSignFixed from "./parts/street-sign-fixed.webp";
@@ -20,6 +21,25 @@ function Part({ name, rule, children }: { name: string; rule: ReactNode; childre
       <div className="ui-part-rule"><Small>{rule}</Small></div>
       {children}
     </section>
+  );
+}
+
+/**
+ * The haptic smoke test (issue #139): whether Safari still ticks when script flips the hidden switch inside a tap,
+ * straight from the click (1) or from an effect after the click's state change, the way the cues play (2). (3) is a
+ * real switch tapped directly, as the control.
+ */
+function HapticTest() {
+  const [run, setRun] = useState(0);
+  useEffect(() => {
+    if (run > 0) flipHiddenSwitch();
+  }, [run]);
+  return (
+    <div className="ui-part-row">
+      <Button variant="outline" onClick={() => flipHiddenSwitch()}>1 From the click</Button>
+      <Button variant="outline" onClick={() => setRun((n) => n + 1)}>2 From an effect</Button>
+      <label className="ui-part-row">{/* React has no type for the switch attribute yet, so it is set on the element. */}<input type="checkbox" ref={(input) => input?.setAttribute("switch", "")} /> 3 Real switch</label>
+    </div>
   );
 }
 
@@ -482,6 +502,10 @@ function Parts() {
             <Button key={cue} variant="outline" icon="sound" onClick={() => playCue(cue)}>{cue}</Button>
           ))}
         </div>
+      </Part>
+
+      <Part name="Haptic test" rule="A smoke test, not a part: on iPhone, does each of these tick? 1 flips the hidden switch from the click, 2 from an effect after the click (how the cues play), 3 is a real switch tapped directly. It goes once the result is in (issue #139).">
+        <HapticTest />
       </Part>
 
       <Part name="Icons" rule="Line icons in the text color. Use these names with <Icon name=...>; add a new one to Icon.tsx.">
