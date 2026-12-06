@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { useRabbleSession, type FeedLocation } from "../rabbles/RabbleSession.tsx";
+import { settingsStepsDue } from "../rabbles/feed-location.ts";
 import { ActionButton, Button, SectionHead, Sheet, Small, useAppear } from "../ui/index.ts";
 import { LocationSettingsSteps } from "./LocationSettingsSteps.tsx";
 
@@ -35,7 +36,7 @@ export function NearYouHead() {
   // something (Nielsen 1). The denial says it answered a tap, so this works even when it arrived before Home showed,
   // as after Use my location's reload.
   useEffect(() => {
-    if (feedLocation.status === "newest" && feedLocation.afterTap && feedLocation.phoneWillNotAsk) setStepsOpen(true);
+    if (settingsStepsDue(feedLocation)) setStepsOpen(true);
   }, [feedLocation]);
 
   const newest = feedLocation.status === "newest" ? feedLocation : null;

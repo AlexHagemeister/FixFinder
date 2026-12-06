@@ -4,6 +4,7 @@ import type { DataRouteName } from "../data/types.ts";
 import { useReportFlow } from "../flow/flow-context.ts";
 import { currentDevice, isStandalone } from "../install/device.ts";
 import { HomeScreenSteps, homeScreenStepsSeen, markHomeScreenStepsSeen } from "../install/HomeScreenSteps.tsx";
+import { locationMayOpenSheet } from "../rabbles/feed-location.ts";
 import { canStartRabble, itemPath } from "../rabbles/items.ts";
 import { communityPhotoCount, reportsLabel, useRabbleSession } from "../rabbles/RabbleSession.tsx";
 import { formatDate } from "../rabbles/updates.ts";
@@ -49,7 +50,7 @@ export function mayOpenHomeScreenSteps(blocked: boolean): boolean {
 
 export function Home() {
   const { notice, photo } = useReportFlow();
-  const { ready, unreachable, user, nearby, stillThere: picked, latestReports, join, startRabble, filedReports, updates, refusal } = useRabbleSession();
+  const { ready, unreachable, user, feedLocation, nearby, stillThere: picked, latestReports, join, startRabble, filedReports, updates, refusal } = useRabbleSession();
   const { guard, checkingReturn, returned } = useSignIn();
   const navigate = useNavigate();
   const { hash, pathname, state } = useLocation();
@@ -66,9 +67,10 @@ export function Home() {
   // The card the user just joined from, so its Join turns into Joined in front of them (only a tap plays it, never a
   // reload). Cleared once the beat has played.
   const [justJoined, setJustJoined] = useState<string | null>(null);
-  // Home still loading, the can't-reach notice, a notice, a report in progress, a sign-in being picked back up, or
-  // another sheet keeps the steps from opening.
-  const stepsBlocked = !ready || unreachable || Boolean(notice) || photo !== null || checkingReturn || returned !== null || addingUpdate;
+  // Home still loading, the can't-reach notice, a notice, a report in progress, a sign-in being picked back up, another
+  // sheet, or Near you's location (still settling, or about to open its settings steps) keeps the steps from opening.
+  const stepsBlocked = !ready || unreachable || Boolean(notice) || photo !== null || checkingReturn || returned !== null || addingUpdate
+    || locationMayOpenSheet(feedLocation);
   useEffect(() => {
     if (stepsOpen || !mayOpenHomeScreenSteps(stepsBlocked)) return;
     // Seen as soon as Home shows it, so leaving with the back gesture (or a reload) counts as closing it and it doesn't

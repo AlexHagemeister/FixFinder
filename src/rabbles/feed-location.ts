@@ -31,6 +31,16 @@ export type FeedLocation =
    */
   | { status: "newest"; off: LocationOff; phoneWillNotAsk: boolean; afterTap: boolean };
 
+/** Whether Near you's settings steps open now: the phone turned down a tap on Use my location on its own. */
+export function settingsStepsDue(feedLocation: FeedLocation): boolean {
+  return feedLocation.status === "newest" && feedLocation.afterTap && feedLocation.phoneWillNotAsk;
+}
+
+/** Whether another sheet should wait: location is still being checked or read, or its settings steps are due. */
+export function locationMayOpenSheet(feedLocation: FeedLocation): boolean {
+  return feedLocation.status === "checking" || feedLocation.status === "finding" || settingsStepsDue(feedLocation);
+}
+
 // Set just before the reload that follows a denial, so the page that loads asks straight away (the user tapped).
 const ASK_AFTER_RELOAD_KEY = "fixfinder.askLocationAfterReload";
 

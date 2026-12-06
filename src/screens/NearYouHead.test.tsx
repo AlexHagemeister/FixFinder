@@ -68,6 +68,10 @@ afterEach(() => {
   sessionStorage.clear();
   Reflect.deleteProperty(navigator, "geolocation");
   Reflect.deleteProperty(navigator, "permissions");
+  // The phone-browser test's user agent, touch points, and Home Screen steps seen.
+  vi.restoreAllMocks();
+  Reflect.deleteProperty(window.navigator, "maxTouchPoints");
+  localStorage.clear();
 });
 
 describe("Near you's line", () => {
@@ -253,6 +257,21 @@ describe("Near you's line", () => {
 
     expect(await screen.findByRole("dialog", { name: "Turn on location" })).toBeInTheDocument();
     expect(getCurrentPosition).toHaveBeenCalledTimes(1);
+  });
+
+  it("in a phone browser, opens the settings steps after the reload's instant denial without the Home Screen steps on top", async () => {
+    vi.spyOn(window.navigator, "userAgent", "get").mockReturnValue(
+      "Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36",
+    );
+    Object.defineProperty(window.navigator, "maxTouchPoints", { value: 5, configurable: true });
+    sessionStorage.setItem("fixfinder.askLocationAfterReload", "1");
+    stubPermission("prompt");
+    const getCurrentPosition = vi.fn((_success: Success, failure: Failure) => failure({ code: 1, message: "" }));
+    Object.defineProperty(navigator, "geolocation", { value: { getCurrentPosition }, configurable: true });
+    await renderHome();
+
+    expect(await screen.findByRole("dialog", { name: "Turn on location" })).toBeInTheDocument();
+    await expect(screen.findByRole("dialog", { name: "Add FixFinder to your Home Screen" }, { timeout: 300 })).rejects.toThrow();
   });
 
   it("opens the settings steps for a tap only once, not again on coming back to Home", async () => {
