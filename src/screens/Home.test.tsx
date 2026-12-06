@@ -3,6 +3,8 @@ import { wholeText } from "../test/text.ts";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { routes } from "../routes.tsx";
+import { PROBLEMS } from "../../scripts/seed-data.ts";
+import { formatDate } from "../rabbles/updates.ts";
 import { fakeWorker } from "../test/fake-worker.ts";
 
 // Home against a stand-in Worker serving the seed data, signed in as Sam Park (seed-sam) unless a test says otherwise.
@@ -22,6 +24,9 @@ async function renderHome() {
 
 /** A Near you card's own button, not its action button, which is named "<action>: <title>". */
 const feedCardNamed = (title: string) => new RegExp(`^(?!(Start a rabble|Join the rabble|Join campaign): ).*${title}`);
+
+/** A seeded problem, so a test can expect the dates the seed gave it (they count back from the day the tests run). */
+const seedProblem = (id: string) => PROBLEMS.find((problem) => problem.id === id)!;
 
 describe("Home", () => {
   it('renders at "/" with its title and the camera button', async () => {
@@ -293,7 +298,7 @@ describe("Home", () => {
     expect(fixed.getByRole("img", { name: "Reported fixed" })).toBeInTheDocument();
     expect(message.closest(".ui-status-item")).toHaveClass("is-ok");
     // Problem updates carry no author: the byline is the date alone.
-    expect(message.nextElementSibling).toHaveTextContent(/^Nov 6$/);
+    expect(message.nextElementSibling).toHaveTextContent(new RegExp(`^${formatDate(seedProblem("hearst-street-sign").updates[0]!.at)}$`));
     // The card tells the same story as the report's page: where it was sent, then the latest update.
     expect(fixed.getByText("Sent to Berkeley Public Works").nextElementSibling).toHaveTextContent(/^[A-Z][a-z]{2} \d{1,2}$/);
     const pothole = within(reports.getByRole("button", { name: /Pothole/ }));
