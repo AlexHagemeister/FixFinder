@@ -43,7 +43,7 @@
   --ui-font: "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
 
   /* Motion (DESIGN-SYSTEM.md rule 9): short, and never in the way of a tap. Every animation and transition uses these. */
-  --ui-dur-press: 80ms;   /* a press answering a finger */
+  --ui-dur-press: 80ms;   /* a press answering a finger, and the pressed button giving way (Swap) */
   --ui-dur-fast: 150ms;   /* color changes; toast and dimmed-page exits */
   --ui-dur-base: 220ms;   /* rises, fades in, the sheet's exit */
   --ui-dur-slow: 300ms;   /* the sheet's slide up and its backdrop, nothing else */
@@ -446,9 +446,12 @@
 .ui-swap.is-end { justify-items: end; }
 .ui-swap > * { grid-area: 1 / 1; }
 .ui-swap-out { pointer-events: none; }
-.ui-swap.is-after-sheet { --ui-swap-delay: var(--ui-dur-base); }
-.ui-swap.is-pop > .ui-swap-in.is-entering { animation: ui-pop-in var(--ui-dur-base) var(--ui-ease-out) var(--ui-swap-delay, 0s) both; }
-.ui-swap.is-pop > .ui-swap-out { animation: ui-pop-out var(--ui-dur-fast) var(--ui-ease-in) var(--ui-swap-delay, 0s) both; }
-.ui-swap.is-tick > .ui-swap-in.is-entering { animation: ui-tick-in var(--ui-dur-base) var(--ui-ease-out) var(--ui-swap-delay, 0s) both; }
-.ui-swap.is-tick > .ui-swap-out { animation: ui-tick-out var(--ui-dur-base) var(--ui-ease-in) var(--ui-swap-delay, 0s) both; }
+/* After a sheet: wait out its exit, then change quicker, so the whole change still ends by about 370 ms (rule 9). */
+.ui-swap.is-after-sheet { --ui-swap-delay: var(--ui-dur-base); --ui-swap-dur: var(--ui-dur-fast); }
+.ui-swap.is-pop > .ui-swap-in.is-entering { animation: ui-pop-in var(--ui-swap-dur, var(--ui-dur-base)) var(--ui-ease-out) var(--ui-swap-delay, 0s) both; }
+/* What popped away was usually just pressed (Join), so it gives way at the speed of a press, and the two don't sit on
+   top of each other while the new one pops in. */
+.ui-swap.is-pop > .ui-swap-out { animation: ui-pop-out var(--ui-dur-press) var(--ui-ease-in) var(--ui-swap-delay, 0s) both; }
+.ui-swap.is-tick > .ui-swap-in.is-entering { animation: ui-tick-in var(--ui-swap-dur, var(--ui-dur-base)) var(--ui-ease-out) var(--ui-swap-delay, 0s) both; }
+.ui-swap.is-tick > .ui-swap-out { animation: ui-tick-out var(--ui-swap-dur, var(--ui-dur-base)) var(--ui-ease-in) var(--ui-swap-delay, 0s) both; }
 .ui-swap.is-down { --ui-tick-dir: -1; }
