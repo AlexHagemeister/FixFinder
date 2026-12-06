@@ -1,4 +1,5 @@
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { wholeText } from "../test/text.ts";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import * as photoReader from "../lookup/describe-photo.ts";
@@ -87,7 +88,7 @@ describe("Rabble, campaign, and problem pages", () => {
     const newComment = comments.getByText("Keep one restroom open during community events.");
     expect(newComment.compareDocumentPosition(latest) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(comments.getByText("5")).toBeInTheDocument();
-    expect(screen.getByText("Civic Center Park · 6 joined")).toBeInTheDocument();
+    expect(screen.getByText(wholeText("Civic Center Park · 6 joined"))).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "My activity" }));
     fireEvent.click(await screen.findByText("Public restrooms open"));
     expect(router.state.location.pathname).toBe("/campaign/civic-center-restrooms");
@@ -123,9 +124,12 @@ describe("Rabble, campaign, and problem pages", () => {
     expect(router.state.location.pathname).toBe("/rabble/milvia-graffiti");
     const prompt = within(screen.getByRole("dialog", { name: "File your own report?" }));
     expect(prompt.queryByRole("textbox")).not.toBeInTheDocument();
+    // Started, not joined (Nielsen 2), and the start played once: Back or a reload won't play it again.
+    expect(prompt.getByText("You started this rabble.")).toBeInTheDocument();
+    expect(router.state.location.state).not.toHaveProperty("moment");
     fireEvent.click(prompt.getByRole("button", { name: "Not now" }));
     expect(screen.getByText("Joined")).toBeInTheDocument();
-    expect(screen.getByText(/2 joined/)).toBeInTheDocument();
+    expect(screen.getByText(wholeText(/2 joined/))).toBeInTheDocument();
     expect(screen.getByText("Lena O.")).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: "Home" }));
@@ -135,13 +139,13 @@ describe("Rabble, campaign, and problem pages", () => {
     fireEvent.click(screen.getByRole("button", { name: "Home" }));
     fireEvent.click(screen.getByRole("link", { name: "My activity" }));
     fireEvent.click(await screen.findByText("Graffiti by the bus stop"));
-    expect(await screen.findByText(/2 joined/)).toBeInTheDocument();
+    expect(await screen.findByText(wholeText(/2 joined/))).toBeInTheDocument();
   });
 
   it("a problem nobody has rallied behind offers Start a rabble", async () => {
     await renderAt("/problem/milvia-graffiti");
     expect(screen.getByRole("button", { name: "Start a rabble" })).toBeInTheDocument();
-    expect(screen.queryByText(/2 joined/)).not.toBeInTheDocument();
+    expect(screen.queryByText(wholeText(/2 joined/))).not.toBeInTheDocument();
   });
 
   it("adds a report to a newly joined rabble after the user confirms filing", async () => {
@@ -152,6 +156,7 @@ describe("Rabble, campaign, and problem pages", () => {
     const router = await renderAt("/rabble/shattuck-rose-pothole");
     fireEvent.click(screen.getByRole("button", { name: "Join the rabble" }));
     const prompt = within(screen.getByRole("dialog", { name: "File your own report?" }));
+    expect(prompt.getByText("You’ve joined the rabble.")).toBeInTheDocument();
     fireEvent.click(prompt.getByRole("button", { name: "File a report" }));
     const choice = within(screen.getByRole("dialog", { name: "Photo for your report" }));
     expect(choice.getByText(/Shattuck & Rose/)).toBeInTheDocument();
@@ -184,7 +189,7 @@ describe("Rabble, campaign, and problem pages", () => {
     const reports = within(await screen.findByRole("region", { name: "Reports" }));
     expect(reports.getByText("The bike lane is blocked by a deep pothole.")).toBeInTheDocument();
     expect(reports.getByText("3")).toBeInTheDocument();
-    expect(screen.getByText(/5 joined/)).toBeInTheDocument();
+    expect(screen.getByText(wholeText(/5 joined/))).toBeInTheDocument();
     fireEvent.click(reports.getByRole("button", { name: /Your report/ }));
     expect(await screen.findByRole("heading", { name: "Pothole in the bike lane" })).toBeInTheDocument();
     expect(screen.getByText("The bike lane is blocked by a deep pothole.")).toBeInTheDocument();
@@ -243,16 +248,52 @@ describe("Leaving a rabble or campaign (#82)", () => {
     expect(screen.getByRole("dialog", { name: "Leave this rabble?" })).toBeInTheDocument();
   });
 
+  it("holds the report sheet until the join's beat has played, while the page still takes taps", async () => {
+    await renderAt("/rabble/shattuck-rose-pothole");
+    // A browser plays the Joined chip's pop and check from ui.css; jsdom has no CSS, so stand one in.
+    let finish!: () => void;
+    const finished = new Promise<void>((resolve) => { finish = resolve; });
+    HTMLElement.prototype.getAnimations = function (this: HTMLElement) {
+      return (this.matches(".ui-joined") ? [{ playState: "running", pending: false, finished }] : []) as unknown as Animation[];
+    };
+    try {
+      fireEvent.click(screen.getByRole("button", { name: "Join the rabble" }));
+      expect(screen.getByText("Joined")).toBeInTheDocument();
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "File your own report" })).toBeEnabled();
+      await act(async () => finish());
+      expect(screen.getByRole("dialog", { name: "File your own report?" })).toBeInTheDocument();
+    } finally {
+      delete (HTMLElement.prototype as Partial<HTMLElement>).getAnimations;
+    }
+  });
+
+  it("a tap during the join's beat answers the report sheet, so two sheets never stack", async () => {
+    await renderAt("/rabble/shattuck-rose-pothole");
+    const finished = new Promise<void>(() => {});
+    HTMLElement.prototype.getAnimations = function (this: HTMLElement) {
+      return (this.matches(".ui-joined") ? [{ playState: "running", pending: false, finished }] : []) as unknown as Animation[];
+    };
+    try {
+      fireEvent.click(screen.getByRole("button", { name: "Join the rabble" }));
+      fireEvent.click(screen.getByRole("button", { name: "File your own report" }));
+      expect(screen.getAllByRole("dialog")).toHaveLength(1);
+      expect(screen.getByRole("dialog", { name: "Photo for your report" })).toBeInTheDocument();
+    } finally {
+      delete (HTMLElement.prototype as Partial<HTMLElement>).getAnimations;
+    }
+  });
+
   it("Joined opens a sheet with Leave rabble and Cancel; Cancel keeps the join", async () => {
     await renderAt("/rabble/university-bus-shelter");
-    expect(screen.getByText(/3 joined/)).toBeInTheDocument();
+    expect(screen.getByText(wholeText(/3 joined/))).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Joined" }));
     const sheet = within(screen.getByRole("dialog", { name: "Leave this rabble?" }));
     expect(sheet.getByRole("button", { name: "Leave rabble" })).toBeInTheDocument();
     fireEvent.click(sheet.getByRole("button", { name: "Cancel" }));
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Joined" })).toBeInTheDocument();
-    expect(screen.getByText(/3 joined/)).toBeInTheDocument();
+    expect(screen.getByText(wholeText(/3 joined/))).toBeInTheDocument();
     expect(worker.calls).not.toContain("POST /api/data/leaves");
   });
 
@@ -260,20 +301,52 @@ describe("Leaving a rabble or campaign (#82)", () => {
     const router = await renderAt("/rabble/university-bus-shelter");
     fireEvent.click(screen.getByRole("button", { name: "Joined" }));
     fireEvent.click(within(screen.getByRole("dialog", { name: "Leave this rabble?" })).getByRole("button", { name: "Leave rabble" }));
-    expect(screen.getByText(/2 joined/)).toBeInTheDocument();
+    expect(screen.getByText(wholeText(/2 joined/))).toBeInTheDocument();
+    expect(screen.getByRole("status")).toHaveTextContent("You left the rabble");
     expect(screen.getByRole("button", { name: "Join the rabble" })).toBeInTheDocument();
     expect(screen.queryByText("Joined")).not.toBeInTheDocument();
     await waitFor(() => expect(worker.calls).toContain("POST /api/data/leaves"));
     // Still left once the Worker's answer has come back.
     const loads = () => worker.calls.filter((call) => call === "GET /api/data/problems/university-bus-shelter").length;
     await waitFor(() => expect(loads()).toBeGreaterThan(1));
-    expect(screen.getByText(/2 joined/)).toBeInTheDocument();
+    expect(screen.getByText(wholeText(/2 joined/))).toBeInTheDocument();
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
 
     await router.navigate("/reports");
     const activity = within(await screen.findByRole("list", { name: "Your activity" }));
     expect(activity.queryByText("Bus shelter smashed")).not.toBeInTheDocument();
     expect(activity.getByText("Public restrooms open")).toBeInTheDocument();
+  });
+
+  it("after a Leave has played, a count that changes underneath shows at once, without the tick", async () => {
+    await renderAt("/rabble/university-bus-shelter");
+    fireEvent.click(screen.getByRole("button", { name: "Joined" }));
+    fireEvent.click(within(screen.getByRole("dialog", { name: "Leave this rabble?" })).getByRole("button", { name: "Leave rabble" }));
+    await waitFor(() => expect(worker.calls).toContain("POST /api/data/leaves"));
+    const count = () => screen.getByText(wholeText(/joined$/)).querySelector(".ui-swap-in");
+    // The user's own change ticks.
+    expect(count()).toHaveClass("is-entering");
+    // Someone else joins, and the page fetches again when the app comes back into focus.
+    worker.signIn("seed-priya");
+    await fetch("/api/data/joins", { method: "POST", body: JSON.stringify({ kind: "Rabble", id: "university-bus-shelter" }) });
+    worker.signIn("seed-sam");
+    act(() => {
+      window.dispatchEvent(new Event("focus"));
+    });
+    expect(await screen.findByText(wholeText(/3 joined/))).toBeInTheDocument();
+    expect(count()).not.toHaveClass("is-entering");
+  });
+
+  it("a rabble the user started, left, and joined again says they joined it", async () => {
+    const router = await renderAt("/problem/milvia-graffiti");
+    fireEvent.click(screen.getByRole("button", { name: "Start a rabble" }));
+    expect(router.state.location.pathname).toBe("/rabble/milvia-graffiti");
+    fireEvent.click(within(screen.getByRole("dialog", { name: "File your own report?" })).getByRole("button", { name: "Not now" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Joined" }));
+    fireEvent.click(within(screen.getByRole("dialog", { name: "Leave this rabble?" })).getByRole("button", { name: "Leave rabble" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Join the rabble" }));
+    const prompt = within(await screen.findByRole("dialog", { name: "File your own report?" }));
+    expect(prompt.getByText("You’ve joined the rabble.")).toBeInTheDocument();
   });
 
   it("stays left when the leave goes through but the reload after it fails, until a reload works (#88)", async () => {
@@ -288,7 +361,7 @@ describe("Leaving a rabble or campaign (#82)", () => {
     expect(worker.calls).toContain("POST /api/data/leaves");
     await new Promise((resolve) => setTimeout(resolve, 0));
     // The reload failed: still shown as left, not the join from before.
-    expect(screen.getByText(/2 joined/)).toBeInTheDocument();
+    expect(screen.getByText(wholeText(/2 joined/))).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Join the rabble" })).toBeInTheDocument();
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
 
@@ -299,7 +372,7 @@ describe("Leaving a rabble or campaign (#82)", () => {
       window.dispatchEvent(new Event("focus"));
     });
     await waitFor(() => expect(loads()).toBeGreaterThan(again));
-    await waitFor(() => expect(screen.getByText(/2 joined/)).toBeInTheDocument());
+    await waitFor(() => expect(screen.getByText(wholeText(/2 joined/))).toBeInTheDocument());
     expect(screen.getByRole("button", { name: "Join the rabble" })).toBeInTheDocument();
   });
 
@@ -314,13 +387,13 @@ describe("Leaving a rabble or campaign (#82)", () => {
 
   it("a refused leave says so on the page and keeps the join", async () => {
     await renderAt("/campaign/civic-center-restrooms");
-    expect(screen.getByText(/6 joined/)).toBeInTheDocument();
+    expect(screen.getByText(wholeText(/6 joined/))).toBeInTheDocument();
     worker.setDown(true);
     fireEvent.click(screen.getByRole("button", { name: "Joined" }));
     fireEvent.click(within(screen.getByRole("dialog", { name: "Leave this campaign?" })).getByRole("button", { name: "Leave campaign" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("You didn’t leave. FixFinder couldn’t reach its server. Try again.");
     expect(screen.getByRole("button", { name: "Joined" })).toBeInTheDocument();
-    expect(screen.getByText(/6 joined/)).toBeInTheDocument();
+    expect(screen.getByText(wholeText(/6 joined/))).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Add comment" })).toBeInTheDocument();
   });
 
@@ -340,10 +413,10 @@ describe("Leaving a rabble or campaign (#82)", () => {
   it("a campaign's starter can leave it, and the campaign stays", async () => {
     worker = fakeWorker({ user: "seed-marcus" });
     const router = await renderAt("/campaign/civic-center-restrooms");
-    expect(screen.getByText(/6 joined/)).toBeInTheDocument();
+    expect(screen.getByText(wholeText(/6 joined/))).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Joined" }));
     fireEvent.click(within(screen.getByRole("dialog", { name: "Leave this campaign?" })).getByRole("button", { name: "Leave campaign" }));
-    expect(screen.getByText(/5 joined/)).toBeInTheDocument();
+    expect(screen.getByText(wholeText(/5 joined/))).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Join campaign" })).toBeInTheDocument();
     await waitFor(() => expect(worker.calls).toContain("POST /api/data/leaves"));
 
@@ -353,7 +426,7 @@ describe("Leaving a rabble or campaign (#82)", () => {
     expect(screen.queryByText("Public restrooms open")).not.toBeInTheDocument();
     await router.navigate("/campaign/civic-center-restrooms");
     expect(await screen.findByRole("heading", { level: 1, name: "Public restrooms open" })).toBeInTheDocument();
-    expect(await screen.findByText(/5 joined/)).toBeInTheDocument();
+    expect(await screen.findByText(wholeText(/5 joined/))).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Join campaign" })).toBeInTheDocument();
     expect(within(screen.getByRole("region", { name: "Comments" })).getByText("4")).toBeInTheDocument();
   });

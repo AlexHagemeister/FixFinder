@@ -1,4 +1,5 @@
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { wholeText } from "../test/text.ts";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { CampaignDetail, FeedItem, ProblemUpdate } from "../data/types.ts";
@@ -151,7 +152,7 @@ describe("Sign-in prompts", () => {
     expect(router.state.location.search).toBe("");
     expect(router.state.location.hash).toBe("#near-you");
     const nearby = within(screen.getByRole("region", { name: "Near you" }));
-    expect(await nearby.findByText("9 joined")).toBeInTheDocument();
+    expect(await nearby.findByText(wholeText("9 joined"))).toBeInTheDocument();
   });
 
   it("sends nothing when the user came back from Google without signing in", async () => {

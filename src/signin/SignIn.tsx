@@ -1,7 +1,7 @@
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { useLocation, useNavigate } from "react-router";
 import { useRabbleSession, type PendingAction } from "../rabbles/RabbleSession.tsx";
-import { Button, Notice, Sheet, Small, Toast } from "../ui/index.ts";
+import { Button, Notice, Sheet, Small, useToast } from "../ui/index.ts";
 import { renewSession, returnPath, SIGN_IN_RETURN_PARAM, startGoogleSignIn } from "./google.ts";
 import {
   clearPendingSignIn, loadPendingSignIn, savePendingSignIn, type PendingSignIn, type SentSnapshot,
@@ -70,9 +70,6 @@ function doneMessage(action: PendingAction): string {
   }
 }
 
-/** How long the toast after a returned action stays up. */
-const TOAST_MS = 3000;
-
 export function SignIn({ children }: { children: ReactNode }) {
   const { live, ready, user, needsSignIn, clearNeedsSignIn, replayPending } = useRabbleSession();
   const navigate = useNavigate();
@@ -82,7 +79,7 @@ export function SignIn({ children }: { children: ReactNode }) {
   const [couldNotOpen, setCouldNotOpen] = useState(false);
   const [checkingReturn, setCheckingReturn] = useState(() => new URLSearchParams(location.search).has(SIGN_IN_RETURN_PARAM));
   const [returned, setReturned] = useState<SignInReturn | null>(null);
-  const [toast, setToast] = useState<string | null>(null);
+  const say = useToast();
   const started = useRef(false);
   const sent = useRef(false);
   const needed = live && !user;
@@ -141,15 +138,9 @@ export function SignIn({ children }: { children: ReactNode }) {
     setReturned({ ...returned, status: "sending" });
     void replayPending(action).then((ok) => {
       setReturned((current) => current && { ...current, status: ok ? "done" : "failed" });
-      if (ok) setToast(doneMessage(action));
+      if (ok) say(doneMessage(action));
     });
-  }, [returned, ready, live, user, replayPending]);
-
-  useEffect(() => {
-    if (!toast) return;
-    const timer = setTimeout(() => setToast(null), TOAST_MS);
-    return () => clearTimeout(timer);
-  }, [toast]);
+  }, [returned, ready, live, user, replayPending, say]);
 
   // Back from Google with the browser's back button, the page can come back from its back-forward cache exactly as it
   // was left: "Opening Google…" and a record waiting. Start over, so the prompt works again and nothing is sent later.
@@ -210,7 +201,6 @@ export function SignIn({ children }: { children: ReactNode }) {
         {asking?.action.route === "recordReport" && <Small>Your saved report and photo show on the problem’s page, where anyone can see them.</Small>}
         {couldNotOpen && <Notice>FixFinder couldn’t open Google sign-in. Try again in a moment.</Notice>}
       </Sheet>
-      <Toast>{toast}</Toast>
     </SignInContext.Provider>
   );
 }
