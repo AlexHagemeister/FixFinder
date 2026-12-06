@@ -101,6 +101,13 @@ describe("Home", () => {
     }
   });
 
+  it("asks Is this still there? above the long Near you feed", async () => {
+    await renderHome();
+    const check = screen.getByRole("region", { name: "Is this still there?" });
+    const nearby = screen.getByRole("region", { name: "Near you" });
+    expect(check.compareDocumentPosition(nearby) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
   it("opens My activity from See all your reports", async () => {
     const router = await renderHome();
 

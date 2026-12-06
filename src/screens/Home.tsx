@@ -23,8 +23,8 @@ import type { OpenedFrom } from "./use-back.ts";
 
 // Home: the first screen. The headline says what FixFinder is for; the camera button in the dock below starts a
 // report (see TabScreens). Each report and problem opens its own page. The sections under it come from the shared demo
-// data (RabbleSession): the user's latest reports (signed out, an empty state that invites sign-in); Near you, nearest
-// first when the phone already allows location; and Is this still there?. Nothing shows until the data arrives, and
+// data (RabbleSession): the user's latest reports (signed out, an empty state that invites sign-in); Is this still
+// there?; and Near you, nearest first when the phone already allows location. Nothing shows until the data arrives, and
 // when the Worker can't be reached the sections give way to a notice with Try again. Pages opened from Home say so on
 // their Back button. The first time FixFinder opens in a phone browser, Home also opens the Home Screen steps once.
 const FROM_HOME: OpenedFrom = { backLabel: "Home" };
@@ -147,6 +147,26 @@ export function Home() {
         </Group>
       </section>
 
+      {/* One quick ask about a nearby problem, so it sits with the short sections above the long Near you feed, where
+          it gets seen (Nielsen 7). */}
+      {stillThere && <section aria-label="Is this still there?">
+        <SectionHead title="Is this still there?" />
+        {refusal && UPDATE_ROUTES.has(refusal.route) && <Notice>{refusal.message}</Notice>}
+        <Rows>
+          <Row
+            title={stillThere.category}
+            photo={stillThere.photo}
+            meta={stillThereResolved
+              ? `${stillThere.location} · Reported resolved · ${formatDate(stillThereResolved.updatedAt)}`
+              : `${stillThere.location} · reported ${stillThere.when}`}
+            onOpen={() => navigate(`/${stillThere.kind.toLowerCase()}/${stillThere.id}`, { state: FROM_HOME })}
+            action={<UpdateAction saved={confirmation.saved} played={confirmation.played} onAdd={() => setAddingUpdate(true)} onUndo={confirmation.undo} />}
+          >
+            {confirmation.saved && <UpdateConfirmation fresh={confirmation.fresh} />}
+          </Row>
+        </Rows>
+      </section>}
+
       <section id="near-you" ref={nearbySection} aria-label="Near you">
         <NearYouHead />
         {/* A refused join or start shows here, by the cards it came from (Nielsen 1). */}
@@ -206,23 +226,6 @@ export function Home() {
         </Feed>
       </section>
 
-      {stillThere && <section aria-label="Is this still there?">
-        <SectionHead title="Is this still there?" />
-        {refusal && UPDATE_ROUTES.has(refusal.route) && <Notice>{refusal.message}</Notice>}
-        <Rows>
-          <Row
-            title={stillThere.category}
-            photo={stillThere.photo}
-            meta={stillThereResolved
-              ? `${stillThere.location} · Reported resolved · ${formatDate(stillThereResolved.updatedAt)}`
-              : `${stillThere.location} · reported ${stillThere.when}`}
-            onOpen={() => navigate(`/${stillThere.kind.toLowerCase()}/${stillThere.id}`, { state: FROM_HOME })}
-            action={<UpdateAction saved={confirmation.saved} played={confirmation.played} onAdd={() => setAddingUpdate(true)} onUndo={confirmation.undo} />}
-          >
-            {confirmation.saved && <UpdateConfirmation fresh={confirmation.fresh} />}
-          </Row>
-        </Rows>
-      </section>}
       {stillThere && <ProblemUpdateEditor open={addingUpdate} problemId={stillThere.id} onSave={confirmation.onSave} onClose={() => setAddingUpdate(false)} />}
       </>}
       <HomeScreenSteps open={stepsOpen} onClose={closeSteps} device={currentDevice()} />
