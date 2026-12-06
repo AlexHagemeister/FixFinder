@@ -79,9 +79,17 @@ export function sentLine(responsibleParty: string, filedAt: string) {
   return `Sent to ${responsibleParty} · ${formatDate(filedAt)}`;
 }
 
-/** The user's own report, not yet part of a rabble: it opens as a report, on its report detail page. */
+/**
+ * The user's own report, not yet part of a rabble: it opens as a report, on its report detail page. A feed card knows it
+ * from the summary's yourReport before its posts load.
+ */
 export function isOwnReport(item: SessionItem): boolean {
-  return item.kind === "Problem" && item.posts.some((post) => post.yours);
+  return item.kind === "Problem" && (Boolean(item.yourReport) || item.posts.some((post) => post.yours));
+}
+
+/** Whether to offer Start a rabble on a problem: not on the user's own report, which the Worker refuses. Home and the problem's page share this. */
+export function canStartRabble(item: SessionItem): boolean {
+  return item.kind === "Problem" && !isOwnReport(item);
 }
 
 /** The page path for an item: the user's own report's /reports/…, or /rabble/…, /campaign/…, or /problem/…. */

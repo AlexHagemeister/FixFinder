@@ -4,7 +4,7 @@ import type { DataRouteName } from "../data/types.ts";
 import { useReportFlow } from "../flow/flow-context.ts";
 import { currentDevice, isStandalone } from "../install/device.ts";
 import { HomeScreenSteps, homeScreenStepsSeen, markHomeScreenStepsSeen } from "../install/HomeScreenSteps.tsx";
-import { itemPath } from "../rabbles/items.ts";
+import { canStartRabble, itemPath } from "../rabbles/items.ts";
 import { communityPhotoCount, reportsLabel, useRabbleSession } from "../rabbles/RabbleSession.tsx";
 import { formatDate } from "../rabbles/updates.ts";
 import { joinAction, startRabbleAction } from "../signin/actions.ts";
@@ -139,11 +139,14 @@ export function Home() {
         )}
         <Feed label="Nearby problems, rabbles, and campaigns">
           {nearby.map((item) => {
+            // Start a rabble isn't offered on the user's own problem, as on the problem's own page.
+            const offered = item.kind !== "Problem" || canStartRabble(item);
             const action = item.kind === "Problem" ? "Start a rabble" : item.kind === "Rabble" ? "Join the rabble" : "Join campaign";
             return (
               <FeedCard
                 key={item.id}
                 kind={item.kind}
+                yours={Boolean(item.yourReport)}
                 reportedFixed={item.kind !== "Campaign" && updates[item.id]?.[0]?.kind === "fixed"}
                 title={item.title}
                 place={item.distanceMiles === undefined ? item.place : `${item.place} · ${item.distanceMiles} mi`}
@@ -154,7 +157,7 @@ export function Home() {
                   : <><Count value={item.joined} play={justJoined === item.id} /> joined</>}
                 countIcon={item.joined === undefined ? "list" : "user"}
                 onOpen={() => navigate(itemPath(item), { state: FROM_HOME })}
-                end={(
+                end={!offered ? undefined : (
                   // Join turns into Joined where it sits (Swap); joining a rabble or starting one opens its page, where the
                   // moment plays on arrival (moment in the page's state).
                   <Swap id={item.joinedByYou ? "joined" : "join"} play={justJoined === item.id} enter={false} align="end">
