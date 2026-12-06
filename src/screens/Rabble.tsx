@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Navigate, useLocation, useNavigate, useParams } from "react-router";
 import { useReportFlow } from "../flow/flow-context.ts";
 import { communityPhotoCount, reportsLabel, useRabbleSession, type SessionItem } from "../rabbles/RabbleSession.tsx";
-import { isOwnReport, postKey, sentLine } from "../rabbles/items.ts";
+import { canStartRabble, postKey, sentLine } from "../rabbles/items.ts";
 import {
   BackButton,
   Button,
@@ -188,7 +188,7 @@ function CommunityDetail({ item }: { item: SessionItem }) {
       </Button>
     );
   }
-  else if (item.kind === "Problem" && !isOwnReport(item)) {
+  else if (canStartRabble(item)) {
     action = <Button icon="plus" onClick={() => guard({ action: startRabbleAction(item.id), after: `/rabble/${item.id}` }, () => {
       startRabble(item);
       navigate(`/rabble/${item.id}`, { state: { backLabel: state?.backLabel, offerReport: true, moment: "started" } satisfies CommunityEntry, replace: true });

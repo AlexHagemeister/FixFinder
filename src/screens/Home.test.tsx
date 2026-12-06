@@ -328,6 +328,20 @@ describe("Home", () => {
     expect(router.state.location.pathname).toBe("/problem/milvia-graffiti");
   });
 
+  it("offers Start a rabble on another user's problem, but not on the user's own, as on the problem's page", async () => {
+    const router = await renderHome();
+    const feed = within(screen.getByRole("region", { name: "Near you" }));
+    // Sam reported the Shattuck pothole (seed): no action on its card, so no sheet and no false count.
+    const own = feed.getByRole("button", { name: feedCardNamed("Pothole.*2160 Shattuck") }).closest<HTMLElement>('[role="listitem"]')!;
+    expect(within(own).queryByRole("button", { name: /^Start a rabble/ })).not.toBeInTheDocument();
+    // Someone else's problem still offers it.
+    expect(feed.getByRole("button", { name: "Start a rabble: Graffiti by the bus stop" })).toBeInTheDocument();
+    // Its card opens the user's report, as the problem's page does.
+    fireEvent.click(within(own).getByRole("button", { name: feedCardNamed("Pothole.*2160 Shattuck") }));
+    expect(router.state.location.pathname).toMatch(/^\/reports\//);
+    expect(screen.queryByRole("dialog", { name: "File your own report?" })).not.toBeInTheDocument();
+  });
+
   it("starts a rabble from its Near you card and offers the optional report", async () => {
     const router = await renderHome();
     const feed = within(screen.getByRole("region", { name: "Near you" }));
