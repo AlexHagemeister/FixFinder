@@ -203,6 +203,13 @@ function ago(value: string, now = Date.now()) {
   return formatDate(value);
 }
 
+/** A copy of a record without one id's entry. */
+function without<T>(record: Record<string, T>, id: string): Record<string, T> {
+  const next = { ...record };
+  delete next[id];
+  return next;
+}
+
 /** Newest first, one entry per id. A later copy of an id (the Worker's) wins over an earlier one (made on this phone). */
 function mergeUpdates(base: Record<string, ProblemUpdate[]>, added: Record<string, ProblemUpdate[]>, removed: Set<string>) {
   const merged: Record<string, ProblemUpdate[]> = {};
@@ -309,8 +316,12 @@ const RabbleSessionContext = createContext<{
   filedReports: FiledRabbleReport[];
   startRabble: (problem: SessionItem) => void;
   join: (item: SessionItem) => void;
-  /** Leaves a rabble or campaign the user joined. Shows straight away; taken back with a notice if the Worker refuses. */
-  leave: (item: SessionItem) => void;
+  /**
+   * Leaves a rabble or campaign the user joined. Shows straight away; taken back with a notice if the Worker refuses.
+   * Returns its Undo, a join of what was left, settled or not, sent once the Worker has the leave (Nielsen 3), and
+   * `settled`, whether the leave went through. Once it hasn't, there is nothing to undo, and Undo does nothing.
+   */
+  leave: (item: SessionItem) => { undo: () => void; settled: Promise<boolean> } | undefined;
   /** Rabbles and campaigns whose join is still waiting on the Worker, which can't be left until it answers. */
   joining: Record<string, true>;
   /** Starts a campaign the user is the first member of, and returns its id. */
@@ -415,6 +426,8 @@ export function RabbleSession({ children }: { children: ReactNode }) {
   const commentAliases = useRef(new Map<string, string>());
   const undoTokens = useRef(new Map<string, { serverId: string; token: string }>());
   const addsInFlight = useRef(new Map<string, Promise<unknown>>());
+  /** Leaves still waiting on the Worker, so an Undo's join goes after its leave, never before it. */
+  const leavesInFlight = useRef(new Map<string, Promise<DataResult<unknown>>>());
   const mounted = useRef(true);
 
   useEffect(() => {
@@ -513,6 +526,14 @@ export function RabbleSession({ children }: { children: ReactNode }) {
     setActivity((current) => current.filter((entry) => entry.id !== id));
   }
 
+  /** Puts back what showed for an id before an action, or nothing if there was nothing, over whatever shows now. */
+  function restore(id: string, earlier: SessionItem | undefined) {
+    setActivity((current) => {
+      const rest = current.filter((entry) => entry.id !== id);
+      return earlier ? [earlier, ...rest] : rest;
+    });
+  }
+
   function startRabble(problem: SessionItem) {
     add({ ...problem, kind: "Rabble", joined: 2, joinedByYou: true });
     const body = { problemId: problem.id };
@@ -523,13 +544,11 @@ export function RabbleSession({ children }: { children: ReactNode }) {
     if (item.joined === undefined || item.joinedByYou) return;
     add({ ...item, joined: item.joined + 1, joinedByYou: true });
     if (item.kind === "Problem") return;
+    // A join right after a leave (Undo) shows over the leave the Worker hasn't confirmed yet.
+    setLeaving((current) => without(current, item.id));
     const body = { kind: item.kind, id: item.id };
     const targets = item.kind === "Campaign" ? { campaign: item.id } : { problem: item.id };
-    const saved = () => setJoining((current) => {
-      const next = { ...current };
-      delete next[item.id];
-      return next;
-    });
+    const saved = () => setJoining((current) => without(current, item.id));
     setJoining((current) => ({ ...current, [item.id]: true }));
     // Saved as soon as the Worker has the join, so Leave is offered even if the reload after it fails (#88).
     const call = async () => {
@@ -537,28 +556,49 @@ export function RabbleSession({ children }: { children: ReactNode }) {
       if (result.ok) saved();
       return result;
     };
-    void send({ route: "join", body }, call, targets, () => {
-      saved();
-      drop(item.id);
-    });
+    void (async () => {
+      // Undo right after Leave waits for the leave, so the Worker sees them in the order the user made them. A leave
+      // that didn't go through left the user in, so there is nothing to send, and no second notice under the first.
+      const left = await leavesInFlight.current.get(item.id);
+      if (left && !left.ok) {
+        // A leave waiting on sign-in comes off too, so signing in doesn't send the leave this join took back.
+        setNeedsSignIn((pending) => pending?.route === "leave" && (pending.body as { id?: string }).id === item.id ? null : pending);
+        return saved();
+      }
+      await send({ route: "join", body }, call, targets, () => {
+        saved();
+        drop(item.id);
+      });
+    })();
   }
 
   function leave(item: SessionItem) {
     if (item.kind === "Problem" || item.joined === undefined || !item.joinedByYou) return;
     // A join or start still on screen from this phone comes off too, and comes back if the Worker refuses the leave.
     const earlier = activity.find((entry) => entry.id === item.id);
+    const left: SessionItem = { ...item, joined: Math.max(0, item.joined - 1), joinedByYou: false };
     drop(item.id);
-    setLeaving((current) => ({ ...current, [item.id]: Math.max(0, item.joined! - 1) }));
+    setLeaving((current) => ({ ...current, [item.id]: left.joined! }));
     const body = { kind: item.kind, id: item.id };
     const targets = item.kind === "Campaign" ? { campaign: item.id } : { problem: item.id };
-    void send({ route: "leave", body }, () => client.leave(body), targets, (ok) => {
-      setLeaving((current) => {
-        const next = { ...current };
-        delete next[item.id];
-        return next;
-      });
-      if (!ok && earlier) add(earlier);
+    let refused = false;
+    const sent = send({ route: "leave", body }, () => client.leave(body), targets, (ok) => {
+      setLeaving((current) => without(current, item.id));
+      if (ok) return;
+      // The user is still in: what showed before comes back, over any join an Undo put up meanwhile.
+      refused = true;
+      restore(item.id, earlier);
     });
+    leavesInFlight.current.set(item.id, sent);
+    void sent.finally(() => {
+      if (leavesInFlight.current.get(item.id) === sent) leavesInFlight.current.delete(item.id);
+    });
+    return {
+      undo: () => {
+        if (!refused) join(left);
+      },
+      settled: sent.then((result) => result.ok),
+    };
   }
 
   function startCampaign(goal: string, location: string, photo: File | null) {

@@ -674,6 +674,97 @@ describe("the toast slot", () => {
     vi.useRealTimers();
   });
 
+  it("a toast without an action has no button and goes after 3 s", () => {
+    vi.useFakeTimers();
+    render(<ToastProvider><Leave /></ToastProvider>);
+    fireEvent.click(screen.getByRole("button", { name: "Leave" }));
+    const toast = screen.getByRole("status");
+    expect(toast).not.toHaveClass("has-action");
+    expect(within(toast).queryByRole("button")).toBeNull();
+    act(() => vi.advanceTimersByTime(3000));
+    expect(screen.queryByRole("status")).toBeNull();
+    vi.useRealTimers();
+  });
+
+  it("a toast with an action stays up longer, and its button runs the action and closes it", () => {
+    vi.useFakeTimers();
+    const undo = vi.fn();
+    function LeaveWithUndo() {
+      const say = useToast();
+      return <Button onClick={() => say("You left the rabble", { label: "Undo", onClick: undo })}>Leave</Button>;
+    }
+    render(<ToastProvider><LeaveWithUndo /></ToastProvider>);
+    fireEvent.click(screen.getByRole("button", { name: "Leave" }));
+    act(() => vi.advanceTimersByTime(3000));
+    const toast = screen.getByRole("status");
+    expect(toast).toHaveClass("has-action");
+    fireEvent.click(within(toast).getByRole("button", { name: "Undo" }));
+    expect(undo).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole("status")).toBeNull();
+    vi.useRealTimers();
+  });
+
+  it("a toast with an action waits while the pointer is over it or focus is inside it, then goes on from there", () => {
+    vi.useFakeTimers();
+    function LeaveWithUndo() {
+      const say = useToast();
+      return <Button onClick={() => say("You left the rabble", { label: "Undo", onClick: () => {} })}>Leave</Button>;
+    }
+    render(<ToastProvider><LeaveWithUndo /></ToastProvider>);
+    fireEvent.click(screen.getByRole("button", { name: "Leave" }));
+    act(() => vi.advanceTimersByTime(2000));
+    const toast = screen.getByRole("status");
+    fireEvent.pointerEnter(toast);
+    act(() => vi.advanceTimersByTime(10000));
+    expect(screen.getByRole("status")).toBeInTheDocument();
+    fireEvent.pointerLeave(toast);
+    // Focus inside holds it too, until it leaves the toast.
+    fireEvent.focus(within(toast).getByRole("button", { name: "Undo" }));
+    act(() => vi.advanceTimersByTime(10000));
+    expect(screen.getByRole("status")).toBeInTheDocument();
+    fireEvent.blur(within(toast).getByRole("button", { name: "Undo" }));
+    // 4 s were left when the pointer came over it.
+    act(() => vi.advanceTimersByTime(3999));
+    expect(screen.getByRole("status")).toBeInTheDocument();
+    act(() => vi.advanceTimersByTime(1));
+    expect(screen.queryByRole("status")).toBeNull();
+    vi.useRealTimers();
+  });
+
+  it("say returns a close for that toast, which leaves a newer one alone", () => {
+    let close = () => {};
+    function Two() {
+      const say = useToast();
+      return (
+        <>
+          <Button onClick={() => { close = say("You left the rabble", { label: "Undo", onClick: () => {} }); }}>Leave</Button>
+          <Button onClick={() => say("Report text copied")}>Copy</Button>
+        </>
+      );
+    }
+    render(<ToastProvider><Two /></ToastProvider>);
+    fireEvent.click(screen.getByRole("button", { name: "Leave" }));
+    act(() => close());
+    expect(screen.queryByRole("status")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Leave" }));
+    fireEvent.click(screen.getByRole("button", { name: "Copy" }));
+    act(() => close());
+    expect(screen.getByRole("status")).toHaveTextContent("Report text copied");
+  });
+
+  it("a toast with an action still goes away by itself, after 6 s", () => {
+    vi.useFakeTimers();
+    function LeaveWithUndo() {
+      const say = useToast();
+      return <Button onClick={() => say("You left the rabble", { label: "Undo", onClick: () => {} })}>Leave</Button>;
+    }
+    render(<ToastProvider><LeaveWithUndo /></ToastProvider>);
+    fireEvent.click(screen.getByRole("button", { name: "Leave" }));
+    act(() => vi.advanceTimersByTime(6000));
+    expect(screen.queryByRole("status")).toBeNull();
+    vi.useRealTimers();
+  });
+
   it("needs a ToastProvider", () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
     expect(() => render(<Leave />)).toThrow(/ToastProvider/);

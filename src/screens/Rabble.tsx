@@ -81,7 +81,9 @@ function CommunityDetail({ item }: { item: SessionItem }) {
   const [offerReport, setOfferReport] = useState(Boolean(state?.offerReport));
   // The change the user just made here, or that opened this page: it plays once (the count ticks, the Joined chip pops
   // in, Problem turns into Rabble), and only then does the report sheet open. A tap sets it, never a data change.
-  const [moment, setMoment] = useState<"joined" | "started" | "left" | null>(state?.moment ?? null);
+  // Undo after Leave is "undone": the count ticks back up and the Joined chip is simply back, not fresh, so no sparks or
+  // chime, since it takes back a mistake rather than celebrating a new join (rule 9).
+  const [moment, setMoment] = useState<"joined" | "started" | "left" | "undone" | null>(state?.moment ?? null);
   const [arrival] = useState(state?.moment);
   // How the user came to be in it, for the report sheet's copy: the latest of the start or join that opened the page
   // and a Join tapped here (Nielsen 2).
@@ -279,10 +281,21 @@ function CommunityDetail({ item }: { item: SessionItem }) {
           <Button onClick={() => {
             setAskingLeave(false);
             setMoment("left");
-            leave(item);
+            const left = leave(item);
             // Leaving is the one quiet way out, so it plays the fail cue, soft and descending, with the toast (rule 9).
             playCue("fail");
-            say(item.kind === "Campaign" ? "You left the campaign" : "You left the rabble");
+            // Undo re-joins, settled or not, so a mistaken Leave can always be taken back (Nielsen 3).
+            const close = say(item.kind === "Campaign" ? "You left the campaign" : "You left the rabble", left && {
+              label: "Undo",
+              onClick: () => {
+                setMoment("undone");
+                left.undo();
+              },
+            });
+            // A leave that didn't go through takes its toast down: the notice says so, and there is nothing to undo.
+            void left?.settled.then((ok) => {
+              if (!ok) close();
+            });
           }}>{words.leave}</Button>
           <Button variant="text" onClick={() => setAskingLeave(false)}>Cancel</Button>
         </>

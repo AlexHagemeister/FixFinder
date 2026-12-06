@@ -685,3 +685,141 @@ describe("the fail cue", () => {
     expect(audio.played()).toEqual(["fail"]);
   });
 });
+
+// Undo in the Leave toast takes a mistaken Leave back, settled or not (#137, Nielsen 3).
+describe("Undo after leaving", () => {
+  const toast = () => within(screen.getByText(/^You left the (rabble|campaign)$/).closest(".ui-toast") as HTMLElement);
+
+  it("re-joins a settled rabble, where Join is hidden, and offers Leave again", async () => {
+    // Sam is in the bus shelter rabble and has no report in it (seed); a Resolved update settles it.
+    await renderAt("/rabble/university-bus-shelter");
+    fireEvent.click(screen.getByRole("button", { name: "Add update" }));
+    const form = within(screen.getByRole("dialog", { name: "Add update" }));
+    fireEvent.click(form.getByRole("button", { name: "Resolved" }));
+    fireEvent.click(form.getByRole("button", { name: "Submit update" }));
+    await waitFor(() => expect(screen.queryByRole("dialog", { name: "Add update" })).not.toBeInTheDocument());
+
+    fireEvent.click(screen.getByRole("button", { name: "Joined" }));
+    fireEvent.click(within(screen.getByRole("dialog", { name: "Leave this rabble?" })).getByRole("button", { name: "Leave rabble" }));
+    await waitFor(() => expect(screen.queryByRole("button", { name: "Joined" })).not.toBeInTheDocument());
+    expect(screen.queryByRole("button", { name: "Join the rabble" })).not.toBeInTheDocument();
+
+    fireEvent.click(toast().getByRole("button", { name: "Undo" }));
+    await waitFor(() => expect(worker.calls).toContain("POST /api/data/joins"));
+    expect(worker.calls.lastIndexOf("POST /api/data/joins")).toBeGreaterThan(worker.calls.indexOf("POST /api/data/leaves"));
+    fireEvent.click(await screen.findByRole("button", { name: "Joined" }));
+    expect(screen.getByRole("dialog", { name: "Leave this rabble?" })).toBeInTheDocument();
+  });
+
+  it("re-joins a campaign: the count comes back and Leave is offered again", async () => {
+    await renderAt("/campaign/civic-center-restrooms");
+    expect(screen.getByText(wholeText(/6 joined/))).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Joined" }));
+    fireEvent.click(within(screen.getByRole("dialog", { name: "Leave this campaign?" })).getByRole("button", { name: "Leave campaign" }));
+    expect(screen.getByText(wholeText(/5 joined/))).toBeInTheDocument();
+
+    fireEvent.click(toast().getByRole("button", { name: "Undo" }));
+    expect(screen.queryByText("You left the campaign")).not.toBeInTheDocument();
+    expect(screen.getByText(wholeText(/6 joined/))).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Add comment" })).toBeInTheDocument();
+    await waitFor(() => expect(worker.calls).toContain("POST /api/data/joins"));
+    expect(worker.calls.lastIndexOf("POST /api/data/joins")).toBeGreaterThan(worker.calls.indexOf("POST /api/data/leaves"));
+    fireEvent.click(await screen.findByRole("button", { name: "Joined" }));
+    expect(screen.getByRole("dialog", { name: "Leave this campaign?" })).toBeInTheDocument();
+  });
+
+  it("sends Undo's join only once the Worker has answered the leave", async () => {
+    await renderAt("/campaign/civic-center-restrooms");
+    const answer = vi.mocked(fetch).getMockImplementation()!;
+    let release!: () => void;
+    const held = new Promise<void>((resolve) => { release = resolve; });
+    vi.mocked(fetch).mockImplementation(async (input, init) => {
+      if (init?.method === "POST" && String(input).endsWith("/api/data/leaves")) await held;
+      return answer(input, init);
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Joined" }));
+    fireEvent.click(within(screen.getByRole("dialog", { name: "Leave this campaign?" })).getByRole("button", { name: "Leave campaign" }));
+    fireEvent.click(toast().getByRole("button", { name: "Undo" }));
+    // Joined shows at once, but the join waits for the leave.
+    expect(screen.getByText(wholeText(/6 joined/))).toBeInTheDocument();
+    await act(() => new Promise((resolve) => setTimeout(resolve, 50)));
+    expect(worker.calls).not.toContain("POST /api/data/joins");
+    release();
+    await waitFor(() => expect(worker.calls).toContain("POST /api/data/joins"));
+    expect(worker.calls.indexOf("POST /api/data/joins")).toBeGreaterThan(worker.calls.indexOf("POST /api/data/leaves"));
+    fireEvent.click(await screen.findByRole("button", { name: "Joined" }));
+    expect(screen.getByRole("dialog", { name: "Leave this campaign?" })).toBeInTheDocument();
+  });
+
+  it("sends no join when the leave it undoes didn't go through", async () => {
+    await renderAt("/campaign/civic-center-restrooms");
+    worker.setDown(true);
+    fireEvent.click(screen.getByRole("button", { name: "Joined" }));
+    fireEvent.click(within(screen.getByRole("dialog", { name: "Leave this campaign?" })).getByRole("button", { name: "Leave campaign" }));
+    fireEvent.click(toast().getByRole("button", { name: "Undo" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("You didn’t leave.");
+    await act(() => new Promise((resolve) => setTimeout(resolve, 50)));
+    expect(worker.calls).not.toContain("POST /api/data/joins");
+    expect(screen.getByText(wholeText(/6 joined/))).toBeInTheDocument();
+  });
+
+  it("after a failed leave and Undo, the count follows the Worker again", async () => {
+    await renderAt("/campaign/civic-center-restrooms");
+    worker.setDown(true);
+    fireEvent.click(screen.getByRole("button", { name: "Joined" }));
+    fireEvent.click(within(screen.getByRole("dialog", { name: "Leave this campaign?" })).getByRole("button", { name: "Leave campaign" }));
+    fireEvent.click(toast().getByRole("button", { name: "Undo" }));
+    await screen.findByRole("alert");
+    // Someone else joins, and the app comes back into focus.
+    worker.setDown(false);
+    worker.signIn("seed-lena");
+    await fetch("/api/data/joins", { method: "POST", body: JSON.stringify({ kind: "Campaign", id: "civic-center-restrooms" }) });
+    worker.signIn("seed-sam");
+    act(() => void window.dispatchEvent(new Event("focus")));
+    expect(await screen.findByText(wholeText(/7 joined/))).toBeInTheDocument();
+  });
+
+  it("a leave refused before Undo is tapped takes its toast down and sends no join", async () => {
+    await renderAt("/campaign/civic-center-restrooms");
+    worker.setDown(true);
+    fireEvent.click(screen.getByRole("button", { name: "Joined" }));
+    fireEvent.click(within(screen.getByRole("dialog", { name: "Leave this campaign?" })).getByRole("button", { name: "Leave campaign" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("You didn’t leave.");
+    await waitFor(() => expect(screen.queryByText("You left the campaign")).not.toBeInTheDocument());
+    expect(screen.queryByRole("button", { name: "Undo" })).not.toBeInTheDocument();
+    expect(worker.calls).not.toContain("POST /api/data/joins");
+    expect(screen.getByText(wholeText(/6 joined/))).toBeInTheDocument();
+  });
+
+  it("without Undo, a leave refused for sign-in asks to sign in", async () => {
+    await renderAt("/campaign/civic-center-restrooms");
+    worker.signIn(null);
+    fireEvent.click(screen.getByRole("button", { name: "Joined" }));
+    fireEvent.click(within(screen.getByRole("dialog", { name: "Leave this campaign?" })).getByRole("button", { name: "Leave campaign" }));
+    expect(await screen.findByRole("dialog", { name: "Sign in to continue" })).toBeInTheDocument();
+  });
+
+  it("Undo drops a leave waiting on sign-in, so signing in can't send it", async () => {
+    await renderAt("/campaign/civic-center-restrooms");
+    worker.signIn(null);
+    fireEvent.click(screen.getByRole("button", { name: "Joined" }));
+    fireEvent.click(within(screen.getByRole("dialog", { name: "Leave this campaign?" })).getByRole("button", { name: "Leave campaign" }));
+    fireEvent.click(toast().getByRole("button", { name: "Undo" }));
+    await waitFor(() => expect(worker.calls).toContain("POST /api/data/leaves"));
+    await act(() => new Promise((resolve) => setTimeout(resolve, 50)));
+    await waitFor(() => expect(screen.queryByRole("dialog", { name: "Sign in to continue" })).not.toBeInTheDocument());
+    expect(worker.calls).not.toContain("POST /api/data/joins");
+    expect(screen.getByText(wholeText(/6 joined/))).toBeInTheDocument();
+  });
+
+  it("restores quietly: no sparks and no join chime, only Leave's soft fail cue", async () => {
+    const audio = fakeAudio();
+    await renderAt("/campaign/civic-center-restrooms");
+    fireEvent.click(screen.getByRole("button", { name: "Joined" }));
+    fireEvent.click(within(screen.getByRole("dialog", { name: "Leave this campaign?" })).getByRole("button", { name: "Leave campaign" }));
+    fireEvent.click(toast().getByRole("button", { name: "Undo" }));
+    await screen.findByRole("button", { name: "Joined" });
+    expect(document.querySelectorAll(".ui-sparks")).toHaveLength(0);
+    expect(audio.played()).toEqual(["fail"]);
+  });
+});
