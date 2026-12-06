@@ -79,8 +79,9 @@ export function Privacy() {
           OpenStreetMap. FixFinder runs on Cloudflare, and Google handles sign-in.
         </BodyText>
         <BodyText>
-          If you’ve already let FixFinder use your location, the app sends roughly where you are, to within about 100 m,
-          so Home can list nearby problems first and show how far away they are. FixFinder doesn’t keep it.
+          If you’ve let FixFinder use your location, the app sends roughly where you are, to within about 100 m, so Home
+          can list nearby problems first and show how far away they are. FixFinder doesn’t keep it. Your phone also sends
+          that rough position to Nominatim, so Home can say roughly where you are.
         </BodyText>
       </Section>
 

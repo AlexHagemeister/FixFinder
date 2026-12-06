@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   describeLocation,
   findLocation,
+  findRoughLocation,
   IN_FRONT_OF_METERS,
   LANDMARK_ACCURACY_METERS,
   MAX_LANDMARK_NAME_LENGTH,
@@ -326,3 +327,25 @@ describe("findLocation", () => {
     expect(found.location).toBeNull();
   });
 });
+
+describe("findRoughLocation", () => {
+  beforeEach(() => clearGeocodeCache());
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("puts Near you's rounded position into words, always rough: the street, never a house number or landmark", async () => {
+    const fetchMock = vi.fn().mockResolvedValue(
+      new Response(JSON.stringify({ ...BART_STATION, lat: String(BART_STATION.latitude), lon: String(BART_STATION.longitude) }), { status: 200 }),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+    // An exact reading right at the station still reads rough: Near you only has it rounded to about 100 m.
+    expect(await findRoughLocation({ latitude: 37.87012, longitude: -122.26812 })).toBe("Near Shattuck Avenue, Berkeley");
+    // Nominatim gets the rounded position, the same one the feed sorts by, not the exact one.
+    expect(String(fetchMock.mock.calls[0]![0])).toContain("lat=37.8700&lon=-122.2680");
+  });
+
+  it("is null when Nominatim can't be reached", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new TypeError("Failed to fetch")));
+    expect(await findRoughLocation({ latitude: 37.87012, longitude: -122.26812 })).toBeNull();
+  });
+});
+
