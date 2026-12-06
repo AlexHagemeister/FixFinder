@@ -76,6 +76,12 @@ export const PHOTO_CACHE_CONTROL = "public, max-age=31536000, immutable";
 
 const UPDATE_KINDS: ProblemUpdateKind[] = ["still-there", "gone", "note", "fixed"];
 
+/**
+ * How long a settled problem or rabble stays in Near you, counted from the problem update that settled it. Long enough
+ * to show that reporting works; after that it leaves Near you (My activity and its own page keep it).
+ */
+export const SETTLED_STAYS_IN_NEAR_YOU_DAYS = 7;
+
 interface RouteContext {
   request: Request;
   env: DataEnv;
@@ -161,7 +167,8 @@ const feed: Handler = async ({ request, env, user }) => {
   for (const entry of positionedItems) {
     entry.item.distanceMiles = position && entry.position ? milesBetween(position, entry.position) : null;
   }
-  const items = sortForFeed(positionedItems, position !== null);
+  const now = Date.now();
+  const items = sortForFeed(positionedItems.filter((entry) => stillInNearYou(entry.item, now)), position !== null);
   return json<FeedResponse>({ items, stillThere: pickStillThere(items) });
 };
 
@@ -183,13 +190,27 @@ function sortForFeed(positionedItems: PositionedItem[], byDistance: boolean): Fe
 }
 
 /**
- * The problem or rabble Home's Is this still there? asks about: one the viewer did not report, whose newest update
- * does not already say it is fixed or gone. With a position, the nearest such problem; without, the one nobody has
+ * Settled: the newest problem update says the problem is fixed or gone, so there is nothing left to check on or do.
+ * A later update of any other kind (still there, a note) unsettles it, as it takes away the Fixed chip.
+ */
+export function isSettled(item: FeedItem): boolean {
+  return item.latestUpdate?.kind === "fixed" || item.latestUpdate?.kind === "gone";
+}
+
+/** Near you keeps everything except a problem or rabble settled more than SETTLED_STAYS_IN_NEAR_YOU_DAYS ago. */
+export function stillInNearYou(item: FeedItem, now: number): boolean {
+  if (!isSettled(item)) return true;
+  const settledAt = Date.parse(item.latestUpdate!.createdAt);
+  return now - settledAt <= SETTLED_STAYS_IN_NEAR_YOU_DAYS * 24 * 60 * 60 * 1000;
+}
+
+/**
+ * The problem or rabble Home's Is this still there? asks about: one the viewer did not report that is not settled. With a position, the nearest such problem; without, the one nobody has
  * checked on for longest. Null when there is none.
  */
 export function pickStillThere(items: FeedItem[]): FeedItem | null {
   const candidates = items.filter(
-    (item) => item.kind !== "Campaign" && !item.yourReport && item.latestUpdate?.kind !== "fixed" && item.latestUpdate?.kind !== "gone",
+    (item) => item.kind !== "Campaign" && !item.yourReport && !isSettled(item),
   );
   if (candidates.length === 0) return null;
   const lastChecked = (item: FeedItem) => item.latestUpdate?.createdAt ?? item.createdAt;
