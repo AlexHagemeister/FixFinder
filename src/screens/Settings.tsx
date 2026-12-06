@@ -7,7 +7,7 @@ import { useRabbleSession } from "../rabbles/RabbleSession.tsx";
 import { goTo } from "../signin/go-to.ts";
 import { signOut, stillSignedIn } from "../signin/google.ts";
 import { usePageRestored, useSignIn } from "../signin/SignIn.tsx";
-import { BodyText, Button, Display, Group, GroupRow, Notice, Screen, Sheet, Small } from "../ui/index.ts";
+import { BodyText, Button, Display, Group, GroupRow, Notice, Screen, Sheet, Small, playCue, useSounds } from "../ui/index.ts";
 
 // Settings: FixFinder's own settings screen (the phone's settings are "the Settings app"). Account is real (issue
 // #74): Sign in with Google when signed out, the account's name and Sign out when signed in. Under it, About holds the
@@ -19,6 +19,9 @@ import { BodyText, Button, Display, Group, GroupRow, Notice, Screen, Sheet, Smal
 // be taken back, so the sheet guards against a slip (Nielsen 5): Cancel is its primary button and the easy way out,
 // and Delete account is the quieter text button under it. On success the app does a full load of Home, as sign-out
 // does, so every screen forgets the account. On failure the sheet closes and a notice says nothing changed.
+//
+// Sounds (#135) turns every cue off or on (user control and freedom, Nielsen 3), signed in or out, kept on this device.
+// Turning it on plays the found cue once, so the user hears what they turned on (feedback).
 
 type Failure = "sign-in" | "sign-out" | "delete";
 
@@ -31,6 +34,7 @@ export function Settings() {
   const [stepsOpen, setStepsOpen] = useState(false);
   const [askingDelete, setAskingDelete] = useState(false);
   const [deleting, setDeleting] = useState(false);
+  const [sounds, setSounds] = useSounds();
   const device = currentDevice();
   const standalone = isStandalone();
   // Back from the page this one left for (Google, or Home after deleting), the browser can restore this screen as it
@@ -103,6 +107,13 @@ export function Settings() {
           )}
         </section>
       )}
+      <Group label="Sounds">
+        <GroupRow icon="sound" title="Sounds" value="A soft chime when something works or doesn’t"
+          toggle={{ on: sounds, onChange: (on) => {
+            setSounds(on);
+            if (on) playCue("found");
+          } }} />
+      </Group>
       {!standalone && (
         <Group label="On your phone">
           {device.browser === "computer" ? (

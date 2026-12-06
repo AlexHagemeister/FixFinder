@@ -3,7 +3,9 @@ import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { routes } from "../routes.tsx";
 import { goTo } from "../signin/go-to.ts";
+import { fakeAudio } from "../test/fake-audio.ts";
 import { fakeWorker, type FakeWorker } from "../test/fake-worker.ts";
+import { playCue, resetChimeForTests } from "../ui/chime.ts";
 
 // Delete account in Settings (issue #83), against a stand-in Worker serving the seed data, signed in as Sam Park
 // (seed-sam). Leaving the app for a full load is goTo (mocked), and the record kept for a sign-in is the mocked store.
@@ -116,5 +118,47 @@ describe("Delete account", () => {
     expect(screen.getByText("Sam P.")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Sign out" })).toBeInTheDocument();
     expect(goTo).not.toHaveBeenCalled();
+  });
+});
+
+// Sounds (#135): one switch that turns every cue off or on, kept on this device, signed in or out.
+describe("Sounds", () => {
+  const toggle = () => screen.getByRole("switch", { name: /^Sounds/ });
+
+  it("is on by default, and off silences every cue", async () => {
+    const audio = fakeAudio();
+    await openSettings();
+    expect(toggle()).toHaveAttribute("aria-checked", "true");
+    fireEvent.click(toggle());
+    expect(toggle()).toHaveAttribute("aria-checked", "false");
+    for (const cue of ["join", "found", "sent", "fail"] as const) playCue(cue);
+    expect(audio.played()).toEqual([]);
+  });
+
+  it("on again plays found once, so the user hears what they turned on, and every cue plays", async () => {
+    const audio = fakeAudio();
+    await openSettings();
+    fireEvent.click(toggle());
+    fireEvent.click(toggle());
+    expect(toggle()).toHaveAttribute("aria-checked", "true");
+    expect(audio.played()).toEqual(["found"]);
+    audio.advance(1);
+    playCue("fail");
+    expect(audio.played()).toEqual(["found", "fail"]);
+  });
+
+  it("keeps the choice through a reload, signed out", async () => {
+    const audio = fakeAudio();
+    worker.signIn(null);
+    const first = render(<RouterProvider router={createMemoryRouter(routes, { initialEntries: ["/settings"] })} />);
+    fireEvent.click(await screen.findByRole("switch", { name: /^Sounds/ }));
+    first.unmount();
+    // A reload forgets everything in memory; only what is kept on the device stays.
+    resetChimeForTests();
+    render(<RouterProvider router={createMemoryRouter(routes, { initialEntries: ["/settings"] })} />);
+    expect(await screen.findByRole("switch", { name: /^Sounds/ })).toHaveAttribute("aria-checked", "false");
+    fireEvent.click(document.body);
+    playCue("join");
+    expect(audio.played()).toEqual([]);
   });
 });

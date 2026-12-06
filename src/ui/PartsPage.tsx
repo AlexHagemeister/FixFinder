@@ -3,7 +3,8 @@ import {
   ActionButton, BackButton, BigMark, BodyText, CheckBadge, BrandRow, Button, ButtonPair, Carousel, Checkbox, Chip, Display, Dock,
   ExternalLink, Feed, FeedCard, Field, Group, GroupRow, Highlight, HistoryTimeline, Icon, ICON_NAMES, Label, Notice, NumberedSteps,
   PhotoOverlayButton, Quote, Count, DrawnCheck, JoinedChip, Swap, ReportCard, ReportPhoto, ReportRow, ReportStatus, Row, Rows, Screen, SeeAllCard, EmptyState, SectionHead, SectionTitle,
-  Sheet, Small, StepList, SummaryRow, TextArea, TextInput, Title, TitleHead, ToastProvider, TopBar, useMorph, useToast, Value,
+  Sheet, Small, StepList, SummaryRow, TextArea, TextInput, Title, TitleHead, ToastProvider, TopBar, useMorph, useSounds, useToast, Value,
+  playCue, type Cue,
 } from "./index.ts";
 import pothole from "./parts/pothole.webp";
 import streetSign from "./parts/street-sign.webp";
@@ -79,6 +80,8 @@ function Parts() {
   const [burst, setBurst] = useState(0);
   // The win demo: Sent's big check, the small check by a saved heading, a resolved update, and something added to a list.
   const [winRun, setWinRun] = useState(0);
+  // The Sounds demo: the same setting as Settings' Sounds row, so turning it off here silences every cue.
+  const [sounds, setSounds] = useSounds();
   useEffect(() => {
     if (lateLoaded) return;
     const timer = setTimeout(() => setLateLoaded(true), 900);
@@ -398,7 +401,7 @@ function Parts() {
           update={lateLoaded ? { text: "Someone put a cone beside the pothole.", byline: "Dec 1" } : undefined} />
       </Part>
 
-      <Part name="Joined" rule="The one moment for joining a rabble or campaign or starting one: the count ticks up, the Joined chip pops in while its check draws on in green, a few green and grey sparks burst out of it, and a soft chime strums up a major chord (JoinedChip, Count, DrawnCheck). Under Reduce Motion there are no sparks, and the chime still plays. Leaving is quieter: the count ticks down, the chip fades out after the sheet's exit, and a toast confirms. Something turning into something else changes in place (Swap). Each plays only when the user just made the change.">
+      <Part name="Joined" rule="The one moment for joining a rabble or campaign or starting one: the count ticks up, the Joined chip pops in while its check draws on in green, a few green and grey sparks burst out of it, and the join cue strums up a major chord (JoinedChip, Count, DrawnCheck). Under Reduce Motion there are no sparks, and the sound still plays. Leaving is quieter: the count ticks down, the chip fades out after the sheet's exit, a toast confirms, and the soft fail cue steps down. Something turning into something else changes in place (Swap). Each plays only when the user just made the change.">
         <div className="ui-title-row">
           <Chip tone="kind">Campaign</Chip>
           <JoinedChip joined={inIt} fresh={moment === "joined"} onSettled={() => setMoment((now) => now === "joined" ? null : now)}
@@ -406,6 +409,7 @@ function Parts() {
               setMoment("left");
               setInIt(false);
               setMembers((n) => n - 1);
+              playCue("fail");
               say("You left the campaign");
             }} />
         </div>
@@ -446,7 +450,7 @@ function Parts() {
         </ButtonPair>
       </Part>
 
-      <Part name="Sent and Resolved" rule="The two big wins play the same beat as Joined. Sent opens with the big green check drawing itself on while what's under it rises in. The small green check (CheckBadge) does the same, smaller: by Added to My activity when the save lands, and on an update marked Resolved. Something the user just added rises into its list (ui-rise): their report on Home, a problem update, a comment. After a sheet it waits out the sheet's exit (is-after-sheet). Each plays only when the user just made the change.">
+      <Part name="Sent and Resolved" rule="The two big wins play the same beat as Joined. Sent, the app's biggest moment, opens with the big green check drawing itself on while what's under it rises in, a bigger burst of sparks flies out of it (Sparks size mark), and the sent cue plays. The small green check (CheckBadge) does the same, smaller: by Added to My activity when the save lands, and on an update marked Resolved. Something the user just added rises into its list (ui-rise): their report on Home, a problem update, a comment. After a sheet it waits out the sheet's exit (is-after-sheet). Each plays only when the user just made the change.">
         {/* Its own box, so only what follows the big mark inside the demo rises in, not Play it. */}
         <div key={winRun}>
           <TitleHead mark={<BigMark tone="ok" fresh={winRun > 0} />} title="Sent to Berkeley Public Works">
@@ -459,6 +463,21 @@ function Parts() {
           </Rows>
         </div>
         <Button variant="outline" icon="retry" onClick={() => setWinRun((run) => run + 1)}>Play it</Button>
+      </Part>
+
+      <Part name="Sounds" rule="Every sound is one of four cues from one shared part (playCue in chime.ts), in one soft-bell voice. join: getting into a rabble or campaign, a strum up a major chord. found: the responsible party found on Result, the strum's first two notes. sent: Sent's big check, the strum plus one note on top, the fullest. fail: leaving, or something that didn't work, two notes stepping down, further apart and quieter. Each plays only when the user just made it happen. Settings' Sounds row (GroupRow with toggle, the whole row is the switch) turns them all off, kept on this device; turning it on plays found.">
+        <Group label="Sounds demo">
+          <GroupRow icon="sound" title="Sounds" value="A soft chime when something works or doesn’t"
+            toggle={{ on: sounds, onChange: (on) => {
+              setSounds(on);
+              if (on) playCue("found");
+            } }} />
+        </Group>
+        <div className="ui-part-row">
+          {(["join", "found", "sent", "fail"] as Cue[]).map((cue) => (
+            <Button key={cue} variant="outline" icon="sound" onClick={() => playCue(cue)}>{cue}</Button>
+          ))}
+        </div>
       </Part>
 
       <Part name="Icons" rule="Line icons in the text color. Use these names with <Icon name=...>; add a new one to Icon.tsx.">

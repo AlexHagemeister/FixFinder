@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { BigMark, Button, CheckBadge, Count, JoinedChip, morphFrom, PhotoButton, useMorph, ReportCard, ReportPhoto, ReportRow, ReportStatus, Sheet, StepList, Swap, Toast, ToastProvider, useToast } from "./index.ts";
 import { PartsPage } from "./PartsPage.tsx";
 import { fakeAudio } from "../test/fake-audio.ts";
-import { resetChimeForTests } from "./chime.ts";
+import { CUES, playCue, resetChimeForTests } from "./chime.ts";
 
 describe("design system parts", () => {
   it("draws each button variant with its own class", () => {
@@ -133,6 +133,26 @@ describe("design system parts", () => {
     for (const name of ["Color roles", "Primary button", "Title head", "Summary row", "Report row", "Step list", "Sheet and toast", "Icons"]) {
       expect(screen.getByRole("region", { name })).toBeInTheDocument();
     }
+  });
+
+  it("plays each cue from the Sounds part, and its Sounds row turns them all off", () => {
+    const audio = fakeAudio();
+    render(
+      <MemoryRouter initialEntries={["/parts"]}>
+        <PartsPage />
+      </MemoryRouter>,
+    );
+    const part = within(screen.getByRole("region", { name: "Sounds" }));
+    for (const cue of ["join", "found", "sent", "fail"]) {
+      fireEvent.click(part.getByRole("button", { name: cue }));
+      audio.advance(1);
+    }
+    expect(audio.played()).toEqual(["join", "found", "sent", "fail"]);
+    const sounds = part.getByRole("switch", { name: /^Sounds/ });
+    fireEvent.click(sounds);
+    expect(sounds).toHaveAttribute("aria-checked", "false");
+    fireEvent.click(part.getByRole("button", { name: "join" }));
+    expect(audio.played()).toHaveLength(4);
   });
 
   it("replays the sparks and chime from Again beside the Joined chip on the parts page", () => {
@@ -426,6 +446,84 @@ describe("the joined moment", () => {
     expect(audio.chimes()).toBe(0);
     await act(async () => {});
     expect(audio.chimes()).toBe(1);
+  });
+
+  it("Sent's fresh big check plays sent and a bigger burst once; without fresh, neither", () => {
+    const audio = fakeAudio();
+    fireEvent.click(document.body);
+    const { container, rerender } = render(<BigMark tone="ok" fresh />);
+    expect(container.querySelectorAll(".ui-bigmark .ui-sparks.is-mark .ui-spark")).toHaveLength(12);
+    rerender(<BigMark tone="ok" fresh />);
+    expect(audio.played()).toEqual(["sent"]);
+    render(<BigMark tone="ok" />);
+    expect(audio.played()).toEqual(["sent"]);
+    expect(document.querySelectorAll(".ui-sparks")).toHaveLength(1);
+  });
+
+  it("each cue has its own notes: found is the strum's first two, sent the strum plus one on top, fail two stepping down", () => {
+    expect(CUES.found.notes).toEqual(CUES.join.notes.slice(0, 2));
+    expect(CUES.sent.notes.slice(0, -1)).toEqual(CUES.join.notes);
+    expect(CUES.sent.notes.at(-1)).toBeGreaterThan(CUES.join.notes.at(-1)!);
+    expect(CUES.fail.notes).toHaveLength(2);
+    expect(CUES.fail.notes[1]).toBeLessThan(CUES.fail.notes[0]!);
+    expect(CUES.fail.gap).toBeGreaterThan(CUES.join.gap);
+    // Never louder than the strum.
+    const loudest = (cue: keyof typeof CUES) => Math.max(...CUES[cue].levels);
+    expect(loudest("fail")).toBeLessThanOrEqual(loudest("join"));
+  });
+
+  it("the same cue twice in a moment plays once, but a different cue still plays", () => {
+    const audio = fakeAudio();
+    fireEvent.click(document.body);
+    playCue("fail");
+    playCue("fail");
+    playCue("join");
+    expect(audio.played()).toEqual(["fail", "join"]);
+  });
+
+  it("a tap brings sound back after iOS interrupted it, in a new context, even though resume fails", () => {
+    const audio = fakeAudio();
+    fireEvent.click(document.body);
+    audio.background();
+    fireEvent.click(document.body);
+    expect(audio.contexts()).toEqual(["closed", "running"]);
+    playCue("sent");
+    expect(audio.played()).toEqual(["sent"]);
+  });
+
+  it("one tap makes one context, even when the browser starts it suspended and the tap's click follows its touchend", async () => {
+    const audio = fakeAudio({ suspended: true });
+    fireEvent.touchEnd(document.body);
+    fireEvent.click(document.body);
+    expect(audio.contexts()).toEqual(["suspended"]);
+    await act(async () => {});
+    expect(audio.contexts()).toEqual(["running"]);
+    playCue("join");
+    expect(audio.played()).toEqual(["join"]);
+  });
+
+  it("a wake-up iOS never answers doesn't stop a later tap from bringing sound back", () => {
+    const audio = fakeAudio();
+    fireEvent.click(document.body);
+    audio.background({ hang: true });
+    // A cue asked for while interrupted starts a resume that never answers.
+    playCue("found");
+    const now = performance.now();
+    const clock = vi.spyOn(performance, "now").mockReturnValue(now + 2000);
+    fireEvent.click(document.body);
+    clock.mockRestore();
+    expect(audio.contexts()).toEqual(["closed", "running"]);
+    playCue("sent");
+    expect(audio.played()).toEqual(["sent"]);
+  });
+
+  it("drops a cue while sound is interrupted and no tap has brought it back", async () => {
+    const audio = fakeAudio();
+    fireEvent.click(document.body);
+    audio.background();
+    playCue("found");
+    await act(async () => {});
+    expect(audio.played()).toEqual([]);
   });
 
   it("does nothing without Web Audio", () => {

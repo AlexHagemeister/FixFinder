@@ -11,6 +11,7 @@ import "./ui.css";
 export { ActionButton, BackButton, Button, ButtonPair, ExternalLink, PhotoOverlayButton } from "./Button.tsx";
 export { BigMark, CheckBadge, Chip, Notice, Toast, ToastProvider, useToast } from "./Feedback.tsx";
 export { DrawnCheck, Icon, ICON_NAMES, type IconName } from "./Icon.tsx";
+export { playCue, soundsOn, useSounds, type Cue } from "./chime.ts";
 export { Checkbox, TextArea, TextInput } from "./Inputs.tsx";
 export { Feed, FeedCard, type FeedKind } from "./FeedCard.tsx";
 export { Count, JoinedChip, Swap } from "./Joined.tsx";

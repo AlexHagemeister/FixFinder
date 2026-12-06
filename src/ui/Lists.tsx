@@ -100,9 +100,13 @@ export function Group({ children, label }: { children: ReactNode; label?: string
 
 /**
  * A Settings-style row in a Group: icon tile, name, current value, and a chevron when it opens something. Without
- * `onClick` it is a plain row with no chevron, so it never looks tappable when it isn't.
+ * `onClick` it is a plain row with no chevron, so it never looks tappable when it isn't. With `toggle` it is an on/off
+ * setting (Sounds): the whole row is the switch, a big target (Fitts's law), and the switch at its right shows where it
+ * stands, filled blue when on. No chevron, since it opens nothing.
  */
-export function GroupRow({ icon, title, value, onClick }: { icon: IconName; title: ReactNode; value?: ReactNode; onClick?: () => void }) {
+export function GroupRow({ icon, title, value, onClick, toggle }: {
+  icon: IconName; title: ReactNode; value?: ReactNode; onClick?: () => void; toggle?: { on: boolean; onChange: (on: boolean) => void };
+}) {
   const content = (
     <>
       <span className="ui-tile"><Icon name={icon} /></span>
@@ -111,6 +115,14 @@ export function GroupRow({ icon, title, value, onClick }: { icon: IconName; titl
         {value && <span className="ui-small">{value}</span>}
       </span>
     </>
+  );
+  if (toggle) return (
+    <div role="listitem" className="ui-group-item">
+      <button type="button" className="ui-group-row" role="switch" aria-checked={toggle.on} onClick={() => toggle.onChange(!toggle.on)}>
+        {content}
+        <span className={toggle.on ? "ui-switch is-on" : "ui-switch"} aria-hidden="true"><span className="ui-switch-knob" /></span>
+      </button>
+    </div>
   );
   if (!onClick) return <div className="ui-group-row" role="listitem">{content}</div>;
   return (
