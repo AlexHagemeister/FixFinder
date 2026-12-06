@@ -74,7 +74,7 @@ describe("Home", () => {
     const latest = within(await screen.findByRole("region", { name: "Your latest reports" }));
     expect(await latest.findByText("Sign in to see your reports")).toBeInTheDocument();
     expect(latest.getByRole("button", { name: "Sign in with Google" })).toBeInTheDocument();
-    expect(latest.queryByRole("button", { name: /Missing street sign/ })).not.toBeInTheDocument();
+    expect(latest.queryByRole("button", { name: /Fallen street sign/ })).not.toBeInTheDocument();
     expect(screen.queryByText("Sample")).not.toBeInTheDocument();
     // Near you is everyone's, signed in or not.
     expect(within(screen.getByRole("region", { name: "Near you" })).getByText("Graffiti by the bus stop")).toBeInTheDocument();
@@ -330,7 +330,7 @@ describe("Home", () => {
   it("shows a Resolved update with a checkmark and its own byline in Your latest reports", async () => {
     await renderHome();
     const reports = within(screen.getByRole("region", { name: "Your latest reports" }));
-    const resolved = within(reports.getByRole("button", { name: /Missing street sign/ }));
+    const resolved = within(reports.getByRole("button", { name: /Fallen street sign/ }));
     const message = resolved.getByText("The street sign is back on its post.");
     expect(resolved.getByRole("img", { name: "Reported resolved" })).toBeInTheDocument();
     expect(message.closest(".ui-status-item")).toHaveClass("is-ok");
@@ -346,8 +346,8 @@ describe("Home", () => {
   it("opens a latest report on its own page, and Back returns to Home", async () => {
     const router = await renderHome();
 
-    fireEvent.click(within(screen.getByRole("region", { name: "Your latest reports" })).getByRole("button", { name: /Missing street sign/ }));
-    expect(await screen.findByRole("heading", { level: 1, name: "Missing street sign" })).toBeInTheDocument();
+    fireEvent.click(within(screen.getByRole("region", { name: "Your latest reports" })).getByRole("button", { name: /Fallen street sign/ }));
+    expect(await screen.findByRole("heading", { level: 1, name: "Fallen street sign" })).toBeInTheDocument();
     expect(router.state.location.pathname).toBe("/reports/hearst-street-sign");
     expect(screen.queryByText(/Case number/)).not.toBeInTheDocument();
 
@@ -373,9 +373,9 @@ describe("Home", () => {
   it("leaves the user's own problems out of Near you, but keeps their rabbles and campaigns", async () => {
     await renderHome();
     const feed = within(screen.getByRole("region", { name: "Near you" }));
-    // Sam reported the Shattuck pothole and the Missing street sign (seed): they show in Your latest reports, not here.
+    // Sam reported the Shattuck pothole and the Fallen street sign (seed): they show in Your latest reports, not here.
     expect(feed.queryByRole("button", { name: feedCardNamed("Pothole.*2160 Shattuck") })).not.toBeInTheDocument();
-    expect(feed.queryByRole("button", { name: feedCardNamed("Missing street sign") })).not.toBeInTheDocument();
+    expect(feed.queryByRole("button", { name: feedCardNamed("Fallen street sign") })).not.toBeInTheDocument();
     const latest = within(screen.getByRole("region", { name: "Your latest reports" }));
     expect(latest.getByRole("button", { name: /2160 Shattuck Ave/ })).toBeInTheDocument();
     // The streetlight rabble he reported into, the bus shelter rabble he joined, and the restrooms campaign he joined stay.
@@ -394,22 +394,22 @@ describe("Home", () => {
     await renderHome();
     const feed = within(screen.getByRole("region", { name: "Near you" }));
     expect(feed.getByRole("button", { name: "Start a rabble: Pothole" })).toBeInTheDocument();
-    expect(feed.getByRole("button", { name: feedCardNamed("Missing street sign") })).toBeInTheDocument();
+    expect(feed.getByRole("button", { name: feedCardNamed("Fallen street sign") })).toBeInTheDocument();
     expect(feed.queryByText("Your report")).not.toBeInTheDocument();
   });
 
   it("offers no Start a rabble on a settled problem, signed in or out, and its card still opens the problem", async () => {
-    // The Missing street sign was resolved 2 days ago (seed), and it isn't Maya's report.
+    // The Fallen street sign was resolved 2 days ago (seed), and it isn't Maya's report.
     for (const user of ["seed-maya", null]) {
       fakeWorker({ user });
       const router = await renderHome();
       const feed = within(screen.getByRole("region", { name: "Near you" }));
-      const card = feed.getByRole("button", { name: feedCardNamed("Missing street sign") }).closest<HTMLElement>('[role="listitem"]')!;
+      const card = feed.getByRole("button", { name: feedCardNamed("Fallen street sign") }).closest<HTMLElement>('[role="listitem"]')!;
       expect(within(card).getByText("Resolved")).toBeInTheDocument();
       expect(within(card).queryByRole("button", { name: /^Start a rabble/ })).not.toBeInTheDocument();
       // Someone else's problem that isn't settled still offers it.
       expect(feed.getByRole("button", { name: "Start a rabble: Graffiti by the bus stop" })).toBeInTheDocument();
-      fireEvent.click(within(card).getByRole("button", { name: feedCardNamed("Missing street sign") }));
+      fireEvent.click(within(card).getByRole("button", { name: feedCardNamed("Fallen street sign") }));
       expect(router.state.location.pathname).toBe("/problem/hearst-street-sign");
       cleanup();
     }

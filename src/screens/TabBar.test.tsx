@@ -70,7 +70,7 @@ describe("My activity and Settings", () => {
     expect(streetlight).toHaveTextContent("Rabble");
     expect(streetlight).toHaveTextContent("Your report");
     expect(streetlight).not.toHaveTextContent(/Submitted|Resolved/);
-    const sign = items.find((item) => item.textContent?.includes("Missing street sign"));
+    const sign = items.find((item) => item.textContent?.includes("Fallen street sign"));
     expect(sign).toHaveTextContent("Resolved");
     expect(items.some((item) => item.textContent?.includes("Campaign"))).toBe(true);
 

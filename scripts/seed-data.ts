@@ -131,7 +131,7 @@ export const PROBLEMS: SeedProblem[] = [
   },
   {
     id: "hearst-street-sign",
-    description: "Missing street sign",
+    description: "Fallen street sign",
     location: "Hearst Ave & Oxford St",
     detail: intersection("Hearst Avenue", 37.8744, -122.2661),
     photo: "street-sign",

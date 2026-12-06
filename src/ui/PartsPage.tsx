@@ -309,7 +309,7 @@ function Parts() {
       <Part name="Report row" rule="A report in a list, in a Group. Three lines only: what, where, and one line of its Report status: Sent and the date, or Reported resolved (green) and the date of that update.">
         <Group label="Reports">
           <ReportRow title="Pothole" place="2160 Shattuck Avenue, Berkeley" photo={pothole} date="Nov 14" />
-          <ReportRow title="Missing street sign" place="Hearst Ave & Oxford St" photo={streetSign} resolved date="Nov 6" />
+          <ReportRow title="Fallen street sign" place="Hearst Ave & Oxford St" photo={streetSign} resolved date="Nov 6" />
         </Group>
       </Part>
 
@@ -317,7 +317,7 @@ function Parts() {
         <Feed label="Feed card examples">
           <FeedCard kind="Rabble" title="Deep pothole in the bike lane" place="Shattuck & Center · 0.1 mi" thumb={pothole} photos={5} count="12 joined" end={<Button variant="outline">Join the rabble</Button>} />
           <FeedCard kind="Rabble" yours title="Streetlight out" place="Telegraph & Dwight" thumb="Streetlight" photos={7} count="7 joined" />
-          <FeedCard kind="Problem" yours reportedResolved title="Missing street sign" place="Hearst Ave & Oxford St" thumb={streetSign} count="1 report" countIcon="list" />
+          <FeedCard kind="Problem" yours reportedResolved title="Fallen street sign" place="Hearst Ave & Oxford St" thumb={streetSign} count="1 report" countIcon="list" />
           <FeedCard kind="Campaign" title="Public restrooms open" place="Civic Center Park" thumb="pin" count="34 joined" end={<Chip tone="ok" icon="check">Joined</Chip>} />
           <FeedCard kind="Problem" reportedResolved title="Bus shelter glass smashed" place="University & Milvia · 0.3 mi" thumb="Bus shelter" count="1 report" countIcon="list" end={<Button variant="outline">Start a rabble</Button>} />
         </Feed>

@@ -82,7 +82,7 @@ describe("design system parts", () => {
     render(
       <>
         <ReportRow title="Pothole" place="2160 Shattuck Ave" date="Nov 14" />
-        <ReportRow title="Missing street sign" place="Hearst Ave & Oxford St" resolved date="Nov 6" />
+        <ReportRow title="Fallen street sign" place="Hearst Ave & Oxford St" resolved date="Nov 6" />
       </>,
     );
     expect(screen.getByText("Sent · Nov 14")).not.toHaveClass("is-ok");
