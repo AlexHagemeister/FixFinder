@@ -504,7 +504,9 @@
 .ui-joined-slot[data-state="closing"] { animation: ui-fade-out var(--ui-dur-fast) var(--ui-ease-in) var(--ui-dur-base) both; }
 
 /* Swap: the old content leaves while the new arrives in the same spot. Both sit in one grid cell. */
-.ui-swap { display: inline-grid; align-items: center; justify-items: start; }
+/* One spare pixel all round, taken back by the margin, so a part's half-pixel edge never lands on the box's own edge:
+   on iPhone, Safari can cut a Swap's area to whole pixels and drop the bottom of a button's edge (Add update). */
+.ui-swap { display: inline-grid; align-items: center; justify-items: start; padding: 1px; margin: -1px; }
 .ui-swap.is-end { justify-items: end; }
 .ui-swap > * { grid-area: 1 / 1; }
 .ui-swap-out { pointer-events: none; }
