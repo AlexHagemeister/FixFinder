@@ -370,22 +370,32 @@ describe("Home", () => {
     expect(router.state.location.pathname).toBe("/problem/milvia-graffiti");
   });
 
-  it("offers Start a rabble on another user's problem, but not on the user's own, as on the problem's page", async () => {
-    const router = await renderHome();
+  it("leaves the user's own problems out of Near you, but keeps their rabbles and campaigns", async () => {
+    await renderHome();
     const feed = within(screen.getByRole("region", { name: "Near you" }));
-    // Sam reported the Shattuck pothole (seed): no action on its card, so no sheet and no false count.
-    const own = feed.getByRole("button", { name: feedCardNamed("Pothole.*2160 Shattuck") }).closest<HTMLElement>('[role="listitem"]')!;
-    expect(within(own).queryByRole("button", { name: /^Start a rabble/ })).not.toBeInTheDocument();
-    // The chip says why, as it does in My activity; someone else's problem has none.
-    expect(within(own).getByText("Your report")).toBeInTheDocument();
+    // Sam reported the Shattuck pothole and the Missing street sign (seed): they show in Your latest reports, not here.
+    expect(feed.queryByRole("button", { name: feedCardNamed("Pothole.*2160 Shattuck") })).not.toBeInTheDocument();
+    expect(feed.queryByRole("button", { name: feedCardNamed("Missing street sign") })).not.toBeInTheDocument();
+    const latest = within(screen.getByRole("region", { name: "Your latest reports" }));
+    expect(latest.getByRole("button", { name: /2160 Shattuck Ave/ })).toBeInTheDocument();
+    // The streetlight rabble he reported into, the bus shelter rabble he joined, and the restrooms campaign he joined stay.
+    const rabble = feed.getByRole("button", { name: feedCardNamed("Streetlight out") }).closest<HTMLElement>('[role="listitem"]')!;
+    expect(within(rabble).getByText("Your report")).toBeInTheDocument();
+    expect(feed.getByRole("button", { name: feedCardNamed("Bus shelter smashed") })).toBeInTheDocument();
+    expect(feed.getByRole("button", { name: feedCardNamed("Public restrooms open") })).toBeInTheDocument();
+    // Someone else's problem still offers Start a rabble, with no Your report chip.
     const others = feed.getByRole("button", { name: feedCardNamed("Graffiti by the bus stop") }).closest<HTMLElement>('[role="listitem"]')!;
     expect(within(others).queryByText("Your report")).not.toBeInTheDocument();
-    // Someone else's problem still offers it.
     expect(feed.getByRole("button", { name: "Start a rabble: Graffiti by the bus stop" })).toBeInTheDocument();
-    // Its card opens the user's report, as the problem's page does.
-    fireEvent.click(within(own).getByRole("button", { name: feedCardNamed("Pothole.*2160 Shattuck") }));
-    expect(router.state.location.pathname).toMatch(/^\/reports\//);
-    expect(screen.queryByRole("dialog", { name: "File your own report?" })).not.toBeInTheDocument();
+  });
+
+  it("signed out, Near you still lists every nearby problem, Sam's included", async () => {
+    fakeWorker({ user: null });
+    await renderHome();
+    const feed = within(screen.getByRole("region", { name: "Near you" }));
+    expect(feed.getByRole("button", { name: "Start a rabble: Pothole" })).toBeInTheDocument();
+    expect(feed.getByRole("button", { name: feedCardNamed("Missing street sign") })).toBeInTheDocument();
+    expect(feed.queryByText("Your report")).not.toBeInTheDocument();
   });
 
   it("offers no Start a rabble on a settled problem, signed in or out, and its card still opens the problem", async () => {

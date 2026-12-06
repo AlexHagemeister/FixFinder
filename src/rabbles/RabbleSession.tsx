@@ -10,7 +10,7 @@ import type { LocationDetail } from "../location/location-detail.ts";
 import { knownPosition, roughPosition, type Position } from "../location/position.ts";
 import { shrinkPhoto } from "../lookup/shrink-photo.ts";
 import type { FeedKind } from "../ui/index.ts";
-import { hasYourReport, sentLine, type FiledRabbleReport, type MemberPost, type SessionItem } from "./items.ts";
+import { hasYourReport, isOwnReport, sentLine, type FiledRabbleReport, type MemberPost, type SessionItem } from "./items.ts";
 import { useFeedLocation, type FeedLocation } from "./feed-location.ts";
 import { formatDate, type ProblemUpdate, type ProblemUpdateKind } from "./updates.ts";
 
@@ -716,10 +716,13 @@ export function RabbleSession({ children }: { children: ReactNode }) {
 
     const still = feed?.stillThere;
     return {
+      // Near you is what's around the user that others reported, so it leaves out their own problems: those show in Your
+      // latest reports, two rows up, with nothing to do on them here. Rabbles and campaigns they're part of stay, since
+      // neighbors act on them too (#117). The Worker's feed still sends them, and Is this still there? never asks about them.
       nearby: [
         ...activity.filter((item) => item.startedCampaign && !feedItems.some((entry) => entry.id === item.id)),
         ...feedItems.map(overlay),
-      ],
+      ].filter((item) => !isOwnReport(item)),
       stillThere: still && still.kind !== "Campaign" ? {
         id: still.id,
         kind: activity.some((item) => item.id === still.id) ? "Rabble" as const : still.kind,
