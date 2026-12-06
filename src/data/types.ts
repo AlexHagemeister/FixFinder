@@ -170,6 +170,16 @@ export interface ProblemUpdate {
   createdAt: string;
 }
 
+/**
+ * Settled (GLOSSARY.md): the newest problem update says the problem is fixed or gone, so there is nothing left to check
+ * on or do. A later update of any other kind (still there, a note) unsettles it, as it takes away the Fixed chip. Takes
+ * the newest update, or none, so the Worker (a feed item's latestUpdate) and the app (the newest of a problem's updates)
+ * share this one rule.
+ */
+export function isSettled(newest: { kind: ProblemUpdateKind } | null | undefined): boolean {
+  return newest?.kind === "fixed" || newest?.kind === "gone";
+}
+
 /** A report someone filed on a problem, with the name of who posted it. */
 export interface FiledReport {
   /** The report detail page is /reports/<id>. */

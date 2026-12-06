@@ -5,7 +5,8 @@
 
 import type { FeedKind } from "../ui/index.ts";
 import type { LocationDetail } from "../location/location-detail.ts";
-import { formatDate } from "./updates.ts";
+import { isSettled } from "../data/types.ts";
+import { formatDate, type ProblemUpdate } from "./updates.ts";
 
 /** One thing a member wrote: a report for a rabble or problem, a comment for a campaign. */
 export interface MemberPost {
@@ -87,9 +88,13 @@ export function isOwnReport(item: SessionItem): boolean {
   return item.kind === "Problem" && (Boolean(item.yourReport) || item.posts.some((post) => post.yours));
 }
 
-/** Whether to offer Start a rabble on a problem: not on the user's own report, which the Worker refuses. Home and the problem's page share this. */
-export function canStartRabble(item: SessionItem): boolean {
-  return item.kind === "Problem" && !isOwnReport(item);
+/**
+ * Whether to offer Start a rabble on a problem: not on the user's own report, which the Worker refuses, and not on a
+ * settled one (GLOSSARY.md), where there is nothing left to rally neighbors for. `history` is the problem's updates,
+ * newest first, as the session keeps them. Home and the problem's page share this.
+ */
+export function canStartRabble(item: SessionItem, history: ProblemUpdate[]): boolean {
+  return item.kind === "Problem" && !isOwnReport(item) && !isSettled(history[0]);
 }
 
 /** The page path for an item: the user's own report's /reports/…, or /rabble/…, /campaign/…, or /problem/…. */

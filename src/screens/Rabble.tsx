@@ -188,7 +188,7 @@ function CommunityDetail({ item }: { item: SessionItem }) {
       </Button>
     );
   }
-  else if (canStartRabble(item)) {
+  else if (canStartRabble(item, updates[item.id] ?? [])) {
     action = <Button icon="plus" onClick={() => guard({ action: startRabbleAction(item.id), after: `/rabble/${item.id}` }, () => {
       startRabble(item);
       navigate(`/rabble/${item.id}`, { state: { backLabel: state?.backLabel, offerReport: true, moment: "started" } satisfies CommunityEntry, replace: true });

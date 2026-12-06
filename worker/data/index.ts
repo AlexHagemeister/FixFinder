@@ -8,6 +8,7 @@
 
 import {
   DATA_ROUTES,
+  isSettled,
   LIMITS,
   MAX_PHOTO_BYTES,
   photoPath,
@@ -195,17 +196,9 @@ function sortForFeed(positionedItems: PositionedItem[], byDistance: boolean): Fe
     });
 }
 
-/**
- * Settled: the newest problem update says the problem is fixed or gone, so there is nothing left to check on or do.
- * A later update of any other kind (still there, a note) unsettles it, as it takes away the Fixed chip.
- */
-export function isSettled(item: FeedItem): boolean {
-  return item.latestUpdate?.kind === "fixed" || item.latestUpdate?.kind === "gone";
-}
-
 /** Near you keeps everything except a problem or rabble settled more than SETTLED_STAYS_IN_NEAR_YOU_DAYS ago. */
 export function stillInNearYou(item: FeedItem, now: number): boolean {
-  if (!isSettled(item)) return true;
+  if (!isSettled(item.latestUpdate)) return true;
   const settledAt = Date.parse(item.latestUpdate!.createdAt);
   return now - settledAt <= SETTLED_STAYS_IN_NEAR_YOU_DAYS * 24 * 60 * 60 * 1000;
 }
@@ -223,7 +216,7 @@ export function checkedRecently(item: FeedItem, now: number): boolean {
  */
 export function pickStillThere(items: FeedItem[], now: number): FeedItem | null {
   const candidates = items.filter(
-    (item) => item.kind !== "Campaign" && !item.yourReport && !isSettled(item),
+    (item) => item.kind !== "Campaign" && !item.yourReport && !isSettled(item.latestUpdate),
   );
   const lastChecked = (item: FeedItem) => item.latestUpdate?.createdAt ?? item.createdAt;
   if (candidates.some((item) => item.distanceMiles !== null)) {

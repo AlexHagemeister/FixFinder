@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { wholeText } from "../test/text.ts";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -388,6 +388,23 @@ describe("Home", () => {
     expect(screen.queryByRole("dialog", { name: "File your own report?" })).not.toBeInTheDocument();
   });
 
+  it("offers no Start a rabble on a settled problem, signed in or out, and its card still opens the problem", async () => {
+    // The Missing street sign was fixed 2 days ago (seed), and it isn't Maya's report.
+    for (const user of ["seed-maya", null]) {
+      fakeWorker({ user });
+      const router = await renderHome();
+      const feed = within(screen.getByRole("region", { name: "Near you" }));
+      const card = feed.getByRole("button", { name: feedCardNamed("Missing street sign") }).closest<HTMLElement>('[role="listitem"]')!;
+      expect(within(card).getByText("Fixed")).toBeInTheDocument();
+      expect(within(card).queryByRole("button", { name: /^Start a rabble/ })).not.toBeInTheDocument();
+      // Someone else's problem that isn't settled still offers it.
+      expect(feed.getByRole("button", { name: "Start a rabble: Graffiti by the bus stop" })).toBeInTheDocument();
+      fireEvent.click(within(card).getByRole("button", { name: feedCardNamed("Missing street sign") }));
+      expect(router.state.location.pathname).toBe("/problem/hearst-street-sign");
+      cleanup();
+    }
+  });
+
   it("starts a rabble from its Near you card and offers the optional report", async () => {
     const router = await renderHome();
     const feed = within(screen.getByRole("region", { name: "Near you" }));
@@ -417,9 +434,16 @@ describe("Home", () => {
     expect(within(graffitiCard()).queryByText("Fixed")).not.toBeInTheDocument();
     saveUpdate("It’s fixed");
     expect(within(graffitiCard()).getByText("Problem").nextElementSibling).toHaveTextContent("Fixed");
+    // Settled, so it no longer offers Start a rabble (#112). A later update unsettles it.
+    expect(screen.queryByRole("button", { name: "Start a rabble: Graffiti by the bus stop" })).not.toBeInTheDocument();
+    fireEvent.click(graffitiCard());
+    await screen.findByRole("region", { name: "Report status" });
+    saveUpdate("Still broken");
+    fireEvent.click(screen.getByRole("button", { name: "Home" }));
     fireEvent.click(screen.getByRole("button", { name: "Start a rabble: Graffiti by the bus stop" }));
     const prompt = within(await screen.findByRole("dialog", { name: "File your own report?" }));
     fireEvent.click(prompt.getByRole("button", { name: "Not now" }));
+    saveUpdate("It’s fixed");
     fireEvent.click(screen.getByRole("button", { name: "Home" }));
     expect(within(graffitiCard()).getByText("Rabble").nextElementSibling).toHaveTextContent("Fixed");
     fireEvent.click(graffitiCard());
