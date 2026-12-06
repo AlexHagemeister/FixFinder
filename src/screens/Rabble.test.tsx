@@ -220,6 +220,47 @@ describe("Rabble, campaign, and problem pages", () => {
     expect(await screen.findByRole("button", { name: "Start a rabble" })).toBeInTheDocument();
   });
 
+  it("a settled rabble's page offers a non-member no Join and no other action until a later update unsettles it", async () => {
+    // Sam is not in the Shattuck & Rose pothole rabble (seed).
+    const router = await renderAt("/rabble/shattuck-rose-pothole");
+    expect(screen.getByRole("button", { name: "Join the rabble" })).toBeInTheDocument();
+    const saveUpdate = async (choice: string) => {
+      fireEvent.click(screen.getByRole("button", { name: "Add update" }));
+      const form = within(screen.getByRole("dialog", { name: "Add update" }));
+      fireEvent.click(form.getByRole("button", { name: choice }));
+      fireEvent.click(form.getByRole("button", { name: "Submit update" }));
+      await waitFor(() => expect(screen.queryByRole("dialog", { name: "Add update" })).not.toBeInTheDocument());
+    };
+
+    await saveUpdate("It’s fixed");
+    expect(screen.queryByRole("button", { name: "Join the rabble" })).not.toBeInTheDocument();
+    // Nothing left to rally around, so not File your own report either.
+    expect(screen.queryByRole("button", { name: "File your own report" })).not.toBeInTheDocument();
+
+    // Undo stands in for Add update until the user leaves, so come back for the next update.
+    await act(() => router.navigate("/"));
+    await act(() => router.navigate("/rabble/shattuck-rose-pothole"));
+    await screen.findByRole("region", { name: "Report status" });
+    expect(screen.queryByRole("button", { name: "Join the rabble" })).not.toBeInTheDocument();
+    await saveUpdate("Still broken");
+    expect(await screen.findByRole("button", { name: "Join the rabble" })).toBeInTheDocument();
+  });
+
+  it("a member of a settled rabble still sees Joined, can leave, and can file their own report", async () => {
+    // Sam is in the bus shelter rabble and has no report in it (seed).
+    await renderAt("/rabble/university-bus-shelter");
+    fireEvent.click(screen.getByRole("button", { name: "Add update" }));
+    const form = within(screen.getByRole("dialog", { name: "Add update" }));
+    fireEvent.click(form.getByRole("button", { name: "It’s fixed" }));
+    fireEvent.click(form.getByRole("button", { name: "Submit update" }));
+    await waitFor(() => expect(screen.queryByRole("dialog", { name: "Add update" })).not.toBeInTheDocument());
+
+    expect(screen.queryByRole("button", { name: "Join the rabble" })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "File your own report" })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Joined" }));
+    expect(screen.getByRole("dialog", { name: "Leave this rabble?" })).toBeInTheDocument();
+  });
+
   it("adds a report to a newly joined rabble after the user confirms filing", async () => {
     const { position, createObjectURL } = stubReportPhoto();
     const describePhoto = vi.spyOn(photoReader, "describePhoto");

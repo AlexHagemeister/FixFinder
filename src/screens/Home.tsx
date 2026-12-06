@@ -5,7 +5,7 @@ import { useReportFlow } from "../flow/flow-context.ts";
 import { currentDevice, isStandalone } from "../install/device.ts";
 import { HomeScreenSteps, homeScreenStepsSeen, markHomeScreenStepsSeen } from "../install/HomeScreenSteps.tsx";
 import { locationMayOpenSheet } from "../rabbles/feed-location.ts";
-import { canStartRabble, itemPath } from "../rabbles/items.ts";
+import { canJoinOrStart, itemPath } from "../rabbles/items.ts";
 import { communityPhotoCount, reportsLabel, useRabbleSession } from "../rabbles/RabbleSession.tsx";
 import { formatDate } from "../rabbles/updates.ts";
 import { joinAction, startRabbleAction } from "../signin/actions.ts";
@@ -156,8 +156,9 @@ export function Home() {
         )}
         <Feed label="Nearby problems, rabbles, and campaigns">
           {nearby.map((item) => {
-            // Start a rabble isn't offered on the user's own problem or a settled one, as on the problem's own page.
-            const offered = item.kind !== "Problem" || canStartRabble(item, updates[item.id] ?? []);
+            // As on the item's own page: no Start a rabble on the user's own problem or a settled one, and no Join the rabble
+            // on a settled rabble. A member still sees their Joined chip.
+            const offered = item.joinedByYou || canJoinOrStart(item, updates[item.id] ?? []);
             const action = item.kind === "Problem" ? "Start a rabble" : item.kind === "Rabble" ? "Join the rabble" : "Join campaign";
             return (
               <FeedCard

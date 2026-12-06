@@ -108,6 +108,17 @@ export function canStartRabble(item: SessionItem, history: ProblemUpdate[]): boo
   return item.kind === "Problem" && !isOwnReport(item) && !isSettled(history[0]);
 }
 
+/**
+ * Whether to offer an item's join or start action: Start a rabble on a problem as canStartRabble says, Join the rabble
+ * unless the rabble is settled (GLOSSARY.md), and Join campaign always, as a campaign has no problem updates. It says
+ * nothing about membership: a member keeps their Joined chip and can still leave. `history` is the item's problem
+ * updates, newest first, as the session keeps them. Home and the item's page share this.
+ */
+export function canJoinOrStart(item: SessionItem, history: ProblemUpdate[]): boolean {
+  if (item.kind === "Problem") return canStartRabble(item, history);
+  return item.kind === "Campaign" || !isSettled(history[0]);
+}
+
 /** The page path for an item: the user's own report's /reports/…, or /rabble/…, /campaign/…, or /problem/…. */
 export function itemPath(item: SessionItem): string {
   if (isOwnReport(item)) return `/reports/${item.id}`;
