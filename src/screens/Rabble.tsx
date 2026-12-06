@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Navigate, useLocation, useNavigate, useParams } from "react-router";
 import { useReportFlow } from "../flow/flow-context.ts";
 import { communityPhotoCount, reportsLabel, useRabbleSession, type SessionItem } from "../rabbles/RabbleSession.tsx";
-import { canStartRabble, postKey, sentLine } from "../rabbles/items.ts";
+import { canStartRabble, hasYourReport, postKey, sentLine } from "../rabbles/items.ts";
 import {
   BackButton,
   Button,
@@ -154,9 +154,9 @@ function CommunityDetail({ item }: { item: SessionItem }) {
 
   const words = WORDS[item.kind];
   const postsAppear = useAppear(item.loaded !== false);
-  const yourReportHere = ownReports.length > 0 || item.posts.some((post) => post.yours);
+  const yourReportHere = hasYourReport(item, ownReports);
   // A report is public and part of its rabble, so a rabble the user filed a report in offers no Leave (decision, Dec 5).
-  const reportKeepsYou = item.kind === "Rabble" && (yourReportHere || Boolean(item.yourReport));
+  const reportKeepsYou = item.kind === "Rabble" && yourReportHere;
   // Not while the join is still saving: a leave sent first would arrive before the join (Nielsen 5).
   const canLeave = item.joinedByYou && Boolean(words.leave) && !reportKeepsYou && !joining[item.id];
   // The problem's reports from the Worker, plus any the user filed here that it hasn't confirmed yet.
@@ -177,7 +177,7 @@ function CommunityDetail({ item }: { item: SessionItem }) {
   else if (item.kind === "Campaign" && item.joinedByYou) {
     action = <Button icon="plus" onClick={() => setAddingComment(true)}>Add comment</Button>;
   }
-  else if (item.kind === "Rabble" && !item.posts.some((post) => post.yours) && ownReports.length === 0 && reportLocation) {
+  else if (item.kind === "Rabble" && !yourReportHere && reportLocation) {
     action = (
       <Button icon="camera" onClick={() => {
         // Acting before the report sheet opens answers it, so two sheets never stack.

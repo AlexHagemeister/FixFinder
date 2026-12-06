@@ -81,11 +81,22 @@ export function sentLine(responsibleParty: string, filedAt: string) {
 }
 
 /**
+ * Whether the user filed a report on this problem or rabble: the summary's yourReport says so, one of its loaded reports
+ * is theirs, or it is one of the reports this phone knows the user sent (filedReports). A campaign's posts are comments,
+ * not reports, so a campaign is never the user's report. Every "Your report" chip and check asks this.
+ */
+export function hasYourReport(item: SessionItem, filedReports: FiledRabbleReport[] = []): boolean {
+  if (item.kind === "Campaign") return false;
+  return Boolean(item.yourReport) || item.posts.some((post) => post.yours)
+    || filedReports.some((report) => report.problemId === item.id);
+}
+
+/**
  * The user's own report, not yet part of a rabble: it opens as a report, on its report detail page. A feed card knows it
  * from the summary's yourReport before its posts load.
  */
 export function isOwnReport(item: SessionItem): boolean {
-  return item.kind === "Problem" && (Boolean(item.yourReport) || item.posts.some((post) => post.yours));
+  return item.kind === "Problem" && hasYourReport(item);
 }
 
 /**
