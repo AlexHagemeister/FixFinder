@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
-import { Icon, type IconName } from "./Icon.tsx";
+import { DrawnCheck, Icon, type IconName } from "./Icon.tsx";
 import { usePresence } from "./motion.ts";
 
 /**
@@ -37,11 +37,30 @@ export function Notice({ children, alert = true }: { children: ReactNode; alert?
   );
 }
 
-/** Top of a screen that stops the flow (Location needed). A screen where things went well doesn't get one. */
-export function BigMark({ icon }: { icon: IconName }) {
+/**
+ * The big mark at the top of a screen. Amber, with an icon: a screen that stops the flow (Location needed). Green, with
+ * `tone="ok"`: the report went out (Sent), the one screen where things went well that gets one. With `fresh` (the user
+ * just sent it) it plays the "that worked" beat: it pops in while its check draws on (rule 9).
+ */
+export function BigMark(props: { icon: IconName; tone?: "notice" } | { tone: "ok"; fresh?: boolean }) {
+  const ok = props.tone === "ok";
+  const fresh = ok && Boolean(props.fresh);
   return (
-    <span className="ui-bigmark">
-      <Icon name={icon} size={30} />
+    <span className={["ui-bigmark", ok && "is-ok", fresh && "is-fresh"].filter(Boolean).join(" ")}>
+      {!ok ? <Icon name={props.icon} size={30} /> : fresh ? <DrawnCheck size={30} /> : <Icon name="check" size={30} />}
+    </span>
+  );
+}
+
+/**
+ * The small green check in a disc: a problem marked fixed (Report status, the Fixed chip), a report saved (Sent). With
+ * `fresh` (the user just made it so) it plays the same beat as Sent's big check, smaller: it pops in while its check
+ * draws on (rule 9). `label` names it for screen readers when the text beside it doesn't say what it means.
+ */
+export function CheckBadge({ size = 12, strokeWidth = 2.4, fresh = false, label }: { size?: number; strokeWidth?: number; fresh?: boolean; label?: string }) {
+  return (
+    <span className={fresh ? "ui-fixed-check is-fresh" : "ui-fixed-check"} {...(label ? { role: "img", "aria-label": label } : {})}>
+      {fresh ? <DrawnCheck size={size} strokeWidth={strokeWidth} /> : <Icon name="check" size={size} strokeWidth={strokeWidth} />}
     </span>
   );
 }

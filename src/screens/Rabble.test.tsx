@@ -91,12 +91,44 @@ describe("Rabble, campaign, and problem pages", () => {
     expect(screen.queryByRole("dialog", { name: "Add comment" })).not.toBeInTheDocument();
     const newComment = comments.getByText("Keep one restroom open during community events.");
     expect(newComment.compareDocumentPosition(latest) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    // It rises into the list once the sheet has gone; the comments that were there don't move.
+    expect(newComment.closest(".ui-row")).toHaveClass("ui-rise", "is-after-sheet");
+    expect(latest.closest(".ui-row")).not.toHaveClass("ui-rise");
+    // Once saved, the Worker's copy (a new id) takes its place in the same row, so its arrival isn't cut short or replayed.
+    const row = newComment.closest(".ui-row");
+    await waitFor(() => expect(comments.getByText("5")).toBeInTheDocument());
+    await act(async () => { await new Promise((resolve) => setTimeout(resolve, 20)); });
+    expect(comments.getAllByText("Keep one restroom open during community events.")).toHaveLength(1);
+    expect(comments.getByText("Keep one restroom open during community events.").closest(".ui-row")).toBe(row);
     expect(comments.getByText("5")).toBeInTheDocument();
     expect(screen.getByText(wholeText("Civic Center Park · 6 joined"))).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "My activity" }));
     fireEvent.click(await screen.findByText("Public restrooms open"));
     expect(router.state.location.pathname).toBe("/campaign/civic-center-restrooms");
     expect(await screen.findByText("Keep one restroom open during community events.")).toBeInTheDocument();
+  });
+
+  it("keeps two comments with the same words as two rows, each in its own place", async () => {
+    await renderAt("/campaign/civic-center-restrooms");
+    const comments = within(screen.getByRole("region", { name: "Comments" }));
+    const post = async (text: string) => {
+      fireEvent.click(screen.getByRole("button", { name: "Add comment" }));
+      const editor = within(screen.getByRole("dialog", { name: "Add comment" }));
+      fireEvent.change(editor.getByRole("textbox", { name: "Your comment" }), { target: { value: text } });
+      fireEvent.click(editor.getByRole("button", { name: "Post comment" }));
+    };
+    await post("Same again.");
+    await waitFor(() => expect(comments.getByText("5")).toBeInTheDocument());
+    await act(async () => { await new Promise((resolve) => setTimeout(resolve, 20)); });
+    const first = comments.getByText("Same again.").closest(".ui-row");
+    await post("Same again.");
+    // The new one shows at once beside the first, which stays where it was.
+    expect(comments.getAllByText("Same again.")).toHaveLength(2);
+    expect(comments.getAllByText("Same again.")[1]!.closest(".ui-row")).toBe(first);
+    await waitFor(() => expect(comments.getByText("6")).toBeInTheDocument());
+    await act(async () => { await new Promise((resolve) => setTimeout(resolve, 20)); });
+    expect(comments.getAllByText("Same again.")).toHaveLength(2);
+    expect(comments.getAllByText("Same again.")[0]!.closest(".ui-row")).toHaveClass("ui-rise");
   });
 
   it("shows Before and After on a fixed report while its newest update is the fix", async () => {

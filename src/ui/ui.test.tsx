@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { Button, Count, JoinedChip, morphFrom, PhotoButton, useMorph, ReportCard, ReportPhoto, ReportRow, ReportStatus, Sheet, StepList, Swap, Toast, ToastProvider, useToast } from "./index.ts";
+import { BigMark, Button, CheckBadge, Count, JoinedChip, morphFrom, PhotoButton, useMorph, ReportCard, ReportPhoto, ReportRow, ReportStatus, Sheet, StepList, Swap, Toast, ToastProvider, useToast } from "./index.ts";
 import { PartsPage } from "./PartsPage.tsx";
 
 describe("design system parts", () => {
@@ -419,6 +419,62 @@ describe("the joined moment", () => {
     const { container } = render(<Count value={5} from={4} play />);
     expect(container.querySelector(".ui-swap-in")).toHaveClass("is-entering");
     expect(container.querySelector(".ui-swap")).not.toHaveClass("is-down");
+  });
+});
+
+// Sent and It's fixed play the same beat as Joined (#92): the mark pops in while its check draws on, and what the user
+// just added rises into place. Without CSS nothing plays, so these check what each part asks ui.css to play.
+describe("the wins", () => {
+  it("draws Sent's big green check only when the report was just sent", () => {
+    const { container, rerender } = render(<BigMark tone="ok" fresh />);
+    const mark = container.querySelector(".ui-bigmark");
+    expect(mark).toHaveClass("is-ok", "is-fresh");
+    expect(mark?.querySelector(".ui-drawn-check")).not.toBeNull();
+    rerender(<BigMark tone="ok" />);
+    expect(container.querySelector(".ui-bigmark")).not.toHaveClass("is-fresh");
+    expect(container.querySelector(".ui-drawn-check")).toBeNull();
+    expect(container.querySelector(".ui-bigmark .ui-icon")).not.toBeNull();
+  });
+
+  it("keeps the amber big mark as it was", () => {
+    const { container } = render(<BigMark icon="pinOff" />);
+    expect(container.querySelector(".ui-bigmark")).not.toHaveClass("is-ok");
+    expect(container.querySelector(".ui-bigmark")).not.toHaveClass("is-fresh");
+  });
+
+  it("plays the small green check's beat only when fresh, and names it when asked", () => {
+    const { container, rerender } = render(<CheckBadge fresh label="Reported fixed" />);
+    expect(screen.getByRole("img", { name: "Reported fixed" })).toHaveClass("ui-fixed-check", "is-fresh");
+    expect(container.querySelector(".ui-drawn-check")).not.toBeNull();
+    rerender(<CheckBadge />);
+    expect(container.querySelector(".ui-fixed-check")).not.toHaveClass("is-fresh");
+    expect(container.querySelector(".ui-drawn-check")).toBeNull();
+    expect(screen.queryByRole("img")).toBeNull();
+  });
+
+  it("raises a fresh update into Report status after the sheet, with a fixed one's check drawing on", () => {
+    const fixed = { text: "It’s fixed", byline: "Dec 5", fixed: true };
+    const { container, rerender } = render(<ReportStatus sent="Sent to Berkeley Public Works · Nov 12" update={fixed} fresh afterSheet />);
+    const item = screen.getByText("It’s fixed").closest(".ui-status-item");
+    expect(item).toHaveClass("ui-rise", "is-after-sheet");
+    expect(screen.getByRole("img", { name: "Reported fixed" })).toHaveClass("is-fresh");
+    expect(container.querySelector(".ui-drawn-check")).not.toBeNull();
+    // The sent line doesn't move: only the update arrived.
+    expect(screen.getByText("Sent to Berkeley Public Works · Nov 12").closest(".ui-status-item")).not.toHaveClass("ui-rise");
+    rerender(<ReportStatus sent="Sent to Berkeley Public Works · Nov 12" update={fixed} />);
+    expect(screen.getByText("It’s fixed").closest(".ui-status-item")).not.toHaveClass("ui-rise");
+    expect(screen.getByRole("img", { name: "Reported fixed" })).not.toHaveClass("is-fresh");
+  });
+
+  it("raises a fresh report card into its place", () => {
+    render(
+      <>
+        <ReportCard title="Pothole" place="Shattuck Ave" sent="Sent to Berkeley Public Works" fresh />
+        <ReportCard title="Streetlight" place="Telegraph Ave" sent="Sent to Berkeley Public Works" />
+      </>,
+    );
+    expect(screen.getByRole("button", { name: /Pothole/ })).toHaveClass("ui-card", "ui-rise");
+    expect(screen.getByRole("button", { name: /Streetlight/ })).not.toHaveClass("ui-rise");
   });
 });
 

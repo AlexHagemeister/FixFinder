@@ -185,12 +185,25 @@ describe("Sign-in prompts", () => {
       savedAt: Date.now(),
       sent: { responsibleParty: "Berkeley Public Works", viaForm: true, placeholder: false, testMode: null, description: "Pothole", location: "Cedar St", rabble: false },
     });
-    await renderAt("/sent?signed-in=1");
+    const router = await renderAt("/sent?signed-in=1");
 
     expect(await screen.findByRole("heading", { name: "Sent to Berkeley Public Works" })).toBeInTheDocument();
+    // Back from Google the big check is simply there: the send was celebrated before sign-in.
+    const mark = document.querySelector(".ui-bigmark");
+    expect(mark).toHaveClass("is-ok");
+    expect(mark).not.toHaveClass("is-fresh");
+    const saved = within(screen.getByRole("region", { name: "Saved report" }));
+    expect(saved.queryByText("Added to My activity")).not.toBeInTheDocument();
+    expect(document.querySelector(".ui-section-head .ui-fixed-check")).toBeNull();
     await waitFor(() => expect(calls("/api/data/reports")).toHaveLength(1));
     expect(JSON.parse(String(calls("/api/data/reports")[0]![1]!.body))).toMatchObject({ id: "rep-1", photoId: "p1" });
     expect(await screen.findByText("Added to My activity")).toBeInTheDocument();
+    // The save landed while Sent showed, so the small check by its heading draws itself on.
+    expect(document.querySelector(".ui-section-head .ui-fixed-check")).toHaveClass("is-fresh");
+
+    // Done still opens Home at once (Home's own test covers the card rising in).
+    fireEvent.click(screen.getByRole("button", { name: "Done" }));
+    await waitFor(() => expect(router.state.location.pathname).toBe("/"));
   });
 });
 

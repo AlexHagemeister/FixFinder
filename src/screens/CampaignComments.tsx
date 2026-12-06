@@ -1,16 +1,25 @@
-import { useId, useState, type FormEvent } from "react";
+import { useId, useRef, useState, type FormEvent } from "react";
 import { useRabbleSession } from "../rabbles/RabbleSession.tsx";
 import { postKey, type SessionItem } from "../rabbles/items.ts";
 import { formatDate } from "../rabbles/updates.ts";
 import { commentAction } from "../signin/actions.ts";
 import { useSignIn } from "../signin/SignIn.tsx";
-import { Button, Row, Rows, SectionHead, Sheet, Small, TextArea, useAppear } from "../ui/index.ts";
+import { Button, Row, Rows, SectionHead, Sheet, Small, TextArea, useAppear, useArrival } from "../ui/index.ts";
 
 export function CampaignComments({ item }: { item: SessionItem }) {
   const { campaignComments } = useRabbleSession();
-  const comments = [...(campaignComments[item.id] ?? []), ...item.posts].sort((a, b) => b.when.localeCompare(a.when));
+  // A comment posted here shows at once, then as the Worker's copy under the same id (RabbleSession), so it is one row
+  // throughout. While both are known, the Worker's copy is the one shown.
+  const posted = (campaignComments[item.id] ?? []).filter((comment) => !item.posts.some((post) => post.id === comment.id));
+  const comments = [...posted, ...item.posts].sort((a, b) => b.when.localeCompare(a.when));
   const loaded = item.loaded !== false;
   const appear = useAppear(loaded);
+  // One the user posts while the page shows rises into the list once the Add comment sheet has gone (rule 9). Comments
+  // that load late fade in where they land (appear) instead.
+  const mine = useRef(new Set<string>());
+  for (const comment of campaignComments[item.id] ?? []) mine.current.add(postKey(comment));
+  const arrived = useArrival();
+  const rowClass = (key: string) => (arrived(key, true) && mine.current.has(key) ? "ui-rise is-after-sheet" : appear(key));
 
   return (
     <section aria-label="Comments">
@@ -19,7 +28,7 @@ export function CampaignComments({ item }: { item: SessionItem }) {
       {!item.joinedByYou && <Small>Join the campaign to comment.</Small>}
       <Rows>
         {comments.map((comment) => (
-          <Row key={postKey(comment)} className={appear(postKey(comment))} title={comment.yours ? "You" : comment.name ?? "A member"}
+          <Row key={postKey(comment)} className={rowClass(postKey(comment))} title={comment.yours ? "You" : comment.name ?? "A member"}
             meta={formatDate(comment.when)}
           >
             <p className="post-text">{comment.text}</p>
