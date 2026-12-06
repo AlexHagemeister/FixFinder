@@ -31,7 +31,8 @@ export const DATA_ROUTES = {
   campaign: { method: "GET", path: "/api/data/campaigns/:id", signIn: false },
   /** The signed-in user's reports, and the problems, rabbles, and campaigns they reported, joined, or started. Returns MyActivity. */
   myActivity: { method: "GET", path: "/api/data/me", signIn: true },
-  /** Start a rabble on a problem. Body: StartRabbleRequest. Returns ProblemDetail. Starting one that exists joins it. */
+  /** Start a rabble on a problem. Body: StartRabbleRequest. Returns ProblemDetail. Starting one that exists joins it.
+   * The problem's reporter can't start one on it: 409 "has-report". */
   startRabble: { method: "POST", path: "/api/data/rabbles", signIn: true },
   /** Join a rabble or campaign. Body: JoinRequest. Returns JoinResponse. Joining twice changes nothing. */
   join: { method: "POST", path: "/api/data/joins", signIn: true },
@@ -111,7 +112,7 @@ export const LIMITS = {
 
 /**
  * Why a request failed. Status codes: sign-in-required 401; not-a-member 403; not-found 404; already-exists 409 (an id
- * taken by someone else); has-report 409 (leaving a rabble the user filed a report in); photo-too-large 413; rate-limited 429; too-long, empty, and invalid 400; server-error 500 (the Worker's own
+ * taken by someone else); has-report 409 (leaving a rabble the user filed a report in, or starting one on a problem they reported); photo-too-large 413; rate-limited 429; too-long, empty, and invalid 400; server-error 500 (the Worker's own
  * failure, such as a database batch that didn't go through).
  */
 export type DataErrorCode =
