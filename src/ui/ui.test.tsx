@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { Button, morphFrom, PhotoButton, ReportCard, ReportPhoto, ReportRow, ReportStatus, Sheet, StepList, Toast } from "./index.ts";
+import { Button, morphFrom, PhotoButton, useMorph, ReportCard, ReportPhoto, ReportRow, ReportStatus, Sheet, StepList, Toast } from "./index.ts";
 import { PartsPage } from "./PartsPage.tsx";
 
 describe("design system parts", () => {
@@ -250,5 +250,59 @@ describe("exits (usePresence)", () => {
     expect(back.scale).toBeCloseTo(330 / 210);
     expect(back.insetY).toBeCloseTo(0);
     expect((card.width - 2 * back.insetX) * back.scale).toBeCloseTo(hero.width);
+  });
+});
+
+// Like the exits above: jsdom has no layout or CSS, so these stand in boxes and a running morph.
+describe("morphs (useMorph)", () => {
+  let finish: () => void;
+  afterEach(() => {
+    delete (HTMLElement.prototype as Partial<HTMLElement>).getAnimations;
+    vi.restoreAllMocks();
+  });
+
+  function Photo({ layout, photo }: { layout: "card" | "full"; photo: string }) {
+    const ref = useMorph(photo);
+    return layout === "card" ? <div ref={ref} data-testid="card" /> : <section ref={ref} data-testid="full" />;
+  }
+
+  function stage() {
+    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function (this: HTMLElement) {
+      const box = this.dataset.testid === "card" ? { left: 22, top: 56, width: 346, height: 210 } : { left: 0, top: 0, width: 390, height: 330 };
+      return { ...box, right: box.left + box.width, bottom: box.top + box.height, x: box.left, y: box.top, toJSON() {} } as DOMRect;
+    });
+    const finished = new Promise<void>((resolve) => { finish = resolve; });
+    HTMLElement.prototype.getAnimations = function (this: HTMLElement) {
+      return this.classList.contains("ui-morph") ? ([{ playState: "running", pending: false, finished }] as unknown as Animation[]) : [];
+    };
+  }
+
+  it("grows the photo from its card when the layout changes, then clears the morph once it ends", async () => {
+    stage();
+    const { rerender } = render(<Photo layout="card" photo="blob:pothole" />);
+    rerender(<Photo layout="full" photo="blob:pothole" />);
+    const full = screen.getByTestId("full");
+    expect(full).toHaveClass("ui-morph");
+    expect(full.style.getPropertyValue("--ui-morph-scale")).toBe(String(346 / 390));
+    expect(full.style.getPropertyValue("--ui-morph-y")).toBe("-4px");
+    await act(async () => {
+      finish();
+    });
+    expect(full).not.toHaveClass("ui-morph");
+    expect(full.style.getPropertyValue("--ui-morph-scale")).toBe("");
+  });
+
+  it("doesn't morph one photo into another", () => {
+    stage();
+    const { rerender } = render(<Photo layout="full" photo="blob:pothole" />);
+    rerender(<Photo layout="card" photo="blob:new-photo" />);
+    expect(screen.getByTestId("card")).not.toHaveClass("ui-morph");
+  });
+
+  it("doesn't morph a photo that stays in its layout", () => {
+    stage();
+    const { rerender } = render(<Photo layout="full" photo="blob:pothole" />);
+    rerender(<Photo layout="full" photo="blob:pothole" />);
+    expect(screen.getByTestId("full")).not.toHaveClass("ui-morph");
   });
 });
