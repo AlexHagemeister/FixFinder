@@ -135,7 +135,8 @@ function photoFile() {
   return new File(["photo bytes"], "pothole.jpg", { type: "image/jpeg" });
 }
 
-// Takes a photo on the screen showing now. A screen that just appeared can still have an effect waiting to run, and
+// Takes a photo on the screen showing now: from the phone's own menu behind Home's camera button, or Result's Retake
+// photo, whichever file input the screen has. A screen that just appeared can still have an effect waiting to run, and
 // Home's effect ends any report in progress. Fired before it runs, the photo would start a report that the effect then
 // ends, which no person can do: picking a photo takes far longer than the effect. Awaiting an empty act() first lets
 // React run what it has queued, since act() yields one task behind it, so the photo arrives after Home has settled.
@@ -144,12 +145,11 @@ async function takePhoto() {
   const file = photoFile();
   const input = document.querySelector<HTMLInputElement>('input[type="file"]')!;
   expect(input).toHaveAttribute("accept", "image/*");
-  expect(input).toHaveAttribute("capture", "environment");
   fireEvent.change(input, { target: { files: [file] } });
   return file;
 }
 
-// Picks a photo already on the phone through Home's Choose from your photos, settling React first as takePhoto does.
+// Picks a photo already on the phone through the phone's own menu behind Home's camera button, settling React first as takePhoto does.
 // `files` empty stands for backing out of the photo picker without choosing.
 async function choosePhoto(files: File[] = [photoFile()]) {
   await act(async () => {});
@@ -494,6 +494,8 @@ describe("Report flow", () => {
 
     // Retake photo opens the camera, and the new photo starts a new report.
     const input = document.querySelector<HTMLInputElement>('input[type="file"]')!;
+    // Retake photo goes straight to the rear camera, unlike Home's camera button, which opens the phone's own menu.
+    expect(input).toHaveAttribute("capture", "environment");
     const click = vi.spyOn(input, "click");
     fireEvent.click(screen.getByRole("button", { name: "Retake photo" }));
     expect(click).toHaveBeenCalledTimes(1);

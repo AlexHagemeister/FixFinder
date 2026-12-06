@@ -44,8 +44,8 @@ const UPDATE_ROUTES: ReadonlySet<DataRouteName> = new Set(["addUpdate", "undoUpd
 export function mayOpenHomeScreenSteps(blocked: boolean): boolean {
   if (blocked || isStandalone() || homeScreenStepsSeen()) return false;
   if (currentDevice().browser === "computer") return false;
-  // Another sheet (the sign-in prompt, Add update) or the camera button's open choices.
-  return !document.querySelector('[role="dialog"][aria-modal="true"], [aria-expanded="true"]');
+  // Another sheet (the sign-in prompt, Add update).
+  return !document.querySelector('[role="dialog"][aria-modal="true"]');
 }
 
 export function Home() {

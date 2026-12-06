@@ -103,15 +103,13 @@ describe("design system parts", () => {
     expect(steps[1]).toHaveClass("is-current");
   });
 
-  it("opens the photo menu with both ways in, and closes it after a pick", () => {
-    const onTake = vi.fn();
-    render(<PhotoButton onTake={onTake} onChoose={() => {}} />);
-    expect(screen.queryByRole("button", { name: "Take a photo" })).not.toBeInTheDocument();
+  it("calls the photo action straight from the camera button, with no menu of its own", () => {
+    const onPhoto = vi.fn();
+    render(<PhotoButton onPhoto={onPhoto} />);
     fireEvent.click(screen.getByRole("button", { name: "Add a photo" }));
-    expect(screen.getByRole("button", { name: "Choose a photo" })).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "Take a photo" }));
-    expect(onTake).toHaveBeenCalledOnce();
+    expect(onPhoto).toHaveBeenCalledOnce();
     expect(screen.queryByRole("button", { name: "Take a photo" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Choose a photo" })).not.toBeInTheDocument();
   });
 
   it("shows a sheet only while it is open, and closes it on Escape", () => {

@@ -101,12 +101,8 @@ The way into the report flow from a rabble. It starts with the rabble's descript
 The first screen and the first tab. Its headline asks "See something broken?", and the camera button below it starts a report.
 
 **Camera button**:
-The round button beside the tab bar, on Home, My activity, and Settings. One tap opens its two ways to start a report: Take a photo, nearest the thumb, and Choose a photo above it. It hides with the tab bar during the report flow.
+The round button beside the tab bar, on Home, My activity, and Settings. One tap opens the phone's own photo menu, where the user takes a photo or chooses one (on a computer, the file picker). FixFinder shows no menu of its own first, since an iPhone always shows its menu and the same choices would come twice. Either photo goes through the same report flow, and the location is where the phone is now, not where a chosen photo was taken. It hides with the tab bar during the report flow.
 _Avoid_: FAB
-
-**Choose a photo**:
-The quieter way in from the camera button. It opens the phone's photo picker, and the chosen photo goes through the same report flow as a taken one. The location is still where the phone is now, not where the photo was taken.
-_Avoid_: Choose from your photos (its old name)
 
 **Sign-in prompt**:
 The sheet that asks the user to sign in with Google at the moment an action needs it: saving a report on Sent, joining a rabble or campaign, starting one, or adding a campaign comment. Not now closes it and changes nothing. After Google, the user lands where they were with the action done. Settings and My activity offer Sign in with Google too, but they aren't the sign-in prompt, since no action is waiting.

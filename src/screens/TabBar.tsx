@@ -19,16 +19,15 @@ const TABS = [
 export function TabScreens() {
   const { startReport } = useReportFlow();
   const photoInput = useRef<HTMLInputElement>(null);
-  const libraryInput = useRef<HTMLInputElement>(null);
 
   return (
     <div className="tabbed">
       <Outlet />
-      {/* Take a photo opens the phone's rear camera through the hidden file input; Choose a photo opens the photos
-          already on the phone. Both go through the same report flow, and the photo stays on the phone. */}
-      <Dock tabs={TABS} onTakePhoto={() => photoInput.current?.click()} onChoosePhoto={() => libraryInput.current?.click()} />
-      <PhotoInput ref={photoInput} onPick={startReport} />
-      <PhotoInput ref={libraryInput} onPick={startReport} source="library" />
+      {/* The camera button opens the phone's own photo menu through the hidden file input, without forcing the camera,
+          so the user takes a photo or chooses one there (issue #125). Either goes through the report flow, and the photo
+          stays on the phone. */}
+      <Dock tabs={TABS} onPhoto={() => photoInput.current?.click()} />
+      <PhotoInput ref={photoInput} onPick={startReport} source="library" />
     </div>
   );
 }
