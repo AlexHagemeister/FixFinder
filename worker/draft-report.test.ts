@@ -59,6 +59,12 @@ describe("what the model reads", () => {
 });
 
 describe("cleanReport", () => {
+  it("gives a location that opens with its own preposition a small letter mid-sentence", () => {
+    expect(cleanReport(GOOD.replace("in front of 2274", "In front of 2274"), LOCATION)).toBe(GOOD);
+    expect(cleanReport(`${LOCATION} has an overflowing trash can. Could you please empty it? I have a photo of it.`, LOCATION))
+      .toMatch(/^In front of 2274/);
+  });
+
   it("puts a blank line after an email's greeting and before its thank-you when the model leaves one out", () => {
     expect(cleanReport(GOOD.replace("Hello,\n\n", "Hello,\n").replace("\n\nThank you.", "\nThank you."), LOCATION)).toBe(GOOD);
   });

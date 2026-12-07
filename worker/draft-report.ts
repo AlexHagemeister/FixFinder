@@ -109,6 +109,9 @@ export function cleanReport(text: string, location: string | null): string | nul
     // An email's greeting and closing each stand apart with a blank line, as the instructions ask, even when the model
     // leaves one out.
     .replace(/^(Hello,)\n(?!\n)/, "$1\n\n")
+    // The location is written word for word, so one that opens with its own preposition ("In front of 1300 Shattuck
+    // Avenue") keeps its capital mid-sentence. It reads as a typo, so it gets a small letter there.
+    .replace(/([^.!?\n]) (In front of|Near) /g, (_match, before: string, opening: string) => `${before} ${opening.toLowerCase()} `)
     .replace(/([^\n])\n(Thank you\.)$/, "$1\n\n$2");
   if (cleaned.length < MIN_REPORT_CHARS || cleaned.length > MAX_REPORT_CHARS) return null;
   if ([PLACEHOLDER, MARKDOWN, SUBJECT_LINE, ATTACHED, SELF_TALK, SIGN_OFF].some((pattern) => pattern.test(cleaned))) {
