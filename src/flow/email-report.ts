@@ -1,11 +1,11 @@
 /**
- * Safe test recipient used in every build (including live) until the team intentionally enables real responsible
- * party addresses. Prevents accidental real reports while building or testing.
+ * Safe test recipient used while real responsible party addresses are off (test mode). Real addresses are on, so
+ * testers don't press Send in their mail app.
  */
 export const TEST_REPORT_EMAIL = "fixfinder-test@example.com";
 
 /** Deliberate toggle for switching from the example.com test address to real responsible party addresses. */
-export const USE_REAL_REPORT_ADDRESSES: boolean = false;
+export const USE_REAL_REPORT_ADDRESSES: boolean = true;
 
 /**
  * How long the "Opening your mail app…" toast shows before FixFinder asks whether the email was sent. The portal
@@ -32,7 +32,7 @@ export interface EmailReportDraft {
   recipientAddress?: string;
 }
 
-/** Chooses the email address `mailto:` sends to: always `TEST_REPORT_EMAIL` until real addresses are turned on. */
+/** Chooses the email address `mailto:` sends to: the real address while real addresses are on, otherwise (or with none) `TEST_REPORT_EMAIL`. */
 export function resolveEmailRecipient(realAddress?: string): string {
   if (USE_REAL_REPORT_ADDRESSES && realAddress) return realAddress;
   return TEST_REPORT_EMAIL;

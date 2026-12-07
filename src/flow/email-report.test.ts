@@ -13,20 +13,16 @@ import {
 import { buildDefaultReportText } from "./flow-context.ts";
 
 describe("email-report", () => {
-  it("always sends to the example.com test address instead of any real responsible party address", () => {
-    expect(USE_REAL_REPORT_ADDRESSES).toBe(false);
+  it("sends to the responsible party's real address, falling back to the example.com test address when there is none", () => {
+    expect(USE_REAL_REPORT_ADDRESSES).toBe(true);
     expect(TEST_REPORT_EMAIL).toMatch(/@example\.com$/);
-    expect(resolveEmailRecipient("publicworks@berkeleyca.gov")).toBe(TEST_REPORT_EMAIL);
+    expect(resolveEmailRecipient("publicworks@berkeleyca.gov")).toBe("publicworks@berkeleyca.gov");
     expect(resolveEmailRecipient(undefined)).toBe(TEST_REPORT_EMAIL);
   });
 
-  it("says where test mode sends the email, on Check the report and on Sent", () => {
-    expect(testModeLine("check", "publicworks@berkeleyca.gov")).toBe(
-      `Test mode: the email goes to ${TEST_REPORT_EMAIL} instead.`,
-    );
-    expect(testModeLine("sent", "Berkeley Public Works")).toBe(
-      `Test mode: it went to ${TEST_REPORT_EMAIL}, not to Berkeley Public Works.`,
-    );
+  it("shows no test-mode line on Check the report or Sent while real addresses are on", () => {
+    expect(testModeLine("check", "publicworks@berkeleyca.gov")).toBeNull();
+    expect(testModeLine("sent", "Berkeley Public Works")).toBeNull();
   });
 
   it("drafts email report text that doesn't claim an attachment, and keeps Photo attached for other channels", () => {
@@ -72,13 +68,13 @@ describe("email-report", () => {
       recipientAddress: "publicworks@berkeleyca.gov",
     });
 
-    expect(url.startsWith(`mailto:${TEST_REPORT_EMAIL}?subject=`)).toBe(true);
-    expect(url).not.toContain("berkeleyca.gov");
+    expect(url.startsWith("mailto:publicworks@berkeleyca.gov?subject=")).toBe(true);
+    expect(url).not.toContain("example.com");
     // Mobile mail apps display `+` literally, so mailto parameters must use `%20` for spaces.
     expect(url).not.toContain("+");
 
     const parsed = new URL(url);
-    expect(parsed.pathname).toBe(TEST_REPORT_EMAIL);
+    expect(parsed.pathname).toBe("publicworks@berkeleyca.gov");
     expect(decodeURIComponent(url)).toContain("Overflowing trash can — 2160 Shattuck Avenue, Berkeley");
     expect(decodeURIComponent(url)).toContain("Custom wording from user.");
     expect(decodeURIComponent(url)).toContain("Responsible party: Berkeley Public Works");
