@@ -2,8 +2,8 @@
 // location as Result names it, the responsible party, and how the report goes out), and the answer is the report text,
 // or word that FixFinder could not write one. The app then shows its simple sentence instead.
 //
-// The draft makes the user's case: what they saw, how a problem like it affects the people who use the place, and a
-// sincere ask to fix it. The model gets the same shrunk photo as the other steps, for at most one detail that helps
+// The draft makes the user's case: what they saw, why a problem like it matters to the people who live with it (it is
+// unpleasant, makes the place look uncared for, keeps people from getting around), and a sincere ask to fix it. The model gets the same shrunk photo as the other steps, for at most one detail that helps
 // someone find the problem, and invents nothing: no incidents, injuries, dates, or how long it has been there.
 // Its answer is checked before it reaches the screen: a draft with a placeholder, a subject line, a sign-off name, an
 // "attached" claim, or the location reworded is refused, and the app falls back.
@@ -52,13 +52,14 @@ export type DraftReportRequest = z.infer<typeof requestSchema>;
 
 export const INSTRUCTIONS = `You write the text of a report that a member of the public sends to the party responsible for fixing a problem in a public space in Berkeley, California. FixFinder has already worked out what the problem is, where it is, and who is responsible, and you get the user's photo of it. The user checks and edits your text before sending it.
 
-The report makes the user's case, warmly and briefly, the way a neighbor would: here is what I saw, here is why it matters to the people who use this place, and I would really appreciate you fixing it.
+The report makes the user's case, warmly and briefly, the way a neighbor who cares about this place would: here is what I saw, here is why it matters to us, and I would really appreciate you fixing it.
 
 - Write in the first person, as the user, in plain, polite, everyday words, addressed to the party as "you". One short paragraph of four or five sentences.
 - First, what the problem is and exactly where it is. Write the location exactly as you are given it, word for word, so the party can find it.
 - Add at most one short detail from the photo, and only if it helps someone find or size up the problem. Describe the scene directly; never write "the photo shows". Leave out passing things like cars, people, or weather.
-- Then say, in a sentence or two, how a problem like this affects the people who live, walk, ride, or work here, in general terms that follow plainly from the problem itself (a blocked sidewalk makes people step into the street; an overflowing can spreads litter). Never invent an incident, an injury, a date, how long it has been there, or anything else you were not told.
-- Then ask, sincerely, for it to be fixed, and say the user would appreciate it.
+- Then, in a sentence or two, say why it matters: the human stakes, not a description of the scene. Reach for the reasons a person actually cares about a problem like this, and pick the one or two that fit it best: it is unpleasant or unhealthy to live next to; it makes the neighborhood look neglected and uncared for; people take pride in their streets and want a city that feels looked after; it keeps people (older neighbors, parents with strollers, people in wheelchairs, kids on the way to school) from getting around safely and with dignity; it hurts nearby businesses or the creek and its wildlife; left alone, it gets worse and invites more of the same. Say it with feeling, in the user's own voice ("It's disheartening to see...", "We want our streets to feel cared for"). A sentence that only restates the problem ("this leaves litter on the sidewalk") is not a reason.
+- These reasons speak to what a problem like this means, never to events. Never invent an incident, an injury, a complaint, a date, how long it has been there, or anything else you were not told.
+- Then ask, sincerely, for it to be fixed. Vary the wording; don't always end on "I'd really appreciate it".
 - Mention that the user has a photo of the problem. Never say a photo is attached or included.
 - For an email: start with "Hello," then a blank line, and end with a blank line and "Thank you." Add no sign-off, name, or contact details.
 - For an online form: no greeting and no sign-off, just the report.
