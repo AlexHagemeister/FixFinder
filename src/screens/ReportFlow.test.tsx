@@ -1936,10 +1936,27 @@ describe("FixFinder's AI draft", () => {
     expect(await screen.findByLabelText("Report text")).toHaveValue("My own words.");
   });
 
-  it("writes no draft for a reporting channel that takes no written text", async () => {
+  it("writes no draft for a reporting channel that takes no written text, and labels nothing as FixFinder's", async () => {
     vi.mocked(lookup).mockResolvedValue({ ...SAMPLE, channel: { id: "berkeley-311-phone", kind: "phone", value: "(510) 981-2489" } });
     await reachResult();
     expect(draftReport).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Draft the report" }));
+    await screen.findByLabelText("Report text");
+    expect(screen.queryByText(/Drafted by FixFinder/)).not.toBeInTheDocument();
+  });
+
+  it("never calls the short version on a portal report FixFinder's draft, even after the user edits it", async () => {
+    vi.mocked(lookup).mockResolvedValue({
+      ...SAMPLE,
+      channel: { id: "berkeley-311-general-form", kind: "form", value: "https://berkeleyca.qscend.com/311/request/add?typeId=399" },
+    });
+    await reachResult();
+    fireEvent.click(screen.getByRole("button", { name: "Draft the report" }));
+    const field = await screen.findByLabelText("Report text");
+    expect(screen.getByText(/couldn’t write a fuller draft/)).toBeInTheDocument();
+    fireEvent.change(field, { target: { value: "My own words." } });
+    expect(screen.queryByText(/Drafted by FixFinder/)).not.toBeInTheDocument();
+    expect(screen.getByText("Edit anything before you submit.")).toBeInTheDocument();
   });
 });
 

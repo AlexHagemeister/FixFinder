@@ -94,6 +94,20 @@ describe("cleanReport", () => {
     expect(cleanReport(GOOD.replace("Thank you.", "Best regards,\nA Berkeley resident"), LOCATION)).toBeNull();
     // "Thank you." is the one close it may use, and "thanks" in a sentence is fine.
     expect(cleanReport(GOOD.replace("Thank you.", "Thanks for your help."), LOCATION)).not.toBeNull();
+    // A close that ends in a comma, alone or over a name, wants a name too.
+    expect(cleanReport(GOOD.replace("Thank you.", "Thank you,\nA concerned neighbor"), LOCATION)).toBeNull();
+    expect(cleanReport(GOOD.replace("Thank you.", "Best wishes,"), LOCATION)).toBeNull();
+    expect(cleanReport(GOOD.replace("Thank you.", "With gratitude,"), LOCATION)).toBeNull();
+  });
+
+  it("keeps ordinary sentences that only look like the model talking about itself or an attachment", async () => {
+    const plead = "I can’t help but worry someone will trip on it. Here is why this matters: people walk here every day.";
+    expect(cleanReport(GOOD.replace("Could you please", `${plead} Could you please`), LOCATION)).not.toBeNull();
+    expect(cleanReport(GOOD.replace("Could you please", "I can't help but notice it every morning. Could you please"), LOCATION)).not.toBeNull();
+    expect(cleanReport(GOOD.replace("is overflowing", "is overflowing next to a sign attached to the pole"), LOCATION)).not.toBeNull();
+    expect(cleanReport(`Here is the report for the city:\n\n${GOOD}`, LOCATION)).toBeNull();
+    expect(cleanReport(`Here's a draft:\n\n${GOOD}`, LOCATION)).toBeNull();
+    expect(cleanReport(GOOD.replace("Could you please", "I can’t write about the photo. Could you please"), LOCATION)).toBeNull();
   });
 
   it("refuses a claim that the photo is attached or included, but lets it say the user has one", () => {

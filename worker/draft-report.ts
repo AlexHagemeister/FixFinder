@@ -86,11 +86,14 @@ export function describeFindings(request: DraftReportRequest): string {
 const PLACEHOLDER = /[[\]{}<>]|\b(your name|your (phone|email|address)|insert)\b/i;
 const MARKDOWN = /(^|\n)\s*(#|[-*•]\s|\d+\.\s)|\*\*|__/;
 const SUBJECT_LINE = /(^|\n)\s*(subject|re|title)\s*:/i;
-const ATTACHED = /\battach|\b(the|my|this) (photo|picture|image) (i have |i took )?shows\b|\b(photo|picture|image)s? (is |are )?(included|enclosed|below|above)\b|\bincluded (a |the )?(photo|picture|image)/i;
-// The model talking about itself or the task instead of writing the report.
-const SELF_TALK = /\b(as an ai|language model|i can(not|'t) (write|help)|here is|here's (the|a|your) (report|draft))\b/i;
-// A closing line that would carry a name: "Sincerely,", "Best regards,", "Thanks,". "Thank you." is the one allowed close.
-const SIGN_OFF = /(^|\n)\s*(sincerely|regards|best regards|kind regards|best|cheers|thanks|respectfully|warmly)\s*,?\s*(\n.*)?$/i;
+// "Attached" counts only near a photo word, so "a sign attached to the pole" is fine.
+const ATTACHED = /\b(attach(ed|ing)?|enclos(ed|ing))\b[^.!?\n]{0,30}\b(photo|picture|image)s?\b|\b(photo|picture|image)s?\b[^.!?\n]{0,20}\b(attached|enclosed)\b|\b(the|my|this) (photo|picture|image) (i have |i took )?shows\b|\b(photo|picture|image)s? (is |are )?(included|enclosed|below|above)\b|\bincluded (a |the )?(photo|picture|image)/i;
+// The model talking about itself or the task instead of writing the report. A report may say "here is why this
+// matters" or "I can't help but worry", so only an opening line that introduces the draft counts.
+const SELF_TALK = /\b(as an ai|language model|i can(not|['’]t) (write|help with|help you)\b)|^(here is|here['’]s)\b[^\n]*:|\bhere['’]?s? (is )?(the|a|your) (report|draft)\b/i;
+// A closing that would carry a name: "Sincerely,", "Best wishes,", "Thank you,\nA concerned neighbor", or a closing
+// word alone on the last line. "Thank you." is the one allowed close.
+const SIGN_OFF = /(^|\n)\s*(sincerely|regards|best regards|kind regards|best wishes|best|cheers|thanks|respectfully|warmly)\s*,?\s*(\n.*)?$|\n[^\n.!?]{1,40},[ \t]*(\n[^\n]*)?$/i;
 
 /**
  * The draft to show, tidied, or null when the model's text is not a report FixFinder can show: too short or long, a

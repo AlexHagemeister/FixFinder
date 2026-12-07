@@ -66,6 +66,8 @@ export function CheckReport() {
   // FixFinder's AI writes the report text once the lookup answers (issue #150). Until it is in, the screen says so
   // instead of showing a box that is about to change (VISION invariant 7). Text the user already edited needs no wait.
   const writing = draft?.status === "writing" && reportText === null;
+  // Only text FixFinder's AI wrote carries "Drafted by FixFinder" (labeling AI output). The short sentence on a phone,
+  // text, or app report, and the short version after a failed draft, are FixFinder's template, not the AI's.
   const drafted = draft?.status === "done";
   const draftFailed = draft?.status === "failed" && reportText === null;
   // The Sample chip marks the stand-in's own words, so it goes once the user edits them.
@@ -221,13 +223,14 @@ export function CheckReport() {
           />
         </Rows>
         <Field
-          label={<label htmlFor="report-text">Report text</label>}
+          // Plain text while the draft is being written, since the box the label names isn't there yet.
+          label={writing ? "Report text" : <label htmlFor="report-text">Report text</label>}
           action={
             writing ? undefined : isForm ? (
               <ActionButton icon="copy" onClick={handleCopy}>
                 Copy
               </ActionButton>
-            ) : drafted || !draft ? (
+            ) : drafted ? (
               // FixFinder wrote this draft, and the screen says so where the text is (labeling AI output). A draft from
               // the stand-in carries the Sample chip, as every stand-in answer does.
               <span className="ui-small">
@@ -260,7 +263,7 @@ export function CheckReport() {
           ) : isForm && !writing ? (
             <div className="drafted-note">
               <Small>
-                Drafted by FixFinder. Edit anything before you submit.
+                {drafted ? "Drafted by FixFinder. Edit anything before you submit." : "Edit anything before you submit."}
                 {sampleDraft && <> <Chip tone="sample">Sample</Chip></>}
               </Small>
             </div>
