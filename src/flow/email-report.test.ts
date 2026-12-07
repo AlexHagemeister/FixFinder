@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { FoundLocation } from "../location/location-detail.ts";
 import {
-  buildReportEmailBody,
   buildReportMailto,
   buildReportSubject,
   resolveEmailRecipient,
@@ -50,15 +49,11 @@ describe("email-report", () => {
     expect(body).not.toMatch(/attach/i);
   });
 
-  it("builds a mailto URL with percent-encoded subject and body naming the problem, location, and responsible party", () => {
+  it("builds a mailto URL with a percent-encoded subject naming the problem and location, and the report text as the body", () => {
     expect(buildReportSubject("Overflowing trash can", "2160 Shattuck Avenue, Berkeley")).toBe(
       "Overflowing trash can — 2160 Shattuck Avenue, Berkeley",
     );
     expect(buildReportSubject("Overflowing trash can", null)).toBe("Overflowing trash can");
-
-    expect(buildReportEmailBody("Berkeley Public Works", "Custom wording from user.")).toBe(
-      "Custom wording from user.\n\nResponsible party: Berkeley Public Works",
-    );
 
     const url = buildReportMailto({
       responsibleParty: "Berkeley Public Works",
@@ -77,7 +72,8 @@ describe("email-report", () => {
     expect(parsed.pathname).toBe("publicworks@berkeleyca.gov");
     expect(decodeURIComponent(url)).toContain("Overflowing trash can — 2160 Shattuck Avenue, Berkeley");
     expect(decodeURIComponent(url)).toContain("Custom wording from user.");
-    expect(decodeURIComponent(url)).toContain("Responsible party: Berkeley Public Works");
+    // The body is the report text alone: no "Responsible party:" line telling the agency its own name (issue #150).
+    expect(decodeURIComponent(url.split("&body=")[1]!)).toBe("Custom wording from user.");
   });
 
   it("names the saved photo after its type, and falls back to jpg", () => {

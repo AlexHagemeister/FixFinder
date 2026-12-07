@@ -43,16 +43,14 @@ export function buildReportSubject(description: string, locationName: string | n
   return locationName ? `${description} — ${locationName}` : description;
 }
 
-/** Formats the email body with the report text and names the real responsible party even during test-address mode. */
-export function buildReportEmailBody(responsibleParty: string, reportText: string): string {
-  return `${reportText}\n\nResponsible party: ${responsibleParty}`;
-}
 
 /** Builds a `mailto:` URI using `encodeURIComponent` (percent-encoded spaces work reliably in mobile mail apps). */
 export function buildReportMailto(draft: EmailReportDraft): string {
   const to = resolveEmailRecipient(draft.recipientAddress);
   const subject = encodeURIComponent(buildReportSubject(draft.description, draft.locationName));
-  const body = encodeURIComponent(buildReportEmailBody(draft.responsibleParty, draft.reportText));
+  // The body is the report text alone, as the user checked it on Check the report (issue #150). It used to add a
+  // "Responsible party:" line, which only told the agency its own name.
+  const body = encodeURIComponent(draft.reportText);
   return `mailto:${to}?subject=${subject}&body=${body}`;
 }
 

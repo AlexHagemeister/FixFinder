@@ -1,6 +1,7 @@
 // FixFinder's Worker script. wrangler.jsonc sends only /api/* requests here; the app itself is static files.
 
 import { handleDescribePhoto, type DescribePhotoEnv } from "./describe-photo.ts";
+import { handleDraftReport } from "./draft-report.ts";
 import { handleFindResponsibleParty } from "./find-responsible-party.ts";
 import { listModelCalls, totalModelCalls } from "./model-calls.ts";
 import { handleDataRequest, type DataEnv } from "./data/index.ts";
@@ -27,6 +28,11 @@ export default {
     // The responsible-party lookup (issue #26). It spends money too, and guards itself the same way.
     if (url.pathname === "/api/find-responsible-party" && request.method === "POST") {
       return handleFindResponsibleParty(request, env);
+    }
+
+    // The report drafter (issue #150). It spends money too, and guards itself the same way.
+    if (url.pathname === "/api/draft-report" && request.method === "POST") {
+      return handleDraftReport(request, env);
     }
 
     // The demo's shared data (issue #74): problems, rabbles, campaigns, joins, updates, comments, reports, photos.

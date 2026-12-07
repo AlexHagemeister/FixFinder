@@ -20,4 +20,7 @@ export const MODELS = {
   // Finds the responsible party from the photo, description, location, and party table (issue #26). Round 1 starts on
   // the photo reader's model and settings, to be compared on the Berkeley test cases (`bun run try-lookup`).
   findResponsibleParty: { id: "openai/gpt-6-luna", settings: { reasoning: { effort: "low" } } },
+  // Writes the report text from the photo and what the first two steps found (issue #150). A short paragraph: a fast, cheap
+  // model is enough. Starts on the same model and settings as the others, to be compared with `bun run try-draft`.
+  draftReport: { id: "openai/gpt-6-luna", settings: { reasoning: { effort: "low" } } },
 } satisfies Record<string, StepModel>;

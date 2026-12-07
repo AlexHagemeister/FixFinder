@@ -13,7 +13,8 @@
     "test": "vitest run",
     "icons": "bun scripts/generate-icons.ts",
     "model-calls": "bun scripts/model-calls.ts",
-    "try-lookup": "bun scripts/try-lookup.ts"
+    "try-lookup": "bun scripts/try-lookup.ts",
+    "try-draft": "bun scripts/try-draft.ts"
   },
   "dependencies": {
     "@fontsource/plus-jakarta-sans": "^5.3.0",

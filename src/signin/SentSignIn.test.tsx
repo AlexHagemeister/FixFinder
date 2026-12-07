@@ -3,6 +3,7 @@ import { createMemoryRouter, RouterProvider } from "react-router";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { reverseGeocode, type ReverseGeocode } from "../location/nominatim.ts";
 import { describePhoto } from "../lookup/describe-photo.ts";
+import { draftReport } from "../lookup/draft-report.ts";
 import { lookup, type LookupResponse } from "../lookup/lookup.ts";
 import { routes } from "../routes.tsx";
 import { goTo } from "./go-to.ts";
@@ -19,6 +20,10 @@ vi.mock("leaflet", () => ({
 }));
 vi.mock("../lookup/lookup.ts", () => ({ lookup: vi.fn() }));
 vi.mock("../lookup/describe-photo.ts", () => ({ describePhoto: vi.fn() }));
+vi.mock("../lookup/draft-report.ts", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../lookup/draft-report.ts")>()),
+  draftReport: vi.fn(),
+}));
 vi.mock("../flow/timing.ts", () => ({ STEP_MIN_MS: 0, FOUND_HOLD_MS: 0 }));
 vi.mock("../location/nominatim.ts", () => ({ reverseGeocode: vi.fn() }));
 vi.mock("../flow/saved-photo.ts", async (importOriginal) => ({
@@ -63,6 +68,9 @@ let signedIn: boolean;
 
 beforeEach(() => {
   signedIn = false;
+  // FixFinder's AI draft is covered in ReportFlow.test.tsx. Here it can't write one, so the simple sentence shows.
+  vi.mocked(draftReport).mockReset();
+  vi.mocked(draftReport).mockResolvedValue(null);
   URL.createObjectURL = vi.fn(() => "blob:photo");
   URL.revokeObjectURL = vi.fn();
   vi.mocked(lookup).mockResolvedValue(EMAIL);
