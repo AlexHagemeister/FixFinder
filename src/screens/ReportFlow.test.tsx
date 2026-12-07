@@ -2003,6 +2003,66 @@ describe("Sounds in the report flow", () => {
     expect(audio.played()).toEqual(["found"]);
   });
 
+  // jsdom loads no CSS, so nothing animates and the answer follows the step at once. This stands in the step's arrival,
+  // as a browser plays it from ui.css, to check the handoff (#146): the step settles with the cue, then the answer opens.
+  describe("the found step hands off to the answer", () => {
+    let finish: () => void;
+    beforeEach(() => {
+      const finished = new Promise<void>((resolve) => { finish = resolve; });
+      HTMLElement.prototype.getAnimations = function (this: HTMLElement) {
+        return this.matches(".ui-step.is-arriving") ? [{ playState: "running", pending: false, finished }] as unknown as Animation[] : [];
+      };
+    });
+    afterEach(() => {
+      delete (HTMLElement.prototype as Partial<HTMLElement>).getAnimations;
+    });
+
+    it("shows the step done and plays found once before the answer, then opens the answer once the step settles", async () => {
+      const audio = unlocked();
+      const geo = stubGeolocation();
+      await renderAt("/");
+      await takePhoto();
+      await vi.waitFor(() => expect(geo.getCurrentPosition).toHaveBeenCalledTimes(1));
+      geo.allow();
+      await lookupStarts();
+      await vi.waitFor(() => expect(markOf("Responsible party")).toBe("done"));
+      const step = within(screen.getByRole("list", { name: "Steps" })).getByText("Finding who is responsible").closest("li")!;
+      expect(step).toHaveClass("is-arriving");
+      expect(step.querySelector(".ui-drawn-check")).not.toBeNull();
+      expect(audio.played()).toEqual(["found"]);
+      expect(screen.queryByText("Here is what FixFinder found")).not.toBeInTheDocument();
+
+      await act(async () => {
+        finish();
+      });
+      expect(await screen.findByText("Here is what FixFinder found")).toBeInTheDocument();
+      expect(screen.queryByRole("list", { name: "Steps" })).not.toBeInTheDocument();
+      expect(audio.played()).toEqual(["found"]);
+    });
+
+    it("opens Result on an answer it already has at once, with nothing played", async () => {
+      const audio = unlocked();
+      const geo = stubGeolocation();
+      const router = await renderAt("/");
+      await takePhoto();
+      await vi.waitFor(() => expect(geo.getCurrentPosition).toHaveBeenCalledTimes(1));
+      geo.allow();
+      await lookupStarts();
+      await vi.waitFor(() => expect(markOf("Responsible party")).toBe("done"));
+      await act(async () => {
+        finish();
+      });
+      await findAnswer();
+      fireEvent.click(screen.getByRole("button", { name: "Draft the report" }));
+      await vi.waitFor(() => expect(router.state.location.pathname).toBe("/report"));
+
+      await act(() => router.navigate(-1));
+      expect(screen.getByText("Here is what FixFinder found")).toBeInTheDocument();
+      expect(screen.queryByRole("list", { name: "Steps" })).not.toBeInTheDocument();
+      expect(audio.played()).toEqual(["found"]);
+    });
+  });
+
   it("stays quiet for a lookup again after an edit, which keeps its answer", async () => {
     const audio = unlocked();
     await reachAnswer();

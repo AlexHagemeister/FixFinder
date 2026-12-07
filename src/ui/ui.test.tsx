@@ -397,6 +397,29 @@ describe("the joined moment", () => {
     expect(settled).toHaveBeenCalledTimes(1);
   });
 
+  it("a step that finishes while its list shows draws its check on, and the list settles once that arrival has played", async () => {
+    animating(".ui-step.is-arriving");
+    const settled = vi.fn();
+    const list = (party: "current" | "done") => (
+      <StepList
+        onSettled={settled}
+        steps={[
+          { title: "Pinning down the location", detail: "Here", status: "done" },
+          { title: "Finding who is responsible", detail: "Berkeley Public Works", status: party },
+        ]}
+      />
+    );
+    const { container, rerender } = render(list("current"));
+    // Already done when the list opened: plain check, nothing to wait for.
+    expect(container.querySelector(".ui-drawn-check")).toBeNull();
+    expect(settled).not.toHaveBeenCalled();
+    rerender(list("done"));
+    expect(screen.getAllByRole("listitem")[1].querySelector(".ui-drawn-check")).not.toBeNull();
+    expect(settled).not.toHaveBeenCalled();
+    await act(async () => finish());
+    expect(settled).toHaveBeenCalledTimes(1);
+  });
+
   it("a fresh Joined chip bursts sparks and plays the chime once, after a tap has unlocked sound", () => {
     const audio = fakeAudio();
     fireEvent.click(document.body);

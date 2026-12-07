@@ -47,13 +47,15 @@ function running(element: Element, subtree = false) {
 }
 
 /** Calls `done` once the animations playing on `element` now (and inside it, with `subtree`) have finished, or at once
- * when nothing plays (no CSS, as in tests). Returns a cancel for an effect's cleanup. No timers: the CSS owns the timing. */
-function whenPlayed(element: Element | null, done: () => void, subtree = false) {
+ * when nothing plays (no CSS, as in tests). Takes several elements too (a StepList's arriving rows). Returns a cancel
+ * for an effect's cleanup. No timers: the CSS owns the timing. */
+export function whenPlayed(element: Element | Element[] | null, done: () => void, subtree = false) {
   let current = true;
   const finish = () => {
     if (current) done();
   };
-  const animations = element ? running(element, subtree) : [];
+  const elements = element === null ? [] : Array.isArray(element) ? element : [element];
+  const animations = elements.flatMap((each) => running(each, subtree));
   // `finished` rejects when an animation is cancelled (the part left early), which ends the wait too.
   if (animations.length === 0) finish();
   else void Promise.allSettled(animations.map((animation) => animation.finished)).then(finish);

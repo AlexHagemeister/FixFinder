@@ -1,32 +1,52 @@
-import type { ReactNode } from "react";
-import { Icon } from "./Icon.tsx";
-import { useArrival } from "./motion.ts";
+import { useLayoutEffect, useRef, type ReactNode } from "react";
+import { DrawnCheck, Icon } from "./Icon.tsx";
+import { useArrival, whenPlayed } from "./motion.ts";
 
 export type StepStatusName = "waiting" | "current" | "done" | "failed";
 
 /**
  * What FixFinder is doing, one row per step (the report flow's steps). A blue spinner on the current step; once a step is done its
- * detail becomes what it found. A step that finishes while the list shows gets `is-arriving`: its check grows in and
- * the line to the next step fills down (ui.css). Steps already finished when the list mounted don't animate again.
+ * mark turns green and its detail becomes what it found. A step that finishes while the list shows gets `is-arriving`:
+ * its check pops in while it draws on, and the line to the next step fills down (ui.css). Steps already finished when
+ * the list mounted don't animate again. `onSettled` runs once the steps that just finished have played that arrival,
+ * so a screen can hold what comes next (Result's answer) until then, as the Joined chip's does, without timers.
  */
 export function StepList({
   steps,
   label = "Steps",
+  onSettled,
 }: {
   /** `action` sits on a step's right, like Edit on a finished step whose answer the user can correct. */
   steps: { title: ReactNode; detail: ReactNode; status: StepStatusName; action?: ReactNode }[];
   label?: string;
+  onSettled?: () => void;
 }) {
   const arrived = useArrival();
+  const arriving = steps.map((step, i) => arrived(String(i), step.status === "done" || step.status === "failed"));
+  const rows = useRef<(HTMLLIElement | null)[]>([]);
+  const settled = useRef(onSettled);
+  settled.current = onSettled;
+  // Each time another step arrives, wait out the arrivals playing now. Only the arriving rows: a spinner on the next
+  // step loops forever. A layout effect, so with nothing to play (no CSS, as in tests) it settles before the screen paints.
+  const arrivingKey = arriving.join();
+  useLayoutEffect(() => {
+    const playing = rows.current.filter((row, i): row is HTMLLIElement => arriving[i] && row !== null);
+    if (playing.length === 0) return;
+    return whenPlayed(playing, () => settled.current?.(), true);
+  }, [arrivingKey]);
   return (
     <ol className="ui-steps" aria-label={label}>
       {steps.map((step, i) => (
         <li
           key={i}
-          className={`ui-step is-${step.status}${arrived(String(i), step.status === "done" || step.status === "failed") ? " is-arriving" : ""}`}
+          ref={(row) => {
+            rows.current[i] = row;
+          }}
+          className={`ui-step is-${step.status}${arriving[i] ? " is-arriving" : ""}`}
         >
           <span className="ui-mark">
-            {step.status === "done" && <Icon name="check" size={14} strokeWidth={2.2} />}
+            {step.status === "done" &&
+              (arriving[i] ? <DrawnCheck size={14} strokeWidth={2.2} /> : <Icon name="check" size={14} strokeWidth={2.2} />)}
             {step.status === "failed" && <Icon name="alert" size={14} strokeWidth={2.2} />}
             {step.status === "current" && <span className="ui-spin" />}
             {step.status === "waiting" && <span className="ui-wait" />}
