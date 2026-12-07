@@ -347,7 +347,7 @@ function Parts() {
         ]} />
       </Part>
 
-      <Part name="Step list" rule="What FixFinder is doing, one row per step (the report flow's steps). Blue spinner on the current step; a done step shows what it found, and an action like Edit on its right when the user can correct it. A step that finishes while the list shows pops its check in and fills the line down to the next step; steps already done when it opens don't move.">
+      <Part name="Step list" rule="What FixFinder is doing, one row per step (the report flow's steps). Blue spinner on the current step; a done step turns green and shows what it found, and an action like Edit on its right when the user can correct it. A step that finishes while the list shows pops its check in while it draws on and fills the line down to the next step, and onSettled holds what comes next (Result's answer) until then; steps already done when it opens don't move.">
         <StepList
           steps={[
             { title: "Reading the photo", detail: "Pothole", status: "done", action: <ActionButton>Edit</ActionButton> },

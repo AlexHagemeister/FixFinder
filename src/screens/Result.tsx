@@ -33,6 +33,7 @@ import {
   useArrival,
   useMorph,
 } from "../ui/index.ts";
+import { FOUND_HOLD_MS } from "../flow/timing.ts";
 import { PhotoInput } from "./PhotoInput.tsx";
 import { ChangeLocation } from "./ChangeLocation.tsx";
 import { LocationMapPreview } from "./LocationMapPreview.tsx";
@@ -155,7 +156,8 @@ export function Result() {
   const [unshownUrl, setUnshownUrl] = useState<string | null>(null);
   // The answer grows out of the steps (system image, Nielsen 1): the photo grows from its card on Working on your
   // report to full width, and the answer's sheet slides up, but only when the answer arrives while Result shows, not
-  // when Result opens on it again. Neither waits: the answer is in place, and tappable, from its first frame.
+  // when Result opens on it again. Neither waits: the answer is in place, and tappable, from its first frame. Before
+  // that, the step that found it plays its beat (below).
   const photoRef = useMorph(photo?.url ?? "");
   const sheetRef = useRef<HTMLDivElement>(null);
   const arrival = useArrival();
@@ -193,20 +195,49 @@ export function Result() {
     setSearchParams(next);
   }
 
-  // When the answer lands, its row is brought into view, in case a long description or location pushed it down
+  const found = steps.responsibleParty === "done" && result !== null;
+  // When the answer arrives while Result shows, the steps stay up while Finding who is responsible settles: its mark
+  // turns green, its check draws on, and the found cue (rule 9) plays at that moment. Only once that beat has played
+  // (the StepList's onSettled, as the Joined chip holds the report sheet) does the answer open, so the user sees the
+  // step work before the answer replaces it (Nielsen 1, VISION invariant 7). Not when Result opens on the answer again,
+  // and not for a lookup again after an edit, which keeps the answer it had. A lookup from scratch at a new location
+  // (Change location) finds again, so it plays again.
+  // The answer then waits out FOUND_HOLD_MS too, from the moment the step turns green, so the user can read who it found.
+  const foundNow = arrival("found", found);
+  const [stepSettled, setStepSettled] = useState(false);
+  const [heldLongEnough, setHeldLongEnough] = useState(false);
+  if (!found && (stepSettled || heldLongEnough)) {
+    setStepSettled(false);
+    setHeldLongEnough(false);
+  }
+  // A hold of 0 (as in tests) waits only for the step.
+  const holdingSteps = foundNow && !(stepSettled && (heldLongEnough || FOUND_HOLD_MS <= 0));
+  useEffect(() => {
+    if (!foundNow) return;
+    playCue("found");
+    if (FOUND_HOLD_MS <= 0) return;
+    const hold = setTimeout(() => setHeldLongEnough(true), FOUND_HOLD_MS);
+    return () => clearTimeout(hold);
+  }, [foundNow]);
+
+  // Until FixFinder has the description and the location, and the lookup has an answer or has failed, Result shows
+  // what it is doing, one step at a time (VISION invariant 7, Nielsen 1). A photo it couldn't read stops here too.
+  const working =
+    steps.photo !== "done" ||
+    !description ||
+    steps.location !== "done" ||
+    !shownLocation ||
+    (steps.responsibleParty !== "done" && steps.responsibleParty !== "failed") ||
+    (steps.responsibleParty === "done" && !result);
+  const showSteps = working || holdingSteps;
+  const answerArrived = arrival("answer", !showSteps);
+  // When the answer opens, its row is brought into view, in case a long description or location pushed it down
   // (visibility of system status, Nielsen 1), once the photo and sheet have moved into place, so it measures where the
   // row lands. Optional call: test DOMs have no scrollIntoView.
-  const found = steps.responsibleParty === "done" && result !== null;
+  const answerShown = found && !showSteps;
   useEffect(() => {
-    if (found) afterMotion([photoRef.current, sheetRef.current], () => answerRowRef.current?.scrollIntoView?.({ block: "nearest" }));
-  }, [found, photoRef]);
-  // The found cue (rule 9) plays as the answer's sheet slides up: only when the answer arrives while Result shows, so
-  // not when Result opens on it again, and not for a lookup again after an edit, which keeps the answer it had. A
-  // lookup from scratch at a new location (Change location) finds again, so it plays again.
-  const foundNow = arrival("found", found);
-  useEffect(() => {
-    if (foundNow) playCue("found");
-  }, [foundNow]);
+    if (answerShown) afterMotion([photoRef.current, sheetRef.current], () => answerRowRef.current?.scrollIntoView?.({ block: "nearest" }));
+  }, [answerShown, photoRef]);
   // Likewise a notice that the lookup again did not work, which sits under the answer.
   useEffect(() => {
     if (recheckProblem) recheckProblemRef.current?.scrollIntoView?.({ block: "nearest" });
@@ -263,17 +294,7 @@ export function Result() {
     </form>
   );
 
-  // Until FixFinder has the description and the location, and the lookup has an answer or has failed, Result shows
-  // what it is doing, one step at a time (VISION invariant 7, Nielsen 1). A photo it couldn't read stops here too.
-  const working =
-    steps.photo !== "done" ||
-    !description ||
-    steps.location !== "done" ||
-    !shownLocation ||
-    (steps.responsibleParty !== "done" && steps.responsibleParty !== "failed") ||
-    (steps.responsibleParty === "done" && !result);
-  const answerArrived = arrival("answer", !working);
-  if (working) {
+  if (showSteps) {
     const stepOrder = [steps.photo, steps.location, steps.responsibleParty];
     const at = stepOrder.findIndex((status) => status !== "done");
     return (
@@ -314,6 +335,7 @@ export function Result() {
         <Title>Working on your report</Title>
         <StepList
           label="Steps"
+          onSettled={holdingSteps ? () => setStepSettled(true) : undefined}
           steps={[
             {
               title: rabbleReport ? "Using the rabble’s description" : STEP_COPY.photo.working,
@@ -358,7 +380,18 @@ export function Result() {
             {
               title: STEP_COPY.responsibleParty.working,
               status: steps.responsibleParty,
-              detail: steps.responsibleParty === "current" ? STEP_COPY.responsibleParty.current : "Waiting",
+              detail:
+                found
+                  ? (
+                      // A stand-in's answer says so wherever it shows, here too (rule 6).
+                      <span className="step-found">
+                        <span>{result.responsibleParty}</span>
+                        {result.placeholder && <Chip tone="sample">Sample</Chip>}
+                      </span>
+                    )
+                  : steps.responsibleParty === "current"
+                    ? STEP_COPY.responsibleParty.current
+                    : "Waiting",
             },
           ]}
         />
