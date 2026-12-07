@@ -181,7 +181,7 @@ A part of FixFinder that answers with made-up but realistic output instead of do
 _Avoid_: mock (that means a test double), fake, dummy
 
 **Test mode**:
-While real report addresses are off (`USE_REAL_REPORT_ADDRESSES` in `src/flow/email-report.ts`), every report email goes to fixfinder-test@example.com instead of the responsible party. Check the report and Sent each say so in one line. An online portal has no test address to swap in, so in test mode the portal handoff still opens the real form, and its line tells testers to stop before the form's submit button. Test mode is about where a report goes; the stand-in and the Sample chip are about where an answer came from.
+While real report addresses are off (`USE_REAL_REPORT_ADDRESSES` in `src/flow/email-report.ts`), every report email goes to fixfinder-test@example.com instead of the responsible party. Check the report and Sent each say so in one line. An online portal has no test address to swap in, so in test mode the portal handoff still opens the real form, and its line tells testers to stop before the form's submit button. Test mode is about where a report goes; the stand-in and the Sample chip are about where an answer came from. Test mode is off as of #148: report emails go to the real address, and testers don't press Send. Set `USE_REAL_REPORT_ADDRESSES` to `false` to turn it back on.
 
 **Change location**:
 The location picker opened from Result. The user moves the map beneath a centered pin and taps Use this location to keep the selected location. Once the lookup has started, that looks up the responsible party again at the new location. Cancel keeps the previous location.

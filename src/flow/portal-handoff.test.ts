@@ -36,10 +36,8 @@ describe("portal handoff", () => {
     expect(await copyText("text")).toBe(false);
   });
 
-  it("tells testers to stop before the form's submit button while real reports are off", () => {
-    expect(portalTestModeLine("check")).toBe(
-      "Test mode: this opens the real form. Stop before its submit button, so no real report is filed.",
-    );
-    expect(portalTestModeLine("sent")).toBe("Test mode: nothing was filed unless you submitted the real form.");
+  it("shows no test-mode line for the portal handoff while real reports are on", () => {
+    expect(portalTestModeLine("check")).toBeNull();
+    expect(portalTestModeLine("sent")).toBeNull();
   });
 });

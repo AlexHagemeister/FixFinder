@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { openMailto, TEST_REPORT_EMAIL } from "../flow/email-report.ts";
+import { openMailto } from "../flow/email-report.ts";
 import { NOTICES } from "../flow/notices.ts";
 import { copyText } from "../flow/portal-handoff.ts";
 import { reloadPage } from "../flow/reload.ts";
@@ -1486,7 +1486,7 @@ describe("Check the report", () => {
     expect(screen.getByLabelText("Report text")).toHaveValue("Overflowing trash can at 2160 Shattuck Avenue, Berkeley.");
   });
 
-  it("shows the email steps, the agency's address, and the test-mode line when the reporting channel is email", async () => {
+  it("shows the email steps and the agency's address, with no test-mode line, when the reporting channel is email", async () => {
     vi.mocked(lookup).mockResolvedValue(EMAIL_SAMPLE);
     await reachResult();
 
@@ -1508,9 +1508,7 @@ describe("Check the report", () => {
     expect(screen.getByText("Email, from your own mail app")).toBeInTheDocument();
     // The agency's real address shows as the channel's value, as text and not a link.
     expect(screen.getByText("pwworks@berkeleyca.gov")).toBeInTheDocument();
-    expect(
-      screen.getByText(`Test mode: the email goes to ${TEST_REPORT_EMAIL} instead.`),
-    ).toBeInTheDocument();
+    expect(screen.queryByText(/Test mode/)).not.toBeInTheDocument();
     expect(screen.getByText("Email, from your own mail app")).toBeInTheDocument();
   });
 
@@ -1591,8 +1589,8 @@ describe("Check the report", () => {
     expect(openMailto).toHaveBeenCalledTimes(1);
 
     const mailtoUrl = vi.mocked(openMailto).mock.calls[0][0];
-    expect(mailtoUrl.startsWith(`mailto:${TEST_REPORT_EMAIL}?`)).toBe(true);
-    expect(mailtoUrl).not.toContain("berkeleyca.gov");
+    expect(mailtoUrl.startsWith("mailto:pwworks@berkeleyca.gov?")).toBe(true);
+    expect(mailtoUrl).not.toContain("example.com");
     const decoded = decodeURIComponent(mailtoUrl);
     expect(decoded).toContain("Overflowing trash can — 2160 Shattuck Avenue, Berkeley");
     expect(decoded).toContain("Edited email body before submit.");
@@ -1622,9 +1620,7 @@ describe("Check the report", () => {
     expect(mark?.querySelector(".ui-drawn-check")).not.toBeNull();
     expect(screen.getByRole("button", { name: "Done" })).toBeEnabled();
     expect(screen.getByText("It went by email, from your own address.")).toBeInTheDocument();
-    expect(
-      screen.getByText(`Test mode: it went to ${TEST_REPORT_EMAIL}, not to Berkeley Public Works.`),
-    ).toBeInTheDocument();
+    expect(screen.queryByText(/Test mode/)).not.toBeInTheDocument();
 
     // Nothing answers for the shared data here, so Sent says the report couldn't be saved, never a sample preview.
     const saved = screen.getByRole("region", { name: "Saved report" });
@@ -1649,7 +1645,7 @@ describe("Check the report", () => {
     expect(router.state.location.pathname).toBe("/");
   });
 
-  it("says what's left to do on the form, with the test-mode line, when the reporting channel is an online portal", async () => {
+  it("says what's left to do on the form, with no test-mode line, when the reporting channel is an online portal", async () => {
     await reachResult();
 
     fireEvent.click(screen.getByRole("button", { name: "Draft the report" }));
@@ -1668,9 +1664,7 @@ describe("Check the report", () => {
       "Submit it there, then come back here.",
     ]);
     expect(within(steps[0]).getByRole("link", { name: "Save photo" })).toHaveAttribute("href", "blob:photo");
-    expect(
-      screen.getByText("Test mode: this opens the real form. Stop before its submit button, so no real report is filed."),
-    ).toBeInTheDocument();
+    expect(screen.queryByText(/Test mode/)).not.toBeInTheDocument();
     expect(screen.queryByRole("list", { name: "Sending your photo" })).not.toBeInTheDocument();
     expect(screen.queryByText(/the email goes to/)).not.toBeInTheDocument();
   });
@@ -1748,9 +1742,7 @@ describe("Check the report", () => {
     expect(router.state.location.pathname).toBe("/sent");
     expect(screen.getByText("You submitted it on their online portal.")).toBeInTheDocument();
     expect(screen.queryByText(/by email/)).not.toBeInTheDocument();
-    expect(
-      screen.getByText("Test mode: nothing was filed unless you submitted the real form."),
-    ).toBeInTheDocument();
+    expect(screen.queryByText(/Test mode/)).not.toBeInTheDocument();
     expect(screen.queryByText(/example\.com/)).not.toBeInTheDocument();
 
     // Sent replaced Check the report in history, as it does for email.
