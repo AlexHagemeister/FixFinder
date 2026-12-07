@@ -382,7 +382,13 @@ export function Result() {
               status: steps.responsibleParty,
               detail:
                 found
-                  ? result.responsibleParty
+                  ? (
+                      // A stand-in's answer says so wherever it shows, here too (rule 6).
+                      <span className="step-found">
+                        <span>{result.responsibleParty}</span>
+                        {result.placeholder && <Chip tone="sample">Sample</Chip>}
+                      </span>
+                    )
                   : steps.responsibleParty === "current"
                     ? STEP_COPY.responsibleParty.current
                     : "Waiting",

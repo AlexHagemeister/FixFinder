@@ -6,10 +6,11 @@ export type StepStatusName = "waiting" | "current" | "done" | "failed";
 
 /**
  * What FixFinder is doing, one row per step (the report flow's steps). A blue spinner on the current step; once a step is done its
- * mark turns green and its detail becomes what it found. A step that finishes while the list shows gets `is-arriving`:
+ * mark and the line below it turn green and its detail becomes what it found. A step that finishes while the list shows gets `is-arriving`:
  * its check pops in while it draws on, and the line to the next step fills down (ui.css). Steps already finished when
- * the list mounted don't animate again. `onSettled` runs once the steps that just finished have played that arrival,
- * so a screen can hold what comes next (Result's answer) until then, as the Joined chip's does, without timers.
+ * the list mounted don't animate again. `onSettled` runs once every step has finished and the ones that just did have
+ * played that arrival, so a screen can hold what comes next (Result's answer) until then, as the Joined chip's does,
+ * without timers. A screen that asks after that is told at once.
  */
 export function StepList({
   steps,
@@ -26,14 +27,16 @@ export function StepList({
   const rows = useRef<(HTMLLIElement | null)[]>([]);
   const settled = useRef(onSettled);
   settled.current = onSettled;
-  // Each time another step arrives, wait out the arrivals playing now. Only the arriving rows: a spinner on the next
-  // step loops forever. A layout effect, so with nothing to play (no CSS, as in tests) it settles before the screen paints.
+  // Once every step has finished, wait out the arrivals playing now, on the arriving rows only. A layout effect, so with
+  // nothing to play (no CSS, as in tests) it settles before the screen paints.
   const arrivingKey = arriving.join();
+  const listening = onSettled !== undefined;
+  const allFinished = steps.every((step) => step.status === "done" || step.status === "failed");
   useLayoutEffect(() => {
+    if (!listening || !allFinished) return;
     const playing = rows.current.filter((row, i): row is HTMLLIElement => arriving[i] && row !== null);
-    if (playing.length === 0) return;
     return whenPlayed(playing, () => settled.current?.(), true);
-  }, [arrivingKey]);
+  }, [arrivingKey, listening, allFinished]);
   return (
     <ol className="ui-steps" aria-label={label}>
       {steps.map((step, i) => (

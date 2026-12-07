@@ -2029,6 +2029,8 @@ describe("Sounds in the report flow", () => {
       const step = within(screen.getByRole("list", { name: "Steps" })).getByText("Finding who is responsible").closest("li")!;
       expect(step).toHaveClass("is-arriving");
       expect(step.querySelector(".ui-drawn-check")).not.toBeNull();
+      // The stand-in's answer says so on the step too (rule 6).
+      expect(within(step).getByText("Sample")).toBeInTheDocument();
       expect(audio.played()).toEqual(["found"]);
       expect(screen.queryByText("Here is what FixFinder found")).not.toBeInTheDocument();
 

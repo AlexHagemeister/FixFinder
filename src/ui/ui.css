@@ -337,7 +337,7 @@
 .ui-step:last-child::before { display: none; }
 /* The finished part of the line, over the track. A step that finishes while the list shows (is-arriving) fills it down
    to the next step and pops its check in while it draws on (rule 9). */
-.ui-step::after { display: none; background: var(--ui-fg); transform-origin: top; }
+.ui-step::after { display: none; background: var(--ui-success); transform-origin: top; }
 .ui-step.is-done:not(:last-child)::after { display: block; }
 .ui-step.is-done.is-arriving::after { animation: ui-fill-in var(--ui-dur-base) var(--ui-ease-out) both; }
 @keyframes ui-fill-in { from { scale: 1 var(--ui-line-fill); opacity: var(--ui-slide-fade); } }

@@ -53,7 +53,7 @@ The older screens still use the classes in `src/styles.css`, but those classes' 
 | One report summed up, not opening (Sent) | `SummaryRow` in `Rows` |
 | Report status: where a report was sent and when, then the latest problem update (green check and green text once it is marked Resolved). No steps: FixFinder can't see the city's case | `ReportStatus` (`compact` on a card, where `sentOn` gets its own line). On a page, `action` (Add update) and `history` (the Problem updates link) sit under it. `fresh` (with `afterSheet` when it came from the Add update sheet) on the update the user just added: it rises in, and a resolved one's `CheckBadge` plays its beat |
 | All reports and updates, in date order (Problem updates) | `HistoryTimeline` |
-| What FixFinder is doing | `StepList` (a step's `action`, like Edit, sits on its right). A finished step's mark is green. A step that finishes while it shows pops its check in while it draws on, and fills its line down; `onSettled` runs once that has played, so what comes next (Result's answer) waits for it |
+| What FixFinder is doing | `StepList` (a step's `action`, like Edit, sits on its right). A finished step's mark and the line below it are green, and its detail carries a Sample chip when a stand-in found it. A step that finishes while it shows pops its check in while it draws on, and fills its line down; `onSettled` runs once every step has finished and that has played (at once if it already has), so what comes next (Result's answer) waits for it |
 | Steps the user takes elsewhere | `NumberedSteps` |
 | Text the user sent, shown back | `Quote` |
 | A label beside a field name | `Chip` (`sample`, `yours`, `ok`, `kind` for Rabble, Campaign, Problem) |

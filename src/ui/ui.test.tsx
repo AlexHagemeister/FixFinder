@@ -397,6 +397,15 @@ describe("the joined moment", () => {
     expect(settled).toHaveBeenCalledTimes(1);
   });
 
+  it("a list asked to settle once its steps have already finished settles at once", () => {
+    const settled = vi.fn();
+    const steps = [{ title: "Finding who is responsible", detail: "Berkeley Public Works", status: "done" as const }];
+    const { rerender } = render(<StepList steps={steps} />);
+    expect(settled).not.toHaveBeenCalled();
+    rerender(<StepList steps={steps} onSettled={settled} />);
+    expect(settled).toHaveBeenCalledTimes(1);
+  });
+
   it("a step that finishes while its list shows draws its check on, and the list settles once that arrival has played", async () => {
     animating(".ui-step.is-arriving");
     const settled = vi.fn();
