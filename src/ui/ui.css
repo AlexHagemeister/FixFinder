@@ -213,7 +213,7 @@
 .ui-input::placeholder { color: var(--ui-faint); font-weight: 500; }
 .ui-input:focus { border-color: var(--ui-accent); box-shadow: 0 0 0 4px var(--ui-accent-soft); outline: none; }
 .ui-input.is-big { height: 56px; font-size: 24px; font-weight: 800; letter-spacing: -0.02em; padding: 0 14px; }
-.ui-input.is-area { display: block; height: auto; min-height: 88px; padding: 14px 16px; font-size: 15px; font-weight: 500; line-height: 1.6; resize: none; overflow: hidden; }
+.ui-input.is-area { display: block; height: auto; min-height: 88px; padding: 14px 16px; font-size: 16px; font-weight: 500; line-height: 1.6; resize: none; overflow: hidden; }
 .ui-hint { margin-top: 10px; }
 .ui-checkbox { display: flex; align-items: center; gap: 8px; min-height: 40px; color: var(--ui-fg); cursor: pointer; }
 .ui-checkbox input { margin: 0; width: 16px; height: 16px; accent-color: var(--ui-accent); }
