@@ -53,7 +53,7 @@ describe("what the model reads", () => {
     expect(describeFindings({ ...REQUEST, location: null, channel: "form" })).toContain("Location: unknown (do not guess one)");
     expect(describeFindings({ ...REQUEST, channel: "form" })).toContain("Sent as: text pasted into the party's online form");
     expect(INSTRUCTIONS).toContain("Write the location exactly as you are given it");
-    expect(INSTRUCTIONS).toContain("Never say a photo is attached or included.");
+    expect(INSTRUCTIONS).toContain("never say it is attached or included.");
     expect(INSTRUCTIONS).toContain("Add no sign-off, name, or contact details.");
   });
 });
