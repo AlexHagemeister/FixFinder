@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type MouseEvent } from "react";
 import { Navigate, useNavigate } from "react-router";
 import { buildReportMailto, MAIL_APP_PAUSE_MS, openMailto, savedPhotoName, testModeLine } from "../flow/email-report.ts";
-import { buildDefaultReportText, useReportFlow } from "../flow/flow-context.ts";
+import { resolveReportText, useReportFlow } from "../flow/flow-context.ts";
 import { copyText, portalClipboardText, portalTestModeLine } from "../flow/portal-handoff.ts";
 import type { LookupChannel } from "../lookup/lookup.ts";
 import { formatDate } from "../rabbles/updates.ts";
@@ -9,8 +9,8 @@ import { useRabbleSession } from "../rabbles/RabbleSession.tsx";
 import { useSignIn } from "../signin/SignIn.tsx";
 import type { SentEntry } from "./Sent.tsx";
 import {
-  ActionButton, BackButton, Button, Display, ExternalLink, Field, Icon, Notice, NumberedSteps, Rows, Screen, Sheet,
-  Small, SummaryRow, TextArea, Toast, TopBar, Value,
+  ActionButton, BackButton, Button, Chip, Display, ExternalLink, Field, Icon, Notice, NumberedSteps, Rows, Screen, Sheet,
+  Small, StepList, SummaryRow, TextArea, Toast, TopBar, Value,
 } from "../ui/index.ts";
 
 // Channel kinds in the glossary's words for a reporting channel.
@@ -30,7 +30,7 @@ const CHANNEL_KIND_WORDS: Record<LookupChannel["kind"], string> = {
 // (NumberedSteps, Toast, Sheet, ActionButton, Notice) come from src/ui. Moving the whole screen to src/ui is its own
 // piece of work.
 export function CheckReport() {
-  const { photo, location, correctedLocation, description, result, reportText, rabbleReport, setReportText } = useReportFlow();
+  const { photo, location, correctedLocation, description, result, reportText, draft, rabbleReport, setReportText } = useReportFlow();
   const { recordRabbleReport, live } = useRabbleSession();
   const { needed: signInNeeded } = useSignIn();
   const navigate = useNavigate();
@@ -62,8 +62,12 @@ export function CheckReport() {
   const isForm = result.channel.kind === "form";
   // FixFinder can't attach the photo to an email or put it in a party's form, so those drafts don't claim it is
   // attached (Nielsen 5).
-  const shownText =
-    reportText ?? buildDefaultReportText(description.text, shownLocation, { photoAttached: !isEmail && !isForm });
+  const shownText = resolveReportText(reportText, draft, description.text, shownLocation, { photoAttached: !isEmail && !isForm });
+  // FixFinder's AI writes the report text once the lookup answers (issue #150). Until it is in, the screen says so
+  // instead of showing a box that is about to change (VISION invariant 7). Text the user already edited needs no wait.
+  const writing = draft?.status === "writing" && reportText === null;
+  const drafted = draft?.status === "done";
+  const draftFailed = draft?.status === "failed" && reportText === null;
   const testMode = isEmail ? testModeLine("check", result.channel.value) : isForm ? portalTestModeLine("check") : null;
   const copyNow = () => copyText(portalClipboardText(shownText, shownLocation?.location ?? null));
 
@@ -154,13 +158,16 @@ export function CheckReport() {
               <Small>{testMode}</Small>
             </div>
           )}
-          {isForm ? (
+          {/* Off while FixFinder writes the report text, so the report can't go out before the user has seen it. */}
+          {isForm && !writing ? (
             <a className="ui-btn" href={result.channel.value} target="_blank" rel="noopener noreferrer" onClick={handleOpenForm}>
               Copy and open the form
               <Icon name="external" />
             </a>
+          ) : isForm ? (
+            <Button disabled iconAfter="external">Copy and open the form</Button>
           ) : (
-            <Button onClick={handleSubmit}>{isEmail ? "Submit by email" : "Submit report"}</Button>
+            <Button disabled={writing} onClick={handleSubmit}>{isEmail ? "Submit by email" : "Submit report"}</Button>
           )}
         </>
       }
@@ -214,30 +221,48 @@ export function CheckReport() {
         <Field
           label={<label htmlFor="report-text">Report text</label>}
           action={
-            isForm ? (
+            writing ? undefined : isForm ? (
               <ActionButton icon="copy" onClick={handleCopy}>
                 Copy
               </ActionButton>
-            ) : (
-              // FixFinder's AI wrote this draft, and the screen says so where the text is (labeling AI output).
-              <span className="ui-small">Drafted by FixFinder</span>
-            )
+            ) : drafted || !draft ? (
+              // FixFinder wrote this draft, and the screen says so where the text is (labeling AI output). A draft from
+              // the stand-in carries the Sample chip, as every stand-in answer does.
+              <span className="ui-small">
+                Drafted by FixFinder{draft?.status === "done" && draft.sample && <> <Chip tone="sample">Sample</Chip></>}
+              </span>
+            ) : undefined
           }
         >
-          <TextArea
-            id="report-text"
-            value={shownText}
-            onChange={(event) => {
-              setReportText(event.target.value);
-              if (submitted) setSubmitted(false);
-            }}
-          />
-          {/* Under the box, so the text comes first; it still says FixFinder's AI wrote the draft (labeling AI output). */}
-          {isForm && (
-            <div className="drafted-note">
-              <Small>Drafted by FixFinder. Edit anything before you submit.</Small>
-            </div>
+          {writing ? (
+            <StepList
+              label="Writing the report"
+              steps={[{ title: "Writing the report", detail: "FixFinder’s AI is writing it from what it found.", status: "current" }]}
+            />
+          ) : (
+            <TextArea
+              id="report-text"
+              value={shownText}
+              onChange={(event) => {
+                setReportText(event.target.value);
+                if (submitted) setSubmitted(false);
+              }}
+            />
           )}
+          {/* Under the box, so the text comes first. It says who wrote the text: FixFinder's AI (labeling AI output), or,
+              when the AI couldn't, that this is the short version (Nielsen 9). */}
+          {draftFailed ? (
+            <div className="drafted-note">
+              <Small>FixFinder couldn’t write a fuller draft, so this is the short version. Edit anything before you submit.</Small>
+            </div>
+          ) : isForm && !writing ? (
+            <div className="drafted-note">
+              <Small>
+                Drafted by FixFinder. Edit anything before you submit.
+                {draft?.status === "done" && draft.sample && <> <Chip tone="sample">Sample</Chip></>}
+              </Small>
+            </div>
+          ) : null}
         </Field>
         {isForm && copyResult === "notCopied" && (
           <Notice>

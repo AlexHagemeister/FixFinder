@@ -33,7 +33,7 @@ The message about one problem that goes to the responsible party. FixFinder draf
 _Avoid_: ticket, complaint, request, submission
 
 **Report text**:
-The body of the report, saying what the problem is and where. FixFinder drafts it, and the user can edit it before submitting.
+The body of the report, saying what the problem is and where. For a report that goes out by email or an online portal, FixFinder's report drafter writes it; for other reporting channels, or when the drafter can't write one, it is a short sentence naming the problem and the location. The user can edit it before submitting, and their own text is never replaced by a draft.
 _Avoid_: description, message, body
 
 ## Who fixes it
@@ -156,7 +156,7 @@ The screen FixFinder shows when the user denies location. It says FixFinder need
 The screen FixFinder shows right after the photo is taken, and the one it works on. While FixFinder works, it shows the photo, "Working on your report", and one step each for reading the photo, pinning down the location, and finding who is responsible, each with a mark for where it stands (waiting, running, done, or failed); the description shows under its step as soon as it is in, with Edit beside it. The lookup starts on its own once the description and location are in, with them as Result shows them. Once there is an answer, the photo fills the top and the Result details panel rises over its lower edge: the description as its headline, with Edit, then the location with its map preview and Change, then the responsible party with its source. If the lookup fails, the Responsible party field says so with a notice and Try again, or with a notice that FixFinder covers Berkeley only for now if the location is outside Berkeley. After the lookup, editing the description looks up the responsible party again; drafting waits for that, and if it fails, Result keeps the earlier answer with a notice and Try again. Picking a new location on Change location looks it up again from scratch, since the earlier answer was for another place. When reading the photo doesn't work, its step says so with a notice, and Result offers Retake photo or Try again, and Describe it yourself. Cancel goes back to Home until there is an answer; then the photo carries Retake photo, which opens the camera for a new report, and the bottom holds Draft the report, which opens Check the report, and Done for now, which goes back to Home. Tapping the photo opens the photo viewer.
 
 **Check the report**:
-The screen after Result where the user reviews who the report goes to (with its source and reporting channel), the photo, the description, the location, and the drafted report text, and edits the report text before submitting. Its button at the bottom sends the report the way the reporting channel takes it: Submit by email opens the user's mail app, and Copy and open the form starts the portal handoff.
+The screen after Result where the user reviews who the report goes to (with its source and reporting channel), the photo, the description, the location, and the drafted report text, and edits the report text before submitting. While the report drafter is still writing, the report text field shows a "Writing the report" step in place of the box, and the button at the bottom is off; when the drafter couldn't write one, the short sentence shows with a line saying so. Its button at the bottom sends the report the way the reporting channel takes it: Submit by email opens the user's mail app, and Copy and open the form starts the portal handoff.
 
 **Portal handoff**:
 What Check the report does when the reporting channel is an online portal, since FixFinder can't fill in or submit another site's form. Copy and open the form copies the report text, with the location written in, and opens the responsible party's form in a new tab. The button is a real link to the form, so a phone doesn't block it as a pop-up. Numbered steps say what is left to do there, and a Copy button beside the report text copies it again. When the party's page needs something of its own before the form (a tap, a choice, a scroll past a menu), one step says so in the page's own words; the routing table holds it. Back in FixFinder, a sheet asks "Did you submit the form?": Yes opens Sent, and Not yet keeps the report text and the button.
@@ -166,7 +166,7 @@ _Avoid_: redirect, deep link, autofill
 The screen shown after the user confirms they sent the report by email or submitted it on the responsible party's online portal. It confirms who the report went to and how, and saves the report to My activity: signed in, it is already saved; signed out, Save to My activity opens the sign-in prompt. A report filed from a rabble also shows in the rabble's Reports. When FixFinder can't reach its data, Sent says the report went out but couldn't be saved.
 
 **Sample chip**:
-The small grey "Sample" chip beside an answer that came from the stand-in (`bun run dev` only), not from FixFinder's real AI step: the responsible party on Result, and the "Sent to" heading on Sent. The description carries none, since "Here is what FixFinder found" already says whose it is. It is the only Sample chip: everything from the shared demo data is real data and carries none.
+The small grey "Sample" chip beside an answer that came from the stand-in (`bun run dev` only), not from FixFinder's real AI step: the responsible party on Result, the report text's "Drafted by FixFinder" label on Check the report, and the "Sent to" heading on Sent. The description carries none, since "Here is what FixFinder found" already says whose it is. It is the only Sample chip: everything from the shared demo data is real data and carries none.
 _Avoid_: placeholder result (the note it replaced)
 
 **Your edit chip**:
@@ -176,8 +176,12 @@ The small chip beside the description on Result marked "Your edit" after the use
 The AI step that reads the photo and suggests the description, or says it couldn't tell what the problem is. It runs in the Worker (`POST /api/describe-photo`). "Can't reach the photo reader" covers no connection, no answer in time, and the photo reader refusing a call to protect the budget.
 _Avoid_: classifier, vision model, image AI
 
+**Report drafter**:
+The AI step that writes the report text from what FixFinder found: the description, the location's name, the responsible party, and whether it goes out by email or an online portal. It runs in the Worker (`POST /api/draft-report`), without the photo, once the lookup answers, and only for reports that go out by email or an online portal. A draft that adds a placeholder, a sign-off, a claim that the photo is attached, or rewords the location is thrown out, and Check the report shows the short sentence instead.
+_Avoid_: writer, generator, composer
+
 **Stand-in**:
-A part of FixFinder that answers with made-up but realistic output instead of doing the real work, so the team can build without spending the AI budget. `bun run dev` uses the stand-in photo reader and the stand-in lookup, and the live app uses the real ones.
+A part of FixFinder that answers with made-up but realistic output instead of doing the real work, so the team can build without spending the AI budget. `bun run dev` uses the stand-in photo reader, the stand-in lookup, and the stand-in report drafter, and the live app uses the real ones.
 _Avoid_: mock (that means a test double), fake, dummy
 
 **Test mode**:

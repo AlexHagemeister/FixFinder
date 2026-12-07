@@ -4,6 +4,7 @@ import { phoneWillNotAskAgain } from "../location/permission.ts";
 import { findLocation, type FoundLocation } from "../location/location-detail.ts";
 import { getPosition, PositionError, type Position } from "../location/position.ts";
 import { describePhoto } from "../lookup/describe-photo.ts";
+import { draftReport, takesDraft } from "../lookup/draft-report.ts";
 import { readablePhoto } from "../lookup/readable-photo.ts";
 import { lookup, type LookupResponse, type OutsideBerkeley } from "../lookup/lookup.ts";
 import {
@@ -437,6 +438,39 @@ export function ReportFlow() {
   const tryLookupAgain = useCallback(() => {
     if (description && place) lookUp(description.text, place);
   }, [description, place, lookUp]);
+
+  // Once there is an answer, FixFinder's AI writes the report text from what Result shows (issue #150), so it is
+  // usually ready by the time the user taps Draft the report. Only reports that go out as written text get a draft.
+  // A new answer, an edited description, or a new location writes it again; while a lookup again runs it waits for the
+  // answer that run brings. A draft that comes back after a newer one started is dropped, and text the user has edited
+  // always wins over a draft (resolveReportText).
+  const draftRef = useRef<string | null>(null);
+  const placeName = place?.location ?? null;
+  const draftKey = state.draft?.key;
+  useEffect(() => {
+    const result = state.result;
+    if (!result || !description || !takesDraft(result.channel.kind, result.emergency)) {
+      if (draftKey !== undefined) {
+        draftRef.current = null;
+        setState((current) => ({ ...current, draft: undefined }));
+      }
+      return;
+    }
+    if (state.recheck === "running") return;
+    const key = JSON.stringify([description.text, placeName, result.responsibleParty, result.channel.id]);
+    if (draftKey === key) return;
+    draftRef.current = key;
+    setState((current) => ({ ...current, draft: { status: "writing", key } }));
+    const channel = result.channel.kind;
+    void draftReport({ description: description.text, location: placeName, responsibleParty: result.responsibleParty, channel })
+      .then((draft) => {
+        if (draftRef.current !== key) return;
+        setState((current) => ({
+          ...current,
+          draft: draft ? { status: "done", key, reportText: draft.reportText, sample: draft.sample } : { status: "failed", key },
+        }));
+      });
+  }, [state.result, state.recheck, description, placeName, draftKey]);
 
   const setReportText = useCallback((text: string) => {
     setState((current) => ({ ...current, reportText: text }));

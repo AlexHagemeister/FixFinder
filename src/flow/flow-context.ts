@@ -36,6 +36,32 @@ export function buildDefaultReportText(
   return photoAttached ? `${description} ${where}. Photo attached.` : `${description} ${where}.`;
 }
 
+/**
+ * Where FixFinder's AI draft of the report text stands (issue #150). `key` names the description, location, and
+ * answer it was written for, so a draft for an earlier answer is never shown for a later one. Unset when the report
+ * gets no draft: no answer yet, or a reporting channel that takes no written text.
+ */
+export type ReportDraft =
+  | { status: "writing"; key: string }
+  | { status: "done"; key: string; reportText: string; sample: boolean }
+  | { status: "failed"; key: string };
+
+/**
+ * The report text Check the report shows and sends: the user's own edit first, then FixFinder's AI draft once it is
+ * in, then the simple sentence. A draft never replaces text the user has edited.
+ */
+export function resolveReportText(
+  reportText: string | null,
+  draft: ReportDraft | undefined,
+  description: string,
+  location: FoundLocation | null,
+  options: { photoAttached?: boolean } = {},
+): string {
+  if (reportText !== null) return reportText;
+  if (draft?.status === "done") return draft.reportText;
+  return buildDefaultReportText(description, location, options);
+}
+
 /** The description FixFinder suggests from the photo, like "Overflowing trash can". */
 export interface PhotoDescription {
   text: string;
@@ -71,6 +97,8 @@ export interface FlowState {
   description: PhotoDescription | null;
   /** The user-edited report text on Check the report, or null until the user edits it. */
   reportText: string | null;
+  /** FixFinder's AI draft of the report text, written once the lookup answers. See `resolveReportText`. */
+  draft?: ReportDraft;
   /** Set when the photo step did not work. Result then offers next steps instead of carrying on. */
   photoProblem: PhotoProblem | null;
   result: LookupResponse | null;

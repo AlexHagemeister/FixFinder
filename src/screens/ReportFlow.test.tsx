@@ -8,6 +8,7 @@ import { reloadPage } from "../flow/reload.ts";
 import { clearPhoto, loadPhoto, SAVED_PHOTO_MAX_AGE_MS, savePhoto, type SavedPhoto } from "../flow/saved-photo.ts";
 import { reverseGeocode, type ReverseGeocode } from "../location/nominatim.ts";
 import { describePhoto } from "../lookup/describe-photo.ts";
+import { draftReport } from "../lookup/draft-report.ts";
 import { lookup, type LookupResponse } from "../lookup/lookup.ts";
 import { routes } from "../routes.tsx";
 import { fakeAudio } from "../test/fake-audio.ts";
@@ -46,6 +47,10 @@ vi.mock("leaflet", () => ({
 vi.mock("../lookup/lookup.ts", () => ({ lookup: vi.fn() }));
 // The photo reader is a paid AI call, so tests answer for it.
 vi.mock("../lookup/describe-photo.ts", () => ({ describePhoto: vi.fn() }));
+vi.mock("../lookup/draft-report.ts", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../lookup/draft-report.ts")>()),
+  draftReport: vi.fn(),
+}));
 vi.mock("../flow/timing.ts", () => ({ STEP_MIN_MS: 0, FOUND_HOLD_MS: 0 }));
 // Place names come from Nominatim over the network, so tests answer for it.
 vi.mock("../location/nominatim.ts", () => ({ reverseGeocode: vi.fn() }));
@@ -203,6 +208,10 @@ beforeEach(() => {
   vi.mocked(lookup).mockResolvedValue(SAMPLE);
   vi.mocked(describePhoto).mockReset();
   vi.mocked(describePhoto).mockResolvedValue({ outcome: "described", description: DESCRIPTION.text, sample: false });
+  // Most tests check the screens around the report text, so FixFinder's AI can't write a draft and the simple sentence
+  // shows. The "AI draft" tests set what it writes.
+  vi.mocked(draftReport).mockReset();
+  vi.mocked(draftReport).mockResolvedValue(null);
   vi.mocked(reverseGeocode).mockReset();
   vi.mocked(reverseGeocode).mockResolvedValue(SHATTUCK);
   vi.mocked(savePhoto).mockReset();
@@ -1570,7 +1579,7 @@ describe("Check the report", () => {
     expect(screen.getByLabelText("Report text")).toHaveValue("Custom wording from user.");
   });
 
-  it("opens a mailto draft to example.com, lets Not yet keep edits, and Yes open Sent", async () => {
+  it("opens a mailto draft to the real address, lets Not yet keep edits, and Yes open Sent", async () => {
     vi.mocked(lookup).mockResolvedValue(EMAIL_SAMPLE);
     const router = await reachResult();
 
@@ -1594,7 +1603,8 @@ describe("Check the report", () => {
     const decoded = decodeURIComponent(mailtoUrl);
     expect(decoded).toContain("Overflowing trash can — 2160 Shattuck Avenue, Berkeley");
     expect(decoded).toContain("Edited email body before submit.");
-    expect(decoded).toContain("Berkeley Public Works");
+    // The body is the report text alone, with no "Responsible party:" line naming the agency it goes to (issue #150).
+    expect(decoded).not.toContain("Responsible party:");
 
     const sheet = await screen.findByRole("dialog", { name: "Did you send the email?" });
     expect(screen.queryByRole("status")).not.toBeInTheDocument();
@@ -1808,6 +1818,124 @@ describe("Check the report", () => {
     expect(screen.getByRole("alert")).toHaveTextContent(
       "Your report was not sent. Sending isn't built yet, so nothing left your phone.",
     );
+  });
+});
+
+// FixFinder's AI writes the report text once the lookup answers (issue #150).
+describe("FixFinder's AI draft", () => {
+  async function reachResult() {
+    const geo = stubGeolocation();
+    const router = await renderAt("/");
+    await takePhoto();
+    await vi.waitFor(() => expect(geo.getCurrentPosition).toHaveBeenCalledTimes(1));
+    geo.allow();
+    await lookupStarts();
+    await findAnswer();
+    return router;
+  }
+
+  const AI_TEXT =
+    "Hello,\n\nThe trash can at 2160 Shattuck Avenue, Berkeley is overflowing. Could you please empty it? I have a photo of it.\n\nThank you.";
+
+  /** A draft that waits until the test lets it through, so the test can look at the screen while FixFinder writes. */
+  function heldDraft() {
+    let release!: (text: string | null) => void;
+    const draft = new Promise<{ reportText: string; sample: boolean } | null>((resolve) => {
+      release = (text) => resolve(text === null ? null : { reportText: text, sample: false });
+    });
+    return { draft, release };
+  }
+
+  it("says it is writing, keeps the button off until the draft is in, then shows it labeled and sends it", async () => {
+    vi.mocked(lookup).mockResolvedValue(EMAIL_SAMPLE);
+    const held = heldDraft();
+    vi.mocked(draftReport).mockReturnValue(held.draft);
+    await reachResult();
+
+    // It was asked with what Result shows, as soon as the lookup answered.
+    expect(draftReport).toHaveBeenCalledWith({
+      description: "Overflowing trash can",
+      location: "2160 Shattuck Avenue, Berkeley",
+      responsibleParty: "Berkeley Public Works",
+      channel: "email",
+    });
+
+    fireEvent.click(screen.getByRole("button", { name: "Draft the report" }));
+    await screen.findByRole("heading", { name: "Check the report" });
+    expect(screen.getByRole("list", { name: "Writing the report" })).toBeInTheDocument();
+    expect(screen.queryByLabelText("Report text")).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Submit by email" })).toBeDisabled();
+
+    await act(async () => held.release(AI_TEXT));
+    expect(screen.getByLabelText("Report text")).toHaveValue(AI_TEXT);
+    expect(screen.getByText("Drafted by FixFinder")).toBeInTheDocument();
+    expect(screen.queryByText("Sample")).not.toBeInTheDocument();
+    expect(screen.queryByText(/couldn’t write a fuller draft/)).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Submit by email" }));
+    const body = decodeURIComponent(vi.mocked(openMailto).mock.calls[0][0].split("&body=")[1]!);
+    expect(body).toBe(AI_TEXT);
+  });
+
+  it("falls back to the simple sentence and says so when FixFinder can't write a draft", async () => {
+    vi.mocked(lookup).mockResolvedValue(EMAIL_SAMPLE);
+    await reachResult();
+
+    fireEvent.click(screen.getByRole("button", { name: "Draft the report" }));
+    expect(await screen.findByLabelText("Report text")).toHaveValue("Overflowing trash can at 2160 Shattuck Avenue, Berkeley.");
+    expect(screen.getByText(/FixFinder couldn’t write a fuller draft, so this is the short version/)).toBeInTheDocument();
+    expect(screen.queryByText("Drafted by FixFinder")).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Submit by email" })).toBeEnabled();
+  });
+
+  it("marks a draft from the stand-in with the Sample chip", async () => {
+    vi.mocked(lookup).mockResolvedValue(EMAIL_SAMPLE);
+    vi.mocked(draftReport).mockResolvedValue({ reportText: AI_TEXT, sample: true });
+    await reachResult();
+
+    fireEvent.click(screen.getByRole("button", { name: "Draft the report" }));
+    expect(await screen.findByLabelText("Report text")).toHaveValue(AI_TEXT);
+    expect(screen.getByText("Sample")).toBeInTheDocument();
+  });
+
+  it("writes again after a description edit, drops the older draft, and never replaces the user's own text", async () => {
+    vi.mocked(lookup).mockResolvedValue(EMAIL_SAMPLE);
+    const first = heldDraft();
+    vi.mocked(draftReport).mockReturnValueOnce(first.draft).mockResolvedValueOnce({ reportText: "Second draft about the damaged bin at 2160 Shattuck Avenue, Berkeley.", sample: false });
+    await reachResult();
+
+    // The description changes before the first draft is in, so that draft is for a report the user no longer has.
+    fireEvent.click(screen.getByRole("button", { name: "Edit description" }));
+    fireEvent.change(screen.getByLabelText("Description"), { target: { value: "Damaged trash bin" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    const draftButton = screen.getByRole("button", { name: "Draft the report" });
+    await vi.waitFor(() => expect(draftButton).toBeEnabled());
+    await vi.waitFor(() => expect(draftReport).toHaveBeenCalledTimes(2));
+    expect(vi.mocked(draftReport).mock.calls[1]![0].description).toBe("Damaged trash bin");
+    await act(async () => first.release("First draft, for the old description."));
+
+    fireEvent.click(draftButton);
+    const field = await screen.findByLabelText("Report text");
+    expect(field).toHaveValue("Second draft about the damaged bin at 2160 Shattuck Avenue, Berkeley.");
+
+    // The user's own text stays, even when a later edit on Result writes a new draft.
+    vi.mocked(draftReport).mockResolvedValue({ reportText: "Third draft at 2160 Shattuck Avenue, Berkeley.", sample: false });
+    fireEvent.change(field, { target: { value: "My own words." } });
+    fireEvent.click(screen.getByRole("button", { name: "Back to the guess" }));
+    await findAnswer();
+    fireEvent.click(screen.getByRole("button", { name: "Edit description" }));
+    fireEvent.change(screen.getByLabelText("Description"), { target: { value: "Broken trash bin" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    await vi.waitFor(() => expect(draftReport).toHaveBeenCalledTimes(3));
+    await vi.waitFor(() => expect(screen.getByRole("button", { name: "Draft the report" })).toBeEnabled());
+    fireEvent.click(screen.getByRole("button", { name: "Draft the report" }));
+    expect(await screen.findByLabelText("Report text")).toHaveValue("My own words.");
+  });
+
+  it("writes no draft for a reporting channel that takes no written text", async () => {
+    vi.mocked(lookup).mockResolvedValue({ ...SAMPLE, channel: { id: "berkeley-311-phone", kind: "phone", value: "(510) 981-2489" } });
+    await reachResult();
+    expect(draftReport).not.toHaveBeenCalled();
   });
 });
 

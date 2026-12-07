@@ -3,7 +3,7 @@ import { Navigate, useLocation, useNavigate } from "react-router";
 import { photoIdFromPath } from "../data/client.ts";
 import type { RecordReportRequest } from "../data/types.ts";
 import { testModeLine } from "../flow/email-report.ts";
-import { buildDefaultReportText, useReportFlow } from "../flow/flow-context.ts";
+import { resolveReportText, useReportFlow } from "../flow/flow-context.ts";
 import { portalTestModeLine } from "../flow/portal-handoff.ts";
 import { useRabbleSession } from "../rabbles/RabbleSession.tsx";
 import { reportAction } from "../signin/actions.ts";
@@ -80,7 +80,7 @@ function homeAfterSent(reportId: string | undefined): { state: HomeEntry } | und
 const celebrated = new Set<string>();
 
 function SentNow() {
-  const { photo, location, correctedLocation, description, result, rabbleReport, reportText } = useReportFlow();
+  const { photo, location, correctedLocation, description, result, rabbleReport, reportText, draft } = useReportFlow();
   const { filedReports, findItem, live, refusal } = useRabbleSession();
   const { needed, guard } = useSignIn();
   const navigate = useNavigate();
@@ -116,8 +116,7 @@ function SentNow() {
 
   function save() {
     if (!photo || !result || !description) return;
-    const text = entry?.reportText ?? reportText
-      ?? buildDefaultReportText(description.text, shownLocation, { photoAttached: false });
+    const text = entry?.reportText ?? resolveReportText(reportText, draft, description.text, shownLocation, { photoAttached: false });
     const action = reportAction({
       id: reportId,
       ...(rabbleReport ? { problemId: rabbleReport.rabbleId } : {}),
