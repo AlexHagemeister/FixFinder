@@ -68,6 +68,8 @@ export function CheckReport() {
   const writing = draft?.status === "writing" && reportText === null;
   const drafted = draft?.status === "done";
   const draftFailed = draft?.status === "failed" && reportText === null;
+  // The Sample chip marks the stand-in's own words, so it goes once the user edits them.
+  const sampleDraft = draft?.status === "done" && draft.sample && reportText === null;
   const testMode = isEmail ? testModeLine("check", result.channel.value) : isForm ? portalTestModeLine("check") : null;
   const copyNow = () => copyText(portalClipboardText(shownText, shownLocation?.location ?? null));
 
@@ -229,7 +231,7 @@ export function CheckReport() {
               // FixFinder wrote this draft, and the screen says so where the text is (labeling AI output). A draft from
               // the stand-in carries the Sample chip, as every stand-in answer does.
               <span className="ui-small">
-                Drafted by FixFinder{draft?.status === "done" && draft.sample && <> <Chip tone="sample">Sample</Chip></>}
+                Drafted by FixFinder{sampleDraft && <> <Chip tone="sample">Sample</Chip></>}
               </span>
             ) : undefined
           }
@@ -259,7 +261,7 @@ export function CheckReport() {
             <div className="drafted-note">
               <Small>
                 Drafted by FixFinder. Edit anything before you submit.
-                {draft?.status === "done" && draft.sample && <> <Chip tone="sample">Sample</Chip></>}
+                {sampleDraft && <> <Chip tone="sample">Sample</Chip></>}
               </Small>
             </div>
           ) : null}

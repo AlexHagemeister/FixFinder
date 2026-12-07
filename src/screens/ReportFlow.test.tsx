@@ -1897,6 +1897,9 @@ describe("FixFinder's AI draft", () => {
     fireEvent.click(screen.getByRole("button", { name: "Draft the report" }));
     expect(await screen.findByLabelText("Report text")).toHaveValue(AI_TEXT);
     expect(screen.getByText("Sample")).toBeInTheDocument();
+    // Once the user edits it, the words are theirs and no longer the stand-in's.
+    fireEvent.change(screen.getByLabelText("Report text"), { target: { value: "My own words." } });
+    expect(screen.queryByText("Sample")).not.toBeInTheDocument();
   });
 
   it("writes again after a description edit, drops the older draft, and never replaces the user's own text", async () => {
