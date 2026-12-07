@@ -32,3 +32,9 @@ coverage/
 # The stage for the presentation plays the video from Alex's course folder
 deck/media
 deck/Team08_Presentation.pdf
+
+# Video build: media and renders live outside the repo
+video/media
+video/renders/
+video/snapshots/
+video/.hyperframes/
