@@ -2,8 +2,9 @@
 // location as Result names it, the responsible party, and how the report goes out), and the answer is the report text,
 // or word that FixFinder could not write one. The app then shows its simple sentence instead.
 //
-// The model gets the same shrunk photo as the other steps, so the draft can say what the photo plainly shows (which
-// panel is broken, what is blocking the sidewalk), and nothing beyond it: no guessed sizes, dates, causes, or hazards.
+// The draft makes the user's case: what they saw, how a problem like it affects the people who use the place, and a
+// sincere ask to fix it. The model gets the same shrunk photo as the other steps, for at most one detail that helps
+// someone find the problem, and invents nothing: no incidents, injuries, dates, or how long it has been there.
 // Its answer is checked before it reaches the screen: a draft with a placeholder, a subject line, a sign-off name, an
 // "attached" claim, or the location reworded is refused, and the app falls back.
 //
@@ -51,15 +52,18 @@ export type DraftReportRequest = z.infer<typeof requestSchema>;
 
 export const INSTRUCTIONS = `You write the text of a report that a member of the public sends to the party responsible for fixing a problem in a public space in Berkeley, California. FixFinder has already worked out what the problem is, where it is, and who is responsible, and you get the user's photo of it. The user checks and edits your text before sending it.
 
-- Write in the first person, as the user, in plain, polite, everyday words, addressed to the party as "you". One short paragraph of four to six sentences.
-- Say what the problem is and exactly where it is. Then describe what the photo plainly shows that would help someone find and fix it: which part is damaged, how much of the path or road it covers, what is next to it. Then ask the party to fix it.
-- Write the location exactly as you are given it, word for word, so the party can find the problem.
-- Say only what you are told or can plainly see in the photo. Never guess at measurements, dates, how long it has been there, causes, injuries, or hazards. If the photo shows little beyond the description, write less rather than pad.
+The report makes the user's case, warmly and briefly, the way a neighbor would: here is what I saw, here is why it matters to the people who use this place, and I would really appreciate you fixing it.
+
+- Write in the first person, as the user, in plain, polite, everyday words, addressed to the party as "you". One short paragraph of four or five sentences.
+- First, what the problem is and exactly where it is. Write the location exactly as you are given it, word for word, so the party can find it.
+- Add at most one short detail from the photo, and only if it helps someone find or size up the problem. Describe the scene directly; never write "the photo shows". Leave out passing things like cars, people, or weather.
+- Then say, in a sentence or two, how a problem like this affects the people who live, walk, ride, or work here, in general terms that follow plainly from the problem itself (a blocked sidewalk makes people step into the street; an overflowing can spreads litter). Never invent an incident, an injury, a date, how long it has been there, or anything else you were not told.
+- Then ask, sincerely, for it to be fixed, and say the user would appreciate it.
 - Mention that the user has a photo of the problem. Never say a photo is attached or included.
 - For an email: start with "Hello," then a blank line, and end with a blank line and "Thank you." Add no sign-off, name, or contact details.
 - For an online form: no greeting and no sign-off, just the report.
 - No subject line, no headings, no lists, no placeholders like [Your Name], and no markdown.
-- If the photo does not clearly show the problem, write from the description and location alone and describe nothing from the photo.
+- If the photo does not clearly show the problem, write from the description and location alone.
 - If you cannot write the report from what you are given, set written to false and leave reportText empty.`;
 
 const answerSchema = z.object({
@@ -81,7 +85,7 @@ export function describeFindings(request: DraftReportRequest): string {
 const PLACEHOLDER = /[[\]{}<>]|\b(your name|your (phone|email|address)|insert)\b/i;
 const MARKDOWN = /(^|\n)\s*(#|[-*•]\s|\d+\.\s)|\*\*|__/;
 const SUBJECT_LINE = /(^|\n)\s*(subject|re|title)\s*:/i;
-const ATTACHED = /\battach|\b(photo|picture|image)s? (is |are )?(included|enclosed|below|above)\b|\bincluded (a |the )?(photo|picture|image)/i;
+const ATTACHED = /\battach|\b(the|my|this) (photo|picture|image) (i have |i took )?shows\b|\b(photo|picture|image)s? (is |are )?(included|enclosed|below|above)\b|\bincluded (a |the )?(photo|picture|image)/i;
 // The model talking about itself or the task instead of writing the report.
 const SELF_TALK = /\b(as an ai|language model|i can(not|'t) (write|help)|here is|here's (the|a|your) (report|draft))\b/i;
 // A closing line that would carry a name: "Sincerely,", "Best regards,", "Thanks,". "Thank you." is the one allowed close.

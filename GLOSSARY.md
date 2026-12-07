@@ -177,7 +177,7 @@ The AI step that reads the photo and suggests the description, or says it couldn
 _Avoid_: classifier, vision model, image AI
 
 **Report drafter**:
-The AI step that writes the report text from the photo and what FixFinder found: the description, the location's name, the responsible party, and whether it goes out by email or an online portal. It may describe what the photo plainly shows, and nothing it would have to guess. It runs in the Worker (`POST /api/draft-report`) once the lookup answers, and only for reports that go out by email or an online portal. A draft that adds a placeholder, a sign-off, a claim that the photo is attached, or rewords the location is thrown out, and Check the report shows the short sentence instead.
+The AI step that writes the report text from the photo and what FixFinder found: the description, the location's name, the responsible party, and whether it goes out by email or an online portal. It makes the user's case: what they saw, how a problem like it affects the people who use the place, and a sincere ask to fix it, with at most one detail from the photo and nothing it would have to guess. It runs in the Worker (`POST /api/draft-report`) once the lookup answers, and only for reports that go out by email or an online portal. A draft that adds a placeholder, a sign-off, a claim that the photo is attached, or rewords the location is thrown out, and Check the report shows the short sentence instead.
 _Avoid_: writer, generator, composer
 
 **Stand-in**:

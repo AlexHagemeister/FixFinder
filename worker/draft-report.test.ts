@@ -94,6 +94,9 @@ describe("cleanReport", () => {
     expect(cleanReport(GOOD.replace("I have a photo of it if that helps.", "A photo is attached."), LOCATION)).toBeNull();
     expect(cleanReport(GOOD.replace("I have a photo of it if that helps.", "I've attached a photo."), LOCATION)).toBeNull();
     expect(cleanReport(GOOD.replace("I have a photo of it if that helps.", "The photo is included below."), LOCATION)).toBeNull();
+    // "The photo shows" reads as if the party has the photo, which FixFinder can't promise.
+    expect(cleanReport(GOOD.replace("I have a photo of it if that helps.", "The photo shows trash on the sidewalk."), LOCATION)).toBeNull();
+    expect(cleanReport(GOOD.replace("I have a photo of it if that helps.", "The photo I have shows trash on the sidewalk."), LOCATION)).toBeNull();
     expect(cleanReport(GOOD, LOCATION)).toContain("I have a photo of it");
   });
 
