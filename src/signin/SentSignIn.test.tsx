@@ -19,7 +19,7 @@ vi.mock("leaflet", () => ({
 }));
 vi.mock("../lookup/lookup.ts", () => ({ lookup: vi.fn() }));
 vi.mock("../lookup/describe-photo.ts", () => ({ describePhoto: vi.fn() }));
-vi.mock("../flow/timing.ts", () => ({ STEP_MIN_MS: 0 }));
+vi.mock("../flow/timing.ts", () => ({ STEP_MIN_MS: 0, FOUND_HOLD_MS: 0 }));
 vi.mock("../location/nominatim.ts", () => ({ reverseGeocode: vi.fn() }));
 vi.mock("../flow/saved-photo.ts", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../flow/saved-photo.ts")>()),

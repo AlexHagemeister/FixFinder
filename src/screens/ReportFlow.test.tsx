@@ -46,7 +46,7 @@ vi.mock("leaflet", () => ({
 vi.mock("../lookup/lookup.ts", () => ({ lookup: vi.fn() }));
 // The photo reader is a paid AI call, so tests answer for it.
 vi.mock("../lookup/describe-photo.ts", () => ({ describePhoto: vi.fn() }));
-vi.mock("../flow/timing.ts", () => ({ STEP_MIN_MS: 0 }));
+vi.mock("../flow/timing.ts", () => ({ STEP_MIN_MS: 0, FOUND_HOLD_MS: 0 }));
 // Place names come from Nominatim over the network, so tests answer for it.
 vi.mock("../location/nominatim.ts", () => ({ reverseGeocode: vi.fn() }));
 // jsdom has no IndexedDB and cannot reload a page, so the saved photo and the reload are stand-ins too.

@@ -33,6 +33,7 @@ import {
   useArrival,
   useMorph,
 } from "../ui/index.ts";
+import { FOUND_HOLD_MS } from "../flow/timing.ts";
 import { PhotoInput } from "./PhotoInput.tsx";
 import { ChangeLocation } from "./ChangeLocation.tsx";
 import { LocationMapPreview } from "./LocationMapPreview.tsx";
@@ -201,12 +202,22 @@ export function Result() {
   // step work before the answer replaces it (Nielsen 1, VISION invariant 7). Not when Result opens on the answer again,
   // and not for a lookup again after an edit, which keeps the answer it had. A lookup from scratch at a new location
   // (Change location) finds again, so it plays again.
+  // The answer then waits out FOUND_HOLD_MS too, from the moment the step turns green, so the user can read who it found.
   const foundNow = arrival("found", found);
-  const [answerOpened, setAnswerOpened] = useState(false);
-  if (!found && answerOpened) setAnswerOpened(false);
-  const holdingSteps = foundNow && !answerOpened;
+  const [stepSettled, setStepSettled] = useState(false);
+  const [heldLongEnough, setHeldLongEnough] = useState(false);
+  if (!found && (stepSettled || heldLongEnough)) {
+    setStepSettled(false);
+    setHeldLongEnough(false);
+  }
+  // A hold of 0 (as in tests) waits only for the step.
+  const holdingSteps = foundNow && !(stepSettled && (heldLongEnough || FOUND_HOLD_MS <= 0));
   useEffect(() => {
-    if (foundNow) playCue("found");
+    if (!foundNow) return;
+    playCue("found");
+    if (FOUND_HOLD_MS <= 0) return;
+    const hold = setTimeout(() => setHeldLongEnough(true), FOUND_HOLD_MS);
+    return () => clearTimeout(hold);
   }, [foundNow]);
 
   // Until FixFinder has the description and the location, and the lookup has an answer or has failed, Result shows
@@ -324,7 +335,7 @@ export function Result() {
         <Title>Working on your report</Title>
         <StepList
           label="Steps"
-          onSettled={holdingSteps ? () => setAnswerOpened(true) : undefined}
+          onSettled={holdingSteps ? () => setStepSettled(true) : undefined}
           steps={[
             {
               title: rabbleReport ? "Using the rabble’s description" : STEP_COPY.photo.working,
