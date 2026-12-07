@@ -449,7 +449,7 @@ export function ReportFlow() {
   const draftKey = state.draft?.key;
   useEffect(() => {
     const result = state.result;
-    if (!result || !description || !takesDraft(result.channel.kind, result.emergency)) {
+    if (!result || !description || !photo || !takesDraft(result.channel.kind, result.emergency)) {
       if (draftKey !== undefined) {
         draftRef.current = null;
         setState((current) => ({ ...current, draft: undefined }));
@@ -462,7 +462,13 @@ export function ReportFlow() {
     draftRef.current = key;
     setState((current) => ({ ...current, draft: { status: "writing", key } }));
     const channel = result.channel.kind;
-    void draftReport({ description: description.text, location: placeName, responsibleParty: result.responsibleParty, channel })
+    void draftReport({
+      photo: photo.file,
+      description: description.text,
+      location: placeName,
+      responsibleParty: result.responsibleParty,
+      channel,
+    })
       .then((draft) => {
         if (draftRef.current !== key) return;
         setState((current) => ({
@@ -470,7 +476,7 @@ export function ReportFlow() {
           draft: draft ? { status: "done", key, reportText: draft.reportText, sample: draft.sample } : { status: "failed", key },
         }));
       });
-  }, [state.result, state.recheck, description, placeName, draftKey]);
+  }, [state.result, state.recheck, description, photo, placeName, draftKey]);
 
   const setReportText = useCallback((text: string) => {
     setState((current) => ({ ...current, reportText: text }));

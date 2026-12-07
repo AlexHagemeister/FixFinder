@@ -1,18 +1,18 @@
-// The report drafter (issue #150): POST /api/draft-report with what FixFinder found (the description, the location as
-// Result names it, the responsible party, and how the report goes out), and the answer is the report text, or word
-// that FixFinder could not write one. The app then shows its simple sentence instead.
+// The report drafter (issue #150): POST /api/draft-report with the photo and what FixFinder found (the description, the
+// location as Result names it, the responsible party, and how the report goes out), and the answer is the report text,
+// or word that FixFinder could not write one. The app then shows its simple sentence instead.
 //
-// The model gets text only, no photo: everything it may say is in what FixFinder already found, and the draft must claim
-// nothing more (no made-up sizes, dates, or hazards). Its answer is checked before it reaches the screen: a draft with a
-// placeholder, a subject line, a sign-off name, an "attached" claim, or the location reworded is refused, and the app
-// falls back.
+// The model gets the same shrunk photo as the other steps, so the draft can say what the photo plainly shows (which
+// panel is broken, what is blocking the sidewalk), and nothing beyond it: no guessed sizes, dates, causes, or hazards.
+// Its answer is checked before it reaches the screen: a draft with a placeholder, a subject line, a sign-off name, an
+// "attached" claim, or the location reworded is refused, and the app falls back.
 //
 // Like the other AI steps, the route is open to the internet and spends the team's OpenRouter credit, so it guards
 // itself before it calls the model: a size cap on the request, a per-minute limit, and the shared daily spend cap.
 
 import { generateText, Output, type LanguageModel } from "ai";
 import { z } from "zod";
-import { DAILY_SPEND_CAP_USD, spendTodayUsd, type DescribePhotoEnv } from "./describe-photo.ts";
+import { DAILY_SPEND_CAP_USD, MAX_PHOTO_BYTES, READABLE_PHOTO_TYPES, spendTodayUsd, type DescribePhotoEnv } from "./describe-photo.ts";
 import { openRouterModel } from "./model-calls.ts";
 import { MODELS } from "./models.ts";
 
@@ -28,17 +28,17 @@ export const OPERATION = "draftReport";
 export const DRAFTED_CHANNELS = ["email", "form"] as const;
 export type DraftedChannel = (typeof DRAFTED_CHANNELS)[number];
 
-/** A few short fields of text. Anything bigger is refused before it is read. */
-export const MAX_REQUEST_BYTES = 4_000;
+/** The photo plus a few short fields of text. Anything bigger is refused before it is read. */
+export const MAX_REQUEST_BYTES = MAX_PHOTO_BYTES + 10_000;
 
-/** How long the model gets to answer. The app gives up a little after this and shows its simple sentence. */
-export const MODEL_TIMEOUT_MS = 12_000;
+/** How long the model gets to answer. It reads a photo, so it gets as long as the photo reader. */
+export const MODEL_TIMEOUT_MS = 15_000;
 
 /**
  * The longest draft FixFinder shows. A few short sentences fit well under it, and it keeps an email's `mailto:` link
  * short enough for phones' mail apps.
  */
-export const MAX_REPORT_CHARS = 700;
+export const MAX_REPORT_CHARS = 1_000;
 const MIN_REPORT_CHARS = 30;
 
 const requestSchema = z.object({
@@ -49,16 +49,17 @@ const requestSchema = z.object({
 });
 export type DraftReportRequest = z.infer<typeof requestSchema>;
 
-export const INSTRUCTIONS = `You write the text of a short report that a member of the public sends to the party responsible for fixing a problem in a public space in Berkeley, California. FixFinder has already worked out what the problem is, where it is, and who is responsible. The user checks and edits your text before sending it.
+export const INSTRUCTIONS = `You write the text of a report that a member of the public sends to the party responsible for fixing a problem in a public space in Berkeley, California. FixFinder has already worked out what the problem is, where it is, and who is responsible, and you get the user's photo of it. The user checks and edits your text before sending it.
 
-- Write in the first person, as the user, in plain, polite, everyday words. Three or four short sentences.
-- Say what the problem is and exactly where it is, then ask the party to fix it.
+- Write in the first person, as the user, in plain, polite, everyday words, addressed to the party as "you". One short paragraph of four to six sentences.
+- Say what the problem is and exactly where it is. Then describe what the photo plainly shows that would help someone find and fix it: which part is damaged, how much of the path or road it covers, what is next to it. Then ask the party to fix it.
 - Write the location exactly as you are given it, word for word, so the party can find the problem.
-- Use only the facts you are given. Never add sizes, dates, how long it has been there, causes, injuries, or hazards that you were not told about.
-- You may say the user has a photo of the problem. Never say a photo is attached or included.
-- For an email: start with "Hello," on its own line and end with "Thank you." Add no sign-off, name, or contact details.
+- Say only what you are told or can plainly see in the photo. Never guess at measurements, dates, how long it has been there, causes, injuries, or hazards. If the photo shows little beyond the description, write less rather than pad.
+- Mention that the user has a photo of the problem. Never say a photo is attached or included.
+- For an email: start with "Hello," then a blank line, and end with a blank line and "Thank you." Add no sign-off, name, or contact details.
 - For an online form: no greeting and no sign-off, just the report.
 - No subject line, no headings, no lists, no placeholders like [Your Name], and no markdown.
+- If the photo does not clearly show the problem, write from the description and location alone and describe nothing from the photo.
 - If you cannot write the report from what you are given, set written to false and leave reportText empty.`;
 
 const answerSchema = z.object({
@@ -100,7 +101,11 @@ export function cleanReport(text: string, location: string | null): string | nul
     .replace(/\n{3,}/g, "\n\n")
     .trim()
     .replace(/^["“]+|["”]+$/g, "")
-    .trim();
+    .trim()
+    // An email's greeting and closing each stand apart with a blank line, as the instructions ask, even when the model
+    // leaves one out.
+    .replace(/^(Hello,)\n(?!\n)/, "$1\n\n")
+    .replace(/([^\n])\n(Thank you\.)$/, "$1\n\n$2");
   if (cleaned.length < MIN_REPORT_CHARS || cleaned.length > MAX_REPORT_CHARS) return null;
   if ([PLACEHOLDER, MARKDOWN, SUBJECT_LINE, ATTACHED, SELF_TALK, SIGN_OFF].some((pattern) => pattern.test(cleaned))) {
     return null;
@@ -110,11 +115,24 @@ export function cleanReport(text: string, location: string | null): string | nul
 }
 
 /** Asks `model` to write the report. Throws when the model fails or runs out of time. */
-export async function draftReport(model: LanguageModel, request: DraftReportRequest): Promise<DraftReportAnswer> {
+export async function draftReport(
+  model: LanguageModel,
+  photo: Uint8Array,
+  mediaType: string,
+  request: DraftReportRequest,
+): Promise<DraftReportAnswer> {
   const { output } = await generateText({
     model,
     system: INSTRUCTIONS,
-    messages: [{ role: "user", content: [{ type: "text", text: describeFindings(request) }] }],
+    messages: [
+      {
+        role: "user",
+        content: [
+          { type: "text", text: describeFindings(request) },
+          { type: "file", data: photo, mediaType },
+        ],
+      },
+    ],
     output: Output.object({ schema: answerSchema }),
     // A retry doubles the wait and the cost. The app shows its simple sentence instead.
     maxRetries: 0,
@@ -126,12 +144,41 @@ export async function draftReport(model: LanguageModel, request: DraftReportRequ
 
 const refuse = (status: number, reason: string) => Response.json({ error: reason }, { status });
 
+/** The request's parts, checked, or the response that refuses it. */
+async function readRequest(
+  request: Request,
+): Promise<{ photo: Uint8Array; mediaType: string; findings: DraftReportRequest } | Response> {
+  let form: FormData;
+  try {
+    form = await request.formData();
+  } catch {
+    return refuse(400, "Send the photo and what FixFinder found as a form.");
+  }
+  const photo = form.get("photo");
+  if (!(photo instanceof File) || photo.size === 0) return refuse(400, "Send a photo.");
+  if (photo.size > MAX_PHOTO_BYTES) return refuse(413, "That photo is too big.");
+  // A photo with no type is taken as a JPEG, as the photo reader does.
+  const mediaType = (photo.type || "image/jpeg").split(";")[0]!.trim().toLowerCase();
+  if (!READABLE_PHOTO_TYPES.includes(mediaType)) return refuse(415, "Send a JPEG, PNG, WebP, or GIF photo.");
+  const findings = form.get("findings");
+  if (typeof findings !== "string" || findings.length > 2_000) {
+    return refuse(400, "Send the description, location, responsible party, and channel.");
+  }
+  let parsed: DraftReportRequest;
+  try {
+    parsed = requestSchema.parse(JSON.parse(findings));
+  } catch {
+    return refuse(400, "Send the description, location, responsible party, and channel.");
+  }
+  return { photo: new Uint8Array(await photo.arrayBuffer()), mediaType, findings: parsed };
+}
+
 export async function handleDraftReport(request: Request, env: DraftReportEnv): Promise<Response> {
-  if (!(request.headers.get("Content-Type") ?? "").toLowerCase().startsWith("application/json")) {
-    return refuse(415, "Send what FixFinder found as JSON.");
+  if (!(request.headers.get("Content-Type") ?? "").toLowerCase().startsWith("multipart/form-data")) {
+    return refuse(415, "Send the photo and what FixFinder found as a form.");
   }
   const declared = Number(request.headers.get("Content-Length") ?? 0);
-  if (declared > MAX_REQUEST_BYTES) return refuse(413, "That request is too big.");
+  if (declared > MAX_REQUEST_BYTES) return refuse(413, "That photo is too big.");
 
   // Its own key on the photo reader's limiter: its own count of 20 a minute, with no new binding to set up.
   const { success } = await env.DESCRIBE_PHOTO_LIMITER.limit({ key: OPERATION });
@@ -141,19 +188,14 @@ export async function handleDraftReport(request: Request, env: DraftReportEnv): 
     return refuse(503, "The drafter has reached today's spending cap.");
   }
 
-  const body = await request.text();
-  if (body.length > MAX_REQUEST_BYTES) return refuse(413, "That request is too big.");
-  let parsed: DraftReportRequest;
-  try {
-    parsed = requestSchema.parse(JSON.parse(body));
-  } catch {
-    return refuse(400, "Send the description, location, responsible party, and channel.");
-  }
+  const parts = await readRequest(request);
+  if (parts instanceof Response) return parts;
 
   try {
     const { id, settings } = MODELS.draftReport;
     const model = openRouterModel(env, OPERATION, id, settings);
-    return Response.json((await draftReport(model, parsed)) satisfies DraftReportAnswer);
+    const answer = await draftReport(model, parts.photo, parts.mediaType, parts.findings);
+    return Response.json(answer satisfies DraftReportAnswer);
   } catch (error) {
     console.error("FixFinder's report drafter failed", error);
     return refuse(502, "The drafter did not answer.");

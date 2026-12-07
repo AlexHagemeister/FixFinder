@@ -1,14 +1,18 @@
-// Writes the report text (issue #150), through the Worker's report drafter at /api/draft-report, from what FixFinder
-// found: the description, the location as Result names it, the responsible party, and how the report goes out.
+// Writes the report text (issue #150), through the Worker's report drafter at /api/draft-report, from the photo and what
+// FixFinder found: the description, the location as Result names it, the responsible party, and how the report goes out.
 //
 // Real or stand-in, like the photo reader and the lookup: the live app, branch previews, and `bun run dev:real-ai` use
 // the real drafter, which spends the team's OpenRouter credit. `bun run dev` uses a stand-in that writes a sample draft
-// from the same facts and spends nothing. No browser-only code, so scripts/try-draft.ts runs this same path under Bun.
+// from the same facts and spends nothing. `askDrafter` has no browser-only code, so scripts/try-draft.ts runs it under
+// Bun; `draftReport` shrinks the photo first, as the lookup does.
 
 import type { ChannelKind } from "../routing/berkeley-routing.ts";
+import { shrinkPhoto } from "./shrink-photo.ts";
 
 /** What the app sends to the drafter. */
 export interface DraftRequest {
+  /** The photo the report goes with, so the draft can say what it plainly shows. */
+  photo: Blob;
   /** The description as Result shows it, like "Overflowing trash can". */
   description: string;
   /** The location as Result names it, like "In front of 2274 Shattuck Avenue", or null when it has no name. */
@@ -27,7 +31,7 @@ export type Draft = { reportText: string; sample: boolean } | null;
 export const USE_REAL_DRAFTER = import.meta.env.PROD || import.meta.env.VITE_REAL_PHOTO_READER === "1";
 
 /** How long FixFinder waits for a draft before it shows its simple sentence. The Worker gives the model less than this. */
-export const DRAFT_TIMEOUT_MS = 15_000;
+export const DRAFT_TIMEOUT_MS = 20_000;
 
 /** How long the stand-in pretends to write, so Check the report shows its writing step. */
 const STAND_IN_DELAY_MS = 1500;
@@ -54,10 +58,13 @@ export async function askDrafter(
   { baseUrl = "", fetchImpl = fetch }: { baseUrl?: string; fetchImpl?: typeof fetch } = {},
 ): Promise<string | null> {
   try {
+    const { photo, ...findings } = request;
+    const form = new FormData();
+    form.append("photo", photo, "photo");
+    form.append("findings", JSON.stringify(findings));
     const response = await fetchImpl(`${baseUrl}/api/draft-report`, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(request),
+      body: form,
       signal: AbortSignal.timeout(DRAFT_TIMEOUT_MS),
     });
     if (!response.ok) return null;
@@ -76,6 +83,8 @@ export async function draftReport(request: DraftRequest): Promise<Draft> {
     await new Promise((resolve) => setTimeout(resolve, STAND_IN_DELAY_MS));
     return { reportText: standInDraft(request), sample: true };
   }
-  const reportText = await askDrafter(request);
+  // The same shrunk photo the photo reader and the lookup get: 1024 px on its long side.
+  const photo = await shrinkPhoto(request.photo);
+  const reportText = await askDrafter({ ...request, photo });
   return reportText ? { reportText, sample: false } : null;
 }

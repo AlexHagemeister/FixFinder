@@ -67,10 +67,9 @@ export function Privacy() {
 
       <Section title="The AI step">
         <BodyText>
-          To read your photo and find who is responsible, FixFinder sends the photo, its description, and its location
-          to an AI model through OpenRouter. To draft your report text, it sends the description, the location’s name,
-          and who is responsible, without the photo. FixFinder’s record of each model call keeps the time, the model,
-          and the cost, but no photos, prompts, or answers.
+          To read your photo, find who is responsible, and draft your report text, FixFinder sends the photo, its
+          description, its location, and who is responsible to an AI model through OpenRouter. FixFinder’s record of
+          each model call keeps the time, the model, and the cost, but no photos, prompts, or answers.
         </BodyText>
       </Section>
 

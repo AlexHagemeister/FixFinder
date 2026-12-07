@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { MockLanguageModelV4 } from "ai/test";
 import { describe, expect, it, vi } from "vitest";
-import { DAILY_SPEND_CAP_USD } from "./describe-photo.ts";
+import { DAILY_SPEND_CAP_USD, MAX_PHOTO_BYTES } from "./describe-photo.ts";
 import {
   cleanReport,
   describeFindings,
@@ -15,6 +15,7 @@ import {
   type DraftReportRequest,
 } from "./draft-report.ts";
 
+const PHOTO = new Uint8Array([0xff, 0xd8, 0xff, 0xe0]);
 const LOCATION = "In front of 2274 Shattuck Avenue";
 const REQUEST: DraftReportRequest = {
   description: "Overflowing trash can",
@@ -58,6 +59,10 @@ describe("what the model reads", () => {
 });
 
 describe("cleanReport", () => {
+  it("puts a blank line after an email's greeting and before its thank-you when the model leaves one out", () => {
+    expect(cleanReport(GOOD.replace("Hello,\n\n", "Hello,\n").replace("\n\nThank you.", "\nThank you."), LOCATION)).toBe(GOOD);
+  });
+
   it("keeps a good draft, tidying spaces and extra blank lines", () => {
     expect(cleanReport(GOOD, LOCATION)).toBe(GOOD);
     expect(cleanReport(`  ${GOOD.replace("\n\n", "\n\n\n\n")}  `, LOCATION)).toBe(GOOD);
@@ -66,8 +71,8 @@ describe("cleanReport", () => {
 
   it("refuses a draft that is too short or too long", () => {
     expect(cleanReport("Pothole.", LOCATION)).toBeNull();
-    expect(cleanReport(`${GOOD} ${"More words. ".repeat(60)}`, LOCATION)).toBeNull();
-    expect(MAX_REPORT_CHARS).toBeLessThan(1000);
+    expect(cleanReport(`${GOOD} ${"More words. ".repeat(90)}`, LOCATION)).toBeNull();
+    expect(cleanReport(`${GOOD} ${"More words. ".repeat(60)}`.slice(0, MAX_REPORT_CHARS), LOCATION)).not.toBeNull();
   });
 
   it("refuses placeholders, markdown, a subject line, and the model talking about itself", () => {
@@ -99,16 +104,20 @@ describe("cleanReport", () => {
 });
 
 describe("draftReport", () => {
-  it("answers with the cleaned draft", async () => {
-    expect(await draftReport(modelAnswering({ written: true, reportText: GOOD }), REQUEST)).toEqual({
+  it("sends the findings and the photo, and answers with the cleaned draft", async () => {
+    const model = modelAnswering({ written: true, reportText: GOOD });
+    await draftReport(model, PHOTO, "image/jpeg", REQUEST);
+    const content = model.doGenerateCalls[0]!.prompt.at(-1)!.content as { type: string }[];
+    expect(content.map((part) => part.type)).toEqual(["text", "file"]);
+    expect(await draftReport(modelAnswering({ written: true, reportText: GOOD }), PHOTO, "image/jpeg", REQUEST)).toEqual({
       outcome: "drafted",
       reportText: GOOD,
     });
   });
 
   it("answers unwritten when the model wrote nothing or a draft that fails the check", async () => {
-    expect(await draftReport(modelAnswering({ written: false, reportText: "" }), REQUEST)).toEqual({ outcome: "unwritten" });
-    expect(await draftReport(modelAnswering({ written: true, reportText: `${GOOD}\n\n[Your Name]` }), REQUEST)).toEqual({
+    expect(await draftReport(modelAnswering({ written: false, reportText: "" }), PHOTO, "image/jpeg", REQUEST)).toEqual({ outcome: "unwritten" });
+    expect(await draftReport(modelAnswering({ written: true, reportText: `${GOOD}\n\n[Your Name]` }), PHOTO, "image/jpeg", REQUEST)).toEqual({
       outcome: "unwritten",
     });
   });
@@ -128,24 +137,37 @@ function env({ allowed = true, spend = 0 } = {}) {
   };
 }
 
-function draftRequest(body: unknown = REQUEST, contentType = "application/json") {
-  return new Request("https://fixfinder.test/api/draft-report", {
-    method: "POST",
-    headers: { "Content-Type": contentType },
-    body: typeof body === "string" ? body : JSON.stringify(body),
-  });
+function draftRequest(findings: unknown = REQUEST, photo: Blob | null = new Blob([PHOTO], { type: "image/jpeg" })) {
+  const form = new FormData();
+  if (photo) form.append("photo", photo, "photo");
+  form.append("findings", typeof findings === "string" ? findings : JSON.stringify(findings));
+  return new Request("https://fixfinder.test/api/draft-report", { method: "POST", body: form });
 }
 
 describe("handleDraftReport", () => {
-  it("refuses anything but JSON before counting the call", async () => {
+  it("refuses anything but a form before counting the call, and a request declared too big", async () => {
     const { env: e, limit } = env();
-    expect((await handleDraftReport(draftRequest(REQUEST, "text/plain"), e)).status).toBe(415);
+    const json = new Request("https://fixfinder.test/api/draft-report", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(REQUEST),
+    });
+    expect((await handleDraftReport(json, e)).status).toBe(415);
+    const big = new Request("https://fixfinder.test/api/draft-report", {
+      method: "POST",
+      headers: { "Content-Type": "multipart/form-data; boundary=x", "Content-Length": String(MAX_REQUEST_BYTES + 1) },
+      body: "x",
+    });
+    expect((await handleDraftReport(big, e)).status).toBe(413);
     expect(limit).not.toHaveBeenCalled();
   });
 
-  it("refuses a request bigger than a few short fields", async () => {
-    const big = { ...REQUEST, description: "x".repeat(MAX_REQUEST_BYTES) };
-    expect((await handleDraftReport(draftRequest(big), env().env)).status).toBe(413);
+  it("refuses a missing, too big, or unreadable photo", async () => {
+    expect((await handleDraftReport(draftRequest(REQUEST, null), env().env)).status).toBe(400);
+    const big = new Blob([new Uint8Array(MAX_PHOTO_BYTES + 1)], { type: "image/jpeg" });
+    expect((await handleDraftReport(draftRequest(REQUEST, big), env().env)).status).toBe(413);
+    const heic = new Blob([PHOTO], { type: "image/heic" });
+    expect((await handleDraftReport(draftRequest(REQUEST, heic), env().env)).status).toBe(415);
   });
 
   it("counts calls under its own key on the photo reader's limiter, and refuses when the limit is used up", async () => {

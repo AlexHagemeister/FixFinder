@@ -1852,8 +1852,9 @@ describe("FixFinder's AI draft", () => {
     vi.mocked(draftReport).mockReturnValue(held.draft);
     await reachResult();
 
-    // It was asked with what Result shows, as soon as the lookup answered.
+    // It was asked with the photo and what Result shows, as soon as the lookup answered.
     expect(draftReport).toHaveBeenCalledWith({
+      photo: expect.any(File),
       description: "Overflowing trash can",
       location: "2160 Shattuck Avenue, Berkeley",
       responsibleParty: "Berkeley Public Works",
