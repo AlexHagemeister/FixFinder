@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="docs/readme/slide-title.jpg" alt="FixFinder. Snap it. We'll find who fixes it. Team Octopod: Alan, Alex, Allena, Angy, Brian." width="100%">
+<a href="https://www.youtube.com/watch?v=A64xxVCyGRA"><img src="docs/readme/video-thumbnail.jpg" alt="FixFinder project video, 1 minute 15 seconds. Opens on YouTube." width="100%"></a>
 
 **Photograph something broken in a public space. FixFinder finds who is responsible for fixing it and helps you report it.**
 
@@ -11,10 +11,6 @@ A CS 160 final project by Team 8, Octopod, at UC Berkeley, Fall 2026.
 </div>
 
 ---
-
-## Watch the video
-
-[![FixFinder project video, 1 minute 15 seconds. Opens on YouTube.](docs/readme/video-thumbnail.jpg)](https://www.youtube.com/watch?v=A64xxVCyGRA)
 
 ## The problem
 
