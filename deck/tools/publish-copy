@@ -1,0 +1,34 @@
+#!/usr/bin/env python3
+"""Make the copy of the stage that is published as a claude.ai artifact for the team to rehearse from.
+    deck/tools/publish-copy        writes deck/media/publish/ and prints its files, one per line
+The copy is the stage as it stands, minus what a published page does not need (stills, tools, mock pages, the
+server), with index.html marked as published: engine.js then opens with the script strip showing, keeps its place
+in a plain #page, and moves on when the stage is clicked. Publishing itself is done by the agent, when Alex says so."""
+import pathlib, shutil
+
+deck = pathlib.Path(__file__).resolve().parent.parent
+out = deck / "media" / "publish"
+shutil.rmtree(out, ignore_errors=True)
+out.mkdir(parents=True)
+
+keep = [p for p in deck.glob("*") if p.suffix in (".js", ".css")] + list((deck / "fonts").rglob("*.woff2")) \
+    + list((deck / "img").glob("*.webp")) + [deck / "img" / "qr-fixfinder.svg"] + [deck / "vendor" / "gsap.min.js", deck / "media" / "rough-cut-v24-music.mp4"] + list((deck / "media").glob("p5-*")) + list((deck / "media").glob("p4-*"))
+for p in keep:
+    to = out / p.relative_to(deck)
+    to.parent.mkdir(parents=True, exist_ok=True)
+    shutil.copy2(p, to)
+
+html = (deck / "index.html").read_text()
+SEARCH = ("FixFinder's final presentation as one continuous stage that the team rehearses from. Step through the "
+          "talk page by page with the arrow keys or a click; the words spoken over each page show in a strip "
+          "underneath, where each speaker can write and save their own wording. Dark, animated, like a slide deck.")
+head = '<title>FixFinder</title>'
+assert html.startswith("<!doctype html>") and head in html and '<script src="engine.js"></script>' in html
+html = html.replace("<!doctype html>", "<!DOCTYPE html>", 1)
+html = html.replace(head, f'<title>FixFinder presentation: rehearsal stage</title>\n<meta name="claude:search" content="{SEARCH}">\n<meta name="viewport" content="width=device-width, initial-scale=1">')
+html = html.replace('<script src="engine.js"></script>', '<script>window.STAGE_PUBLISHED = true;</script>\n<script src="engine.js"></script>')
+(out / "index.html").write_text(html)
+
+for p in sorted(out.rglob("*")):
+    if p.is_file():
+        print(p.relative_to(out))

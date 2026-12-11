@@ -1,0 +1,53 @@
+/* Part 5: room for the small things, and the close (part-5.js). */
+.p5-page { position: absolute; inset: 0; opacity: 0; }
+
+/* 39-40 */
+#p5-practice { position: absolute; left: 110px; top: 150px; opacity: 0; white-space: nowrap; }
+#p5-tags { position: absolute; left: 110px; top: 260px; width: 1500px; display: flex; flex-wrap: wrap; gap: 26px 28px; }
+#p5-tags .ptag { opacity: 0; }
+#p5-first { position: absolute; left: 110px; top: 560px; opacity: 0; white-space: nowrap; }
+#p5-room { position: absolute; left: 110px; top: 670px; opacity: 0; white-space: nowrap; }
+
+/* 41-46: the phone */
+#p5-phone { position: absolute; left: 250px; top: 100px; width: 396px; height: 860px; opacity: 0; overflow: hidden; border-radius: 62px;
+  border: 10px solid #2a2c31; background: var(--bg); box-shadow: 0 40px 120px rgba(0, 0, 0, 0.6), 0 0 0 2px rgba(255, 255, 255, 0.06); }
+.p5-screen { position: absolute; inset: 0; opacity: 0; }
+.p5-screen video, .p5-screen img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.p5-wait { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: center; gap: 18px; padding: 44px; text-align: center; color: var(--faint); font-size: 24px; font-weight: 600; line-height: 1.35; }
+.p5-wait b { color: var(--muted); font-size: 22px; font-weight: 800; letter-spacing: 0.14em; text-transform: uppercase; }
+
+/* cue words: a stack to the right of the close phone */
+#p5-details { position: absolute; left: 1110px; top: 190px; opacity: 0; }
+.p5-cue { position: absolute; left: 1110px; margin: 0; opacity: 0; white-space: nowrap; }
+#p5-c-cards, #p5-c-leave { top: 250px; }
+#p5-c-joined, #p5-c-undo { top: 360px; }
+#p5-c-sparks { top: 470px; }
+#p5-c-chime { top: 580px; }
+#p5-back { position: absolute; left: 1110px; top: 510px; opacity: 0; white-space: nowrap; }
+/* The closing lines are Brian's own words, whole, so the page reads as he says it. */
+#p5-subtle, #p5-pothole, #p5-sent { position: absolute; left: 800px; margin: 0; white-space: nowrap; font-weight: 800; letter-spacing: -0.03em; }
+#p5-subtle { top: 236px; opacity: 0; font-size: 54px; line-height: 1.15; }
+#p5-pothole { top: 346px; font-size: 54px; line-height: 1.15; color: var(--muted); }
+#p5-pothole .fgw { color: var(--fg); opacity: 1; }
+#p5-pothole > span { opacity: 0; }
+#p5-sent span { opacity: 0; }
+#p5-sent { top: 598px; font-size: 92px; line-height: 1.05; letter-spacing: -0.04em; }
+
+/* 46 */
+/* The close is two blocks beside the phone, sharing one top edge (300) and one bottom edge (760), centred on the phone:
+   the words on the left, the code to scan on the right. The team line is the title page's. */
+#p5-close { position: absolute; left: 655px; top: 300px; width: 660px; height: 460px; }
+#p5-close p { position: absolute; left: 0; margin: 0; opacity: 0; white-space: nowrap; }
+#p5-thanks { top: 0; font-size: 40px !important; line-height: 44px !important; font-weight: 700; letter-spacing: -0.01em !important; }
+#p5-name { top: 112px; font-size: 150px; font-weight: 800; letter-spacing: -0.045em; line-height: 1; margin-left: -6px !important; }
+#p5-tagline { top: 290px; font-size: 40px; line-height: 1; font-weight: 700; color: var(--accent); letter-spacing: -0.01em; }
+#p5-team { bottom: 0; font-size: 30px; line-height: 1; font-weight: 500; color: var(--muted); }
+#p5-team b { font-weight: 700; color: var(--fg); margin-right: 22px; }
+#p5-qr { position: absolute; left: 1385px; top: 300px; width: 370px; height: 460px; opacity: 0; }
+#p5-qr p { margin: 0; font-size: 40px; line-height: 44px; font-weight: 700; letter-spacing: -0.01em; white-space: nowrap; }
+#p5-qr img { position: absolute; left: 0; bottom: 0; display: block; width: 370px; height: 370px; border-radius: 22px; }
+
+/* while the phone is close: its top fades into the dark under the section label */
+#p5-scrim { position: absolute; left: 0; top: 0; width: 1920px; height: 150px; z-index: 2; opacity: 0; pointer-events: none;
+  background: linear-gradient(to bottom, var(--bg) 0%, var(--bg) 45%, transparent 100%); }
+#p5-b .dt-tag { z-index: 3; }

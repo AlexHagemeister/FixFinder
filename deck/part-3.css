@@ -1,0 +1,49 @@
+/* Part 3: Tasks 2 and 3 (part-3.js). */
+.p3-page { position: absolute; inset: 0; opacity: 0; }
+#p3 .app { background: transparent; }
+#p3 .ui-title { margin-bottom: 22px; }
+#p3 .ui-steps { list-style: none; margin: 0; padding: 0; }
+#p3 .ui-step:last-child, #p3-s3-now { padding-bottom: 0; }
+#p3 .ui-step:last-child::before, #p3 .ui-step:last-child::after, #p3-s3-now::before, #p3-s3-now::after { display: none; }
+#p3 .ui-feed { margin: 0; }
+.p3-task { position: absolute; left: 110px; top: 300px; width: 840px; opacity: 0; font-size: 76px; font-weight: 700; letter-spacing: -0.035em; line-height: 1.1; color: var(--muted); }
+.p3-task b { color: var(--fg); font-weight: 800; }
+.p3-who { position: absolute; left: 110px; top: 596px; margin: 0; font-size: 40px; font-weight: 700; letter-spacing: -0.02em; color: var(--muted); line-height: 1.25; white-space: nowrap; }
+.p3-who span { display: inline-block; opacity: 0; }
+.p3-swap { position: relative; display: inline-flex; align-items: center; justify-content: flex-end; }
+.p3-joined { position: absolute; right: 0; top: 50%; margin-top: -14px; opacity: 0; display: inline-flex; }
+.p3-resolved { display: inline-flex; opacity: 0; }
+.p3-count { display: inline-block; }
+
+/* 23-24 */
+#p3-card-a { position: absolute; left: 1002px; top: 300px; opacity: 0; }
+
+/* 25-26 */
+#p3-sheet { position: absolute; left: 110px; top: 230px; opacity: 0; overflow: hidden; }
+#p3-sheet .ui-sheet { position: relative; animation: none; max-width: none; border-radius: 0; border: 0; background: transparent; box-shadow: none; }
+#p3-sheet .ui-actions { background: transparent; }
+#p3-steps { position: absolute; left: 1013px; top: 230px; opacity: 0; }
+
+/* 27 */
+#p3-card-c { position: absolute; left: 110px; top: 300px; }
+#p3-res-1 { position: absolute; left: 1120px; top: 310px; opacity: 0; white-space: nowrap; }
+#p3-res-2 { position: absolute; left: 1120px; top: 420px; opacity: 0; white-space: nowrap; }
+#p3-tag-c { position: absolute; left: 1120px; top: 570px; opacity: 0; }
+
+/* 28 */
+#p3-asked { position: absolute; left: 1120px; top: 318px; opacity: 0; }
+.p3-want { position: absolute; left: 1120px; width: 560px; padding: 34px 44px; opacity: 0; font-size: 56px; font-weight: 800; letter-spacing: -0.03em; border-radius: 32px; }
+#p3-want-1 { top: 386px; }
+#p3-want-2 { top: 546px; }
+
+/* 29-30 */
+#p3 .ui-rows { margin: 0; }
+#p3-form { position: absolute; left: 110px; top: 120px; opacity: 0; }
+#p3-form .ui-screen > * + * { margin-top: 20px; }
+#p3-form .ui-pair { display: flex; gap: 10px; }
+#p3-card-e { position: absolute; left: 1010px; top: 120px; opacity: 0; }
+#p3-comments { position: absolute; left: 1010px; top: 486px; opacity: 0; }
+#p3-comments .ui-row { border: 0; }
+#p3-comments .ui-row:first-child { padding-top: 0; }
+#p3-comments .ui-row:last-child { padding-bottom: 0; }
+#p3-comments .ui-rows, #p3-comments .ui-rows::before, #p3-comments .ui-rows::after { border: 0; }
