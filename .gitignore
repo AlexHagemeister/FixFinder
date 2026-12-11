@@ -10,7 +10,7 @@ dev-dist/
 .wrangler/
 .dev.vars*
 
-# Secrets: never commit keys (see README "Keys and secrets")
+# Secrets: never commit keys (see DEVELOPING.md "Keys and secrets")
 .env
 .env.*
 

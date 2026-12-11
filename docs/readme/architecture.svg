@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1160 440" width="1160" height="440" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif">
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="4.5" markerHeight="4.5" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#3B82F6"/>
+    </marker>
+  </defs>
+  <rect width="1160" height="440" rx="20" fill="#111214"/>
+
+  <!-- Cloudflare frame -->
+  <rect x="350" y="40" width="380" height="370" rx="18" fill="#16181c" stroke="#3a3f48" stroke-dasharray="6 6"/>
+  <text x="372" y="72" fill="#9aa1ab" font-size="15" font-weight="600" letter-spacing="2">CLOUDFLARE</text>
+
+  <!-- Phone -->
+  <rect x="30" y="110" width="180" height="110" rx="16" fill="#1b1e23" stroke="#4b5260"/>
+  <text x="120" y="155" fill="#f4f4f2" font-size="22" font-weight="700" text-anchor="middle">Phone</text>
+  <text x="120" y="182" fill="#9aa1ab" font-size="15" text-anchor="middle">the app: React + Vite</text>
+
+  <!-- Worker -->
+  <rect x="440" y="110" width="200" height="110" rx="16" fill="#152238" stroke="#3B82F6" stroke-width="2"/>
+  <text x="540" y="155" fill="#f4f4f2" font-size="22" font-weight="700" text-anchor="middle">Worker</text>
+  <text x="540" y="182" fill="#9aa1ab" font-size="15" text-anchor="middle">answers /api/...</text>
+
+  <!-- Databases -->
+  <rect x="370" y="290" width="160" height="96" rx="14" fill="#1b1e23" stroke="#4b5260"/>
+  <text x="450" y="328" fill="#f4f4f2" font-size="17" font-weight="700" text-anchor="middle">Model calls</text>
+  <text x="450" y="352" fill="#9aa1ab" font-size="13" text-anchor="middle">D1: tokens and cost</text>
+
+  <rect x="550" y="290" width="160" height="96" rx="14" fill="#1b1e23" stroke="#4b5260"/>
+  <text x="630" y="328" fill="#f4f4f2" font-size="17" font-weight="700" text-anchor="middle">Shared data</text>
+  <text x="630" y="352" fill="#9aa1ab" font-size="13" text-anchor="middle">D1: problems, reports</text>
+
+  <!-- Outside services -->
+  <rect x="830" y="70" width="290" height="100" rx="16" fill="#1b1e23" stroke="#4b5260"/>
+  <text x="975" y="112" fill="#f4f4f2" font-size="22" font-weight="700" text-anchor="middle">OpenRouter</text>
+  <text x="975" y="139" fill="#9aa1ab" font-size="15" text-anchor="middle">the AI models</text>
+
+  <rect x="830" y="250" width="290" height="100" rx="16" fill="#1b1e23" stroke="#4b5260"/>
+  <text x="975" y="292" fill="#f4f4f2" font-size="22" font-weight="700" text-anchor="middle">Google</text>
+  <text x="975" y="319" fill="#9aa1ab" font-size="15" text-anchor="middle">sign-in</text>
+
+  <!-- Arrows -->
+  <g stroke="#3B82F6" stroke-width="2.5" fill="none" marker-end="url(#arrow)">
+    <path d="M210,165 L436,165"/>
+    <path d="M640,140 C730,140 740,120 826,120"/>
+    <path d="M640,195 C740,195 740,300 826,300"/>
+    <path d="M500,220 L465,286"/>
+    <path d="M580,220 L615,286"/>
+  </g>
+  <text x="283" y="152" fill="#cfd4da" font-size="14" text-anchor="middle">photo, location</text>
+  <text x="783" y="110" fill="#cfd4da" font-size="14" text-anchor="middle">every AI call</text>
+</svg>

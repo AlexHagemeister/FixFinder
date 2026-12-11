@@ -9,7 +9,7 @@ This log records mistakes made by FixFinder's AI step: the model calls the app m
 ## What does not
 
 - Mistakes by the coding agent that builds the app (Claude Code, Cursor, Codex, or another). Those get fixed in the PR, not logged here.
-- Sample output from the stand-in AI step. The stand-in makes up its answers on purpose, so they are not model mistakes. This log is no reason to turn on real AI calls: see [README § AI usage](../README.md#ai-usage).
+- Sample output from the stand-in AI step. The stand-in makes up its answers on purpose, so they are not model mistakes. This log is no reason to turn on real AI calls: see [DEVELOPING.md § AI usage](../DEVELOPING.md#ai-usage).
 
 ## How to add an entry
 

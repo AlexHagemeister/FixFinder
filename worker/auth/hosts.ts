@@ -14,7 +14,7 @@ export function isLoopbackHostname(hostname: string): boolean {
   return hostname === "localhost" || hostname === "127.0.0.1";
 }
 
-/** Previews whose own callback is registered with Google (README § Keys and secrets), from before the relay. */
+/** Previews whose own callback is registered with Google (DEVELOPING.md § Keys and secrets), from before the relay. */
 const REGISTERED_PREVIEWS = ["issue-74-shared-demo-data", "issue-78-report-status-tracker"];
 
 /**

@@ -75,7 +75,7 @@ export interface SeedProblem {
 }
 
 // Sam Park has the fullest account: the Shattuck pothole and Hearst street sign reports, the streetlight's first report,
-// and memberships in the bus shelter rabble and the restrooms campaign, so signing in as seed-sam (README, the local
+// and memberships in the bus shelter rabble and the restrooms campaign, so signing in as seed-sam (DEVELOPING.md, the local
 // test session) shows a full Home and My activity.
 export const PROBLEMS: SeedProblem[] = [
   {
