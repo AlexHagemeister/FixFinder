@@ -14,13 +14,13 @@ A CS 160 final project by Team 8, Octopod, at UC Berkeley, Fall 2026.
 
 ## Team Octopod
 
-<table>
+<table align="center">
   <tr>
-    <td align="center" width="20%"><a href="https://github.com/Alannables"><img src="https://github.com/Alannables.png?size=200" alt="Alan Li" width="100"><br><b>Alan Li</b></a><br><sub>@Alannables</sub></td>
-    <td align="center" width="20%"><a href="https://github.com/AlexHagemeister"><img src="https://github.com/AlexHagemeister.png?size=200" alt="Alex Hagemeister" width="100"><br><b>Alex Hagemeister</b></a><br><sub>@AlexHagemeister</sub></td>
-    <td align="center" width="20%"><a href="https://github.com/Cryphixi"><img src="https://github.com/Cryphixi.png?size=200" alt="Allena Oglivie" width="100"><br><b>Allena Oglivie</b></a><br><sub>@Cryphixi</sub></td>
-    <td align="center" width="20%"><a href="https://github.com/AngyHe"><img src="https://github.com/AngyHe.png?size=200" alt="Angy He" width="100"><br><b>Angy He</b></a><br><sub>@AngyHe</sub></td>
-    <td align="center" width="20%"><a href="https://github.com/ContentCow"><img src="https://github.com/ContentCow.png?size=200" alt="Brian Chu" width="100"><br><b>Brian Chu</b></a><br><sub>@ContentCow</sub></td>
+    <td align="center" width="170"><a href="https://github.com/Alannables"><img src="https://github.com/Alannables.png?size=200" alt="Alan Li" width="130" height="130"><br><b>Alan Li</b></a><br><sub>@Alannables</sub></td>
+    <td align="center" width="170"><a href="https://github.com/AlexHagemeister"><img src="https://github.com/AlexHagemeister.png?size=200" alt="Alex Hagemeister" width="130" height="130"><br><b>Alex Hagemeister</b></a><br><sub>@AlexHagemeister</sub></td>
+    <td align="center" width="170"><a href="https://github.com/Cryphixi"><img src="https://github.com/Cryphixi.png?size=200" alt="Allena Oglivie" width="130" height="130"><br><b>Allena Oglivie</b></a><br><sub>@Cryphixi</sub></td>
+    <td align="center" width="170"><a href="https://github.com/AngyHe"><img src="https://github.com/AngyHe.png?size=200" alt="Angy He" width="130" height="130"><br><b>Angy He</b></a><br><sub>@AngyHe</sub></td>
+    <td align="center" width="170"><a href="https://github.com/ContentCow"><img src="https://github.com/ContentCow.png?size=200" alt="Brian Chu" width="130" height="130"><br><b>Brian Chu</b></a><br><sub>@ContentCow</sub></td>
   </tr>
 </table>
 
