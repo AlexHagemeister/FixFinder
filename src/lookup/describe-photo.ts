@@ -2,7 +2,7 @@
 //
 // Real or stand-in: the live app and branch previews always use the real photo reader, which spends the team's
 // OpenRouter credit. `bun run dev` uses a stand-in that answers "Pothole" for every photo and spends nothing, unless
-// it is started with VITE_REAL_PHOTO_READER=1 (README § AI usage says when that is worth it). Tests replace this module.
+// it is started with VITE_REAL_PHOTO_READER=1 (DEVELOPING.md § AI usage says when that is worth it). Tests replace this module.
 
 import { shrinkPhoto } from "./shrink-photo.ts";
 
