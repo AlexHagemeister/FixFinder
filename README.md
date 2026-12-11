@@ -6,11 +6,25 @@
 
 A CS 160 final project by Team 8, Octopod, at UC Berkeley, Fall 2026.
 
-[**Open the app**](https://fixfinder.alexhagemeister.workers.dev) · [**Watch the video**](https://www.youtube.com/watch?v=A64xxVCyGRA) · [Presentation slides](docs/Team08_Presentation.pdf) · [How it's built](#how-its-built)
+[**Open the app**](https://fixfinder.alexhagemeister.workers.dev) · [**Watch the video**](https://www.youtube.com/watch?v=A64xxVCyGRA) · [Presentation slides](docs/Team08_Presentation.pdf) · [Team](#team-octopod) · [How it's built](#how-its-built)
 
 </div>
 
 ---
+
+## Team Octopod
+
+<table>
+  <tr>
+    <td align="center" width="20%"><a href="https://github.com/Alannables"><img src="https://github.com/Alannables.png?size=200" alt="Alan Li" width="100"><br><b>Alan Li</b></a><br><sub>@Alannables</sub></td>
+    <td align="center" width="20%"><a href="https://github.com/AlexHagemeister"><img src="https://github.com/AlexHagemeister.png?size=200" alt="Alex Hagemeister" width="100"><br><b>Alex Hagemeister</b></a><br><sub>@AlexHagemeister</sub></td>
+    <td align="center" width="20%"><a href="https://github.com/Cryphixi"><img src="https://github.com/Cryphixi.png?size=200" alt="Allena Oglivie" width="100"><br><b>Allena Oglivie</b></a><br><sub>@Cryphixi</sub></td>
+    <td align="center" width="20%"><a href="https://github.com/AngyHe"><img src="https://github.com/AngyHe.png?size=200" alt="Angy He" width="100"><br><b>Angy He</b></a><br><sub>@AngyHe</sub></td>
+    <td align="center" width="20%"><a href="https://github.com/ContentCow"><img src="https://github.com/ContentCow.png?size=200" alt="Brian Chu" width="100"><br><b>Brian Chu</b></a><br><sub>@ContentCow</sub></td>
+  </tr>
+</table>
+
+FixFinder is the semester project for **CS 160: User Interface Design and Development** at UC Berkeley, taught by Eric Paulos in Fall 2026 ([course site](https://teaching.paulos.net/cs160_FL2026/)). The course asks each team to build a web app that uses AI.
 
 ## The problem
 
@@ -105,15 +119,3 @@ bunx wrangler secret put OPENROUTER_API_KEY
 ```
 
 [Keys and secrets](DEVELOPING.md#keys-and-secrets) has the full details, and [Where the AI runs](DEVELOPING.md#where-the-ai-runs) explains how every call is recorded with its cost.
-
-## The team and the course
-
-Octopod is Team 8:
-
-- Allena Oglivie
-- Alex Hagemeister
-- Alan Li
-- Brian Chu
-- Angy He
-
-FixFinder is the semester project for **CS 160: User Interface Design and Development** at UC Berkeley, taught by Eric Paulos in Fall 2026 ([course site](https://teaching.paulos.net/cs160_FL2026/)). The course asks each team to build a web app that uses AI.
