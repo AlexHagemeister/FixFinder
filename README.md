@@ -182,22 +182,7 @@ When a design call comes up, name the principle at stake ("this is a gulf of eva
 
 ## How FixFinder is built and shipped
 
-```mermaid
-flowchart LR
-  phone["Phone<br/>(the app: React + Vite)"]
-  subgraph cf["Cloudflare"]
-    worker["Worker<br/>/api/..."]
-    calls[("D1: model calls<br/>and their cost")]
-    demo[("D1: fixfinder-demo<br/>problems, reports, users")]
-  end
-  openrouter["OpenRouter<br/>(AI models)"]
-  google["Google sign-in"]
-  phone -- "photo, location" --> worker
-  worker -- "every model call" --> openrouter
-  worker --> calls
-  worker --> demo
-  worker --> google
-```
+<img src="docs/readme/architecture.svg" alt="The phone sends the photo and location to the Worker on Cloudflare. The Worker sends every AI call to OpenRouter, uses Google for sign-in, and keeps two D1 databases: model calls with their tokens and cost, and the shared data." width="100%">
 
 | Part | What it is | Where it lives |
 | --- | --- | --- |
