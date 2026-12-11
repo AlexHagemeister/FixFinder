@@ -182,29 +182,82 @@ When a design call comes up, name the principle at stake ("this is a gulf of eva
 
 ## How FixFinder is built and shipped
 
-### What it's made of
+```mermaid
+flowchart LR
+  phone["Phone<br/>(the app: React + Vite)"]
+  subgraph cf["Cloudflare"]
+    worker["Worker<br/>/api/..."]
+    calls[("D1: model calls<br/>and their cost")]
+    demo[("D1: fixfinder-demo<br/>problems, reports, users")]
+  end
+  openrouter["OpenRouter<br/>(AI models)"]
+  google["Google sign-in"]
+  phone -- "photo, location" --> worker
+  worker -- "every model call" --> openrouter
+  worker --> calls
+  worker --> demo
+  worker --> google
+```
 
-FixFinder is a web app written in TypeScript with React. A tool called Vite turns that code into plain web files (HTML, JavaScript, CSS) that any phone browser can open. Bun installs the packages and runs the project's scripts, like `bun run build`.
-
-### Where it lives
-
-Cloudflare hosts those files on its free plan. Nobody on the team pays anything for hosting.
+| Part | What it is | Where it lives |
+| --- | --- | --- |
+| The app | TypeScript and React, built into plain web files by Vite. Bun installs packages and runs scripts. | `src/` |
+| Hosting | Cloudflare, on its free plan. | `wrangler.jsonc` |
+| The Worker | Answers every `/api/...` request: the AI steps, the shared data, and sign-in. Holds the OpenRouter key. | `worker/` |
+| Model-call record | Every model call's operation, model, tokens, and cost, in a D1 database. | `migrations/` |
+| Shared data | Problems, rabbles, campaigns, reports, and photos, in a second D1 database. | `migrations-demo/`, `worker/data/` |
+| Sign-in | Google only, through Better Auth. | `worker/auth/` |
 
 ### Where the AI runs
 
-Real AI calls run only on Cloudflare, in the Worker script in `worker/`, which answers the app's `/api/...` requests. The Worker holds the OpenRouter key, and every model call it makes goes through `worker/model-calls.ts`. That file records each call's operation, model, tokens, and cost in a Cloudflare database (D1). A test fails if any other file reaches OpenRouter, so no call goes unrecorded. The database's tables are defined in `migrations/`. After adding a migration there, apply it with `bunx wrangler d1 migrations apply fixfinder-model-calls --remote`. On your own machine, `bun run dev` sends `/api/...` requests to the live Worker, so you never need a key. To try a change to the Worker code itself, push the branch and use its preview link, or run the app locally against it with `FIXFINDER_API_TARGET=https://<branch-preview-link> bun run dev:real-ai`. To develop the Worker's data or sign-in code on your machine, use `bun run dev:worker` (see [Run it locally](#run-it-locally)).
+Real AI calls run only on Cloudflare, in the Worker script in `worker/`, which answers the app's `/api/...` requests. The Worker holds the OpenRouter key, and every model call it makes goes through `worker/model-calls.ts`. That file records each call's operation, model, tokens, and cost in a Cloudflare database (D1). A test fails if any other file reaches OpenRouter, so no call goes unrecorded.
 
-### Where the shared data lives
+<details>
+<summary>More detail: migrations and trying Worker changes</summary>
 
-What people add in the app (problems, rabbles, campaigns, joins, problem updates, campaign comments, filed reports, and their photos) is stored in a second D1 database, `fixfinder-demo`, bound as `DEMO_DB`. It is separate from the model-call record, so a reset or reseed of the demo can never touch the spend cap's record. Its tables are defined in `migrations-demo/`. After adding a migration there, apply it with `bunx wrangler d1 migrations apply fixfinder-demo --remote`. The Worker answers the app's reads and writes at `/api/data/...` (the routes are listed in `src/data/types.ts`, and the code is in `worker/data/`). Photos are kept in the database as the already-shrunk JPEG and served from a Worker route. Screens fetch when they open and when the app comes back into focus; nothing updates live. Problem updates need no sign-in, so that route allows about 20 a minute from one sender and caps the text's length. Live, every branch preview, and `bun run dev` all use this same data, the way they all use the live AI, so what you add while testing shows up for everyone until the demo is reset.
+The database's tables are defined in `migrations/`. After adding a migration there, apply it with `bunx wrangler d1 migrations apply fixfinder-model-calls --remote`. On your own machine, `bun run dev` sends `/api/...` requests to the live Worker, so you never need a key. To try a change to the Worker code itself, push the branch and use its preview link, or run the app locally against it with `FIXFINDER_API_TARGET=https://<branch-preview-link> bun run dev:real-ai`. To develop the Worker's data or sign-in code on your machine, use `bun run dev:worker` (see [Run it locally](#run-it-locally)).
 
-### Sign-in
+</details>
 
-Signing in uses Google only, through Better Auth running in the Worker at `/api/auth/...` (`worker/auth/`), with users and sessions in `fixfinder-demo`. Sign-in is asked for only at the moment an action needs it (see Sign-in prompt in the [glossary](GLOSSARY.md)), and nothing from photo to Sent asks. The Worker answers `/api/auth/...` only on the live host, branch previews, and localhost.
+### Which AI steps there are
+
+Each AI step is a Worker route, and each can use its own model, set in `worker/models.ts`.
+
+| Step | Route | What it does |
+| --- | --- | --- |
+| Reading the photo | `POST /api/describe-photo` | Suggests a short description of the problem, like "Overflowing trash can", or says it couldn't tell. |
+| Finding who is responsible | `POST /api/find-responsible-party` | Answers with ids from the routing table only: a party, the channels of that party that fit, and whether it is an emergency. |
+| Writing the report text | `POST /api/draft-report` | Drafts the report for reports that go out by email or an online portal. |
+
+All three share a daily cap: any call is refused once the day's recorded spend (UTC) reaches $0.50.
+
+<details>
+<summary>More detail: each step's guards, checks, and test scripts</summary>
+
+- Reading the photo (`POST /api/describe-photo`, in `worker/describe-photo.ts`) suggests a short description of the problem, like "Overflowing trash can", or says it couldn't tell. The route is open to the internet, so it guards the budget before every call: it refuses a photo over 10 MB or in a format the model can't read (it reads JPEG, PNG, WebP, and GIF), more than about 20 calls a minute (Cloudflare's limit lets a few extra through), and any call once the day's recorded spend (UTC) reaches $0.50. The app shrinks each photo to a JPEG 1024 pixels on its long side before sending it. A HEIC photo (iPhones save them, and so can some Android phones) that the browser can't show, as in Chrome and Firefox, is first turned into a JPEG by `heic-to`, which loads only then (about 800 KB gzipped). When the browser can't shrink a photo at all, it sends the photo as it is, and a photo the route refuses gets Retake photo and Describe it yourself on Result, not Try again.
+- Finding who is responsible (`POST /api/find-responsible-party`, in `worker/find-responsible-party.ts`) sends the same shrunk photo with the description and the location detail, and the model answers with ids from the routing table only: a party, the channels of that party that fit, and whether it is an emergency. The app checks those ids and picks the channel with the channel rule (`src/routing/responsible-party.ts`). Before any call, the app checks the location detail's city: outside Berkeley stops with a notice, and no model is called. The route has the same guards as the photo reader, with its own count of about 20 calls a minute and the same daily cap, shared across both steps. `bun run try-lookup <branch-preview-link> <case ids>` runs it on the Berkeley test cases you name and prints expected against got; each case in Berkeley is a real call.
+- Writing the report text (`POST /api/draft-report`, in `worker/draft-report.ts`) runs once the lookup answers, for reports that go out by email or an online portal only. It sends the same shrunk photo with the description, the location's name, the responsible party, and the channel kind, so the draft can add a detail that helps someone find the problem. The draft makes the user's case: what they saw, why a problem like it matters to the people who live with it, and a sincere ask to fix it, without inventing incidents or details. The Worker checks the draft before answering, and throws out one with a placeholder, markdown, a subject line, a sign-off, a claim that the photo is attached or "the photo shows", or the location reworded; the app then shows its short sentence. It has the same guards as the other two steps, with its own count of about 20 calls a minute and the shared daily cap. `bun run try-draft <branch-preview-link> <case ids>` writes drafts for the Berkeley test cases you name and prints each one; each draft is a real call.
+
+</details>
+
+### Shared data and sign-in
+
+What people add in the app (problems, rabbles, campaigns, joins, problem updates, campaign comments, filed reports, and their photos) is stored in a second D1 database, `fixfinder-demo`, bound as `DEMO_DB`. Live, every branch preview, and `bun run dev` all use this same data, the way they all use the live AI, so what you add while testing shows up for everyone until the demo is reset.
+
+Signing in uses Google only, through Better Auth running in the Worker at `/api/auth/...` (`worker/auth/`), with users and sessions in `fixfinder-demo`. Sign-in is asked for only at the moment an action needs it (see Sign-in prompt in the [glossary](GLOSSARY.md)), and nothing from photo to Sent asks.
+
+<details>
+<summary>More detail: tables, routes, photos, and limits</summary>
+
+The `fixfinder-demo` database is separate from the model-call record, so a reset or reseed of the demo can never touch the spend cap's record. Its tables are defined in `migrations-demo/`. After adding a migration there, apply it with `bunx wrangler d1 migrations apply fixfinder-demo --remote`. The Worker answers the app's reads and writes at `/api/data/...` (the routes are listed in `src/data/types.ts`, and the code is in `worker/data/`). Photos are kept in the database as the already-shrunk JPEG and served from a Worker route. Screens fetch when they open and when the app comes back into focus; nothing updates live. Problem updates need no sign-in, so that route allows about 20 a minute from one sender and caps the text's length.
+
+The Worker answers `/api/auth/...` only on the live host, branch previews, and localhost.
+
+</details>
 
 ### Seeding and resetting the demo data
 
-`scripts/seed-demo.ts` fills the database with fake Berkeley activity: 8 fake users, 7 problems (4 of them rabbles), and 2 campaigns. Its data is in `scripts/seed-data.ts`, and its photos are in `src/ui/parts/`, credited in `src/ui/parts/CREDITS.md`. Every date in it counts back from the day the seed runs (`daysAgo` in `seed-data.ts`), so the demo looks fresh whenever it is seeded: the same order and gaps, ages that read the same, and the Fallen street sign resolved 2 days ago, which is why it still shows with its Resolved chip in Near you. It is safe to run twice; a second run adds nothing and never overwrites what people have added since, so a change to a seeded row, and moving the dates forward, shows only after `--reset`. Apply the migrations first, then:
+`scripts/seed-demo.ts` fills the database with fake Berkeley activity: 8 fake users, 7 problems (4 of them rabbles), and 2 campaigns. Apply the migrations first, then:
 
 ```sh
 bunx wrangler d1 migrations apply fixfinder-demo --local   # the local database, for dev:worker
@@ -213,71 +266,86 @@ node scripts/seed-demo.ts --remote                         # seed the live datab
 node scripts/seed-demo.ts --remote --reset                 # empty the demo tables, then seed again
 ```
 
-The remote seed has to run with Node, not Bun, because wrangler's remote bindings don't work under Bun. Local seeding works with either. `--reset` empties only the demo tables and the seeded users (ids starting `seed-`); real users, their sessions, and the model-call database stay. Reset before filming or showing the demo, to clear what testing added and to move the dates forward: Near you drops a settled problem 7 days after it settled, so the street sign's Resolved chip is gone about 5 days after a seed, and the other ages keep growing. Add `--reset` to a `--local` run to do the same to the local database.
+Reset before filming or showing the demo, to clear what testing added and to move the dates forward.
 
-### Which AI steps there are
+<details>
+<summary>More detail: seed data, dates, and what a reset keeps</summary>
 
-Each AI step is a Worker route, and each can use its own model, set in `worker/models.ts`.
+Its data is in `scripts/seed-data.ts`, and its photos are in `src/ui/parts/`, credited in `src/ui/parts/CREDITS.md`. Every date in it counts back from the day the seed runs (`daysAgo` in `seed-data.ts`), so the demo looks fresh whenever it is seeded: the same order and gaps, ages that read the same, and the Fallen street sign resolved 2 days ago, which is why it still shows with its Resolved chip in Near you. It is safe to run twice; a second run adds nothing and never overwrites what people have added since, so a change to a seeded row, and moving the dates forward, shows only after `--reset`.
 
-- Reading the photo (`POST /api/describe-photo`, in `worker/describe-photo.ts`) suggests a short description of the problem, like "Overflowing trash can", or says it couldn't tell. The route is open to the internet, so it guards the budget before every call: it refuses a photo over 10 MB or in a format the model can't read (it reads JPEG, PNG, WebP, and GIF), more than about 20 calls a minute (Cloudflare's limit lets a few extra through), and any call once the day's recorded spend (UTC) reaches $0.50. The app shrinks each photo to a JPEG 1024 pixels on its long side before sending it. A HEIC photo (iPhones save them, and so can some Android phones) that the browser can't show, as in Chrome and Firefox, is first turned into a JPEG by `heic-to`, which loads only then (about 800 KB gzipped). When the browser can't shrink a photo at all, it sends the photo as it is, and a photo the route refuses gets Retake photo and Describe it yourself on Result, not Try again.
-- Finding who is responsible (`POST /api/find-responsible-party`, in `worker/find-responsible-party.ts`) sends the same shrunk photo with the description and the location detail, and the model answers with ids from the routing table only: a party, the channels of that party that fit, and whether it is an emergency. The app checks those ids and picks the channel with the channel rule (`src/routing/responsible-party.ts`). Before any call, the app checks the location detail's city: outside Berkeley stops with a notice, and no model is called. The route has the same guards as the photo reader, with its own count of about 20 calls a minute and the same daily cap, shared across both steps. `bun run try-lookup <branch-preview-link> <case ids>` runs it on the Berkeley test cases you name and prints expected against got; each case in Berkeley is a real call.
-- Writing the report text (`POST /api/draft-report`, in `worker/draft-report.ts`) runs once the lookup answers, for reports that go out by email or an online portal only. It sends the same shrunk photo with the description, the location's name, the responsible party, and the channel kind, so the draft can add a detail that helps someone find the problem. The draft makes the user's case: what they saw, why a problem like it matters to the people who live with it, and a sincere ask to fix it, without inventing incidents or details. The Worker checks the draft before answering, and throws out one with a placeholder, markdown, a subject line, a sign-off, a claim that the photo is attached or "the photo shows", or the location reworded; the app then shows its short sentence. It has the same guards as the other two steps, with its own count of about 20 calls a minute and the shared daily cap. `bun run try-draft <branch-preview-link> <case ids>` writes drafts for the Berkeley test cases you name and prints each one; each draft is a real call.
+The remote seed has to run with Node, not Bun, because wrangler's remote bindings don't work under Bun. Local seeding works with either. `--reset` empties only the demo tables and the seeded users (ids starting `seed-`); real users, their sessions, and the model-call database stay. Near you drops a settled problem 7 days after it settled, so the street sign's Resolved chip is gone about 5 days after a seed, and the other ages keep growing. Add `--reset` to a `--local` run to do the same to the local database.
 
-### What happens when you push a branch
+</details>
 
-Cloudflare builds the branch and puts it at its own preview link, so you can try your change on a phone before anyone merges it. The link is the branch name with slashes turned into dashes, then `-fixfinder.alexhagemeister.workers.dev`. For example, the branch `issue-1/phone-app-shell` lives at `issue-1-phone-app-shell-fixfinder.alexhagemeister.workers.dev`.
+### From branch to live
 
-### What happens when you open a pull request
-
-Two automatic checks run on it. `ci` installs the app, checks the TypeScript, builds it, and runs the tests. `Workers Builds: fixfinder` is Cloudflare building the preview link. A red check means something broke.
-
-### What happens when a pull request merges
-
-Cloudflare rebuilds `main` and updates the live link. A phone that already has FixFinder open or on its home screen downloads the new version the next time the app opens, then reloads into it on its own.
+- **Push a branch:** Cloudflare builds the branch and puts it at its own preview link, so you can try your change on a phone before anyone merges it. The link is the branch name with slashes turned into dashes, then `-fixfinder.alexhagemeister.workers.dev`. For example, the branch `issue-1/phone-app-shell` lives at `issue-1-phone-app-shell-fixfinder.alexhagemeister.workers.dev`.
+- **Open a pull request:** two automatic checks run on it. `ci` installs the app, checks the TypeScript, builds it, and runs the tests. `Workers Builds: fixfinder` is Cloudflare building the preview link. A red check means something broke.
+- **Merge it:** Cloudflare rebuilds `main` and updates the live link. A phone that already has FixFinder open or on its home screen downloads the new version the next time the app opens, then reloads into it on its own.
 
 ## Keys and secrets
 
 **This repo is public. Never commit an API key.**
 
 - The team's OpenRouter key lives only in Cloudflare, as a secret on the Worker, never in the app's own code, since everything in the app is sent to every phone. Nobody needs a copy of it to build FixFinder.
+- If a key does get committed, tell the team right away so it can be revoked. Deleting it in a later commit does not remove it from the history.
+
+<details>
+<summary>More detail: setting the secrets, Google sign-in, and deleting accounts</summary>
+
 - Alex sets it. `bunx wrangler secret put OPENROUTER_API_KEY` sets it for the live app, and `bunx wrangler preview base-config secret put OPENROUTER_API_KEY` sets it for every branch preview created afterward. A branch pushed before that needs `bunx wrangler preview secret put OPENROUTER_API_KEY`, run on that branch. Without the key, the Worker fails and nothing is spent.
 - Sign-in has four more secrets on the Worker: `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `BETTER_AUTH_SECRET` (the key that signs sessions), and `OAUTH_PROXY_SECRET` (below). All four are set the same way as the OpenRouter key: `bunx wrangler secret put <NAME>` for the live app and `bunx wrangler preview base-config secret put <NAME>` for previews. Without them, sign-in fails and the rest of the app still works.
 - Google sign-in uses the Google Cloud project "FixFinder" (`fixfinder-516802`). Its consent screen is published (In production), External, with only the basic scopes, and it links to the app's Privacy page. The OAuth client "FixFinder web" has these redirect URIs, each ending in `/api/auth/callback/google`: the live app, `http://localhost:5173`, and the previews of branches `issue-74/shared-demo-data` and `issue-78/report-status-tracker`, added before the relay below.
 - Every other branch preview signs in through the live app, so no new preview needs registering. (The registered ones, listed in `worker/auth/hosts.ts`, and localhost sign in directly.) Google sends the sign-in to the live app, which passes it back to the preview, encrypted with `OAUTH_PROXY_SECRET`, and the preview signs the user in. This is Better Auth's oAuthProxy plugin, set up in `worker/auth/index.ts`. `OAUTH_PROXY_SECRET` is set on the live app and in the preview base config the same way as the others, with the same value on both. A preview signs in this way only once the live app runs the plugin, and a branch pushed before the secret was set needs `bunx wrangler preview secret put OAUTH_PROXY_SECRET`.
 - Someone who wants their account and what they posted deleted taps Delete account in Settings (`DELETE /api/data/account`, in `worker/data/delete-account.ts`), or writes to hagemeister.alex@gmail.com, the contact on the Privacy page.
-- If a key does get committed, tell the team right away so it can be revoked. Deleting it in a later commit does not remove it from the history.
+
+</details>
 
 ## AI usage
 
 Our AI usage through the course is limited. Build and test against the stand-in AI step, which returns made-up but realistic results. Real AI calls spend the team's shared course budget, so make them on purpose and keep an eye on spend with `bun run model-calls`.
 
-**Stand-in or real.** `bun run dev` uses the stand-in photo reader, the stand-in lookup, and the stand-in report drafter: every photo gets the description "Pothole" and City of Berkeley 311's pothole form, the report text is a sample draft built from those, nothing is sent, and Result and Check the report mark the stand-in's answers with a Sample chip. The live app and every branch preview always use the real photo reader, lookup, and report drafter. To use them on your machine, run `bun run dev:real-ai` (it opens at http://localhost:5174). The tests never make real calls.
+| | Stand-in | Real |
+| --- | --- | --- |
+| Where | `bun run dev` | The live app, every branch preview, and `bun run dev:real-ai` (http://localhost:5174) |
+| What it returns | Every photo gets the description "Pothole" and City of Berkeley 311's pothole form, and the report text is a sample draft built from those. Nothing is sent. | The real photo reader, lookup, and report drafter. |
+| Use it for | Screens, flows, wording, and layout. | Changes about what the AI says: its instructions or model in `worker/`, how the app handles its answers, or checking it on real photos. |
 
-**When you need the real thing.** Use the stand-in for screens, flows, wording, and layout. Use the real photo reader only when the change is about what it says: its instructions or model in `worker/`, how the app handles its answers, or checking it on real photos. A page that retries in a loop can spend the day's cap in minutes.
+<details>
+<summary>More detail: the Sample chip and cost records</summary>
+
+Result and Check the report mark the stand-in's answers with a Sample chip. The tests never make real calls. A page that retries in a loop can spend the day's cap in minutes.
 
 Every model call is recorded with what it cost. `bun run model-calls` saves the records to `model-calls.json` (not committed) and prints total spend, the most expensive operation, and the spend for each operation. Agents can search that file, for example with `jq`. The same records are at https://fixfinder.alexhagemeister.workers.dev/api/model-calls.
+
+</details>
 
 Mistakes the app's AI step makes during development go in the [AI failure log](docs/ai-failure-log.md).
 
 ## Run it locally
 
-You need [Bun](https://bun.sh) 1.3 or later.
+You need [Bun](https://bun.sh) 1.3 or later. You don't need an API key.
 
 ```sh
-bun install      # install dependencies
-bun run dev      # start the app at http://localhost:5173
-bun run test     # run the tests once
-bun run build    # build the app into dist/
-```
-
-`bun run typecheck` checks the TypeScript, for the app and for the Worker. Use `bun run test`, not `bun test`: the second runs Bun's own test runner instead of Vitest.
-
-```sh
+bun install          # install dependencies
+bun run dev          # start the app at http://localhost:5173
+bun run test         # run the tests once
+bun run typecheck    # check the TypeScript, for the app and for the Worker
+bun run build        # build the app into dist/
 bun run dev:worker   # the app plus a Worker on this machine with its own local database
 ```
 
-`bun run dev` uses the live demo data, so what you add shows up for everyone. `bun run dev:worker` runs the Worker (`wrangler dev`, port 8787) and Vite together against a local D1 database, so your changes stay on your machine. Vite sends `/api/data/...` and `/api/auth/...` to that Worker, and the AI routes still go to the live Worker. The local database starts empty: apply the migrations and seed it first (see [Seeding and resetting the demo data](#seeding-and-resetting-the-demo-data)). The first run writes `.dev.vars` (not committed) with a random `BETTER_AUTH_SECRET` and placeholder Google values; leave the file alone once it exists. Google sign-in needs the real client ID and secret in it, and works at http://localhost:5173 only.
+Use `bun run test`, not `bun test`: the second runs Bun's own test runner instead of Vitest.
+
+`bun run dev` uses the live demo data, so what you add shows up for everyone. `bun run dev:worker` keeps your changes on your machine.
 
 To check signed-in screens without Google, open http://localhost:5173/api/auth/test-session in the app's tab while `dev:worker` runs. It signs you in as the seeded user Sam, and `?user=seed-maya&redirect=/reports` picks another seeded user and where to land. It works only on localhost under `dev:worker`; the live app and previews answer 404.
 
+<details>
+<summary>More detail: how <code>dev:worker</code> works, and API keys</summary>
+
+`bun run dev:worker` runs the Worker (`wrangler dev`, port 8787) and Vite together against a local D1 database, so your changes stay on your machine. Vite sends `/api/data/...` and `/api/auth/...` to that Worker, and the AI routes still go to the live Worker. The local database starts empty: apply the migrations and seed it first (see [Seeding and resetting the demo data](#seeding-and-resetting-the-demo-data)). The first run writes `.dev.vars` (not committed) with a random `BETTER_AUTH_SECRET` and placeholder Google values; leave the file alone once it exists. Google sign-in needs the real client ID and secret in it, and works at http://localhost:5173 only.
+
 You don't need an API key. `bun run dev` sends the app's `/api/...` requests to the live Worker, which holds the key and records each call (see [Where the AI runs](#where-the-ai-runs)). Real AI calls from your machine still spend the team's budget.
+
+</details>
