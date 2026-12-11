@@ -65,37 +65,15 @@ FixFinder makes three AI calls for each report:
 
 [Which AI steps there are](DEVELOPING.md#which-ai-steps-there-are) has the details, including the guards on each call and its daily spending cap.
 
-## How the design changed
-
-<table>
-  <tr>
-    <td width="50%"><img src="docs/readme/slide-plan.jpg" alt="Our plan: we'd hoped to update users with the status of their reports, but that data isn't publicly available. An early design shows Submitted, then Received and Resolved, which we can't see." width="100%"></td>
-    <td width="50%"><img src="docs/readme/slide-rabbles-campaigns.jpg" alt="What it led to: rabbles and campaigns." width="100%"></td>
-  </tr>
-</table>
-
-We had planned to show each report's status as the city worked on it. That data isn't publicly available, so instead of relying on an agency, FixFinder lets people crowdsource the status of problems. A **rabble** is everyone behind one problem: the people who reported it and the people who joined it, who post updates when it's still there or Resolved. A **campaign** gathers people behind something a place is missing, like bike racks outside a library.
-
-<img src="docs/readme/slide-prototypes.jpg" alt="How we built it: a few sketches in Figma, then prototypes we could click through." width="100%">
-
-The full story, from research to the finished app, is in the [presentation slides](docs/Team08_Presentation.pdf).
-
 ## Try it on your phone
 
-<table>
-  <tr>
-    <td align="center" valign="middle"><img src="docs/readme/qr-code.png" alt="QR code that opens fixfinder.alexhagemeister.workers.dev" width="160"></td>
-    <td valign="middle">
+<p align="center">
+  <a href="https://fixfinder.alexhagemeister.workers.dev"><img src="docs/readme/qr-code.png" alt="QR code that opens fixfinder.alexhagemeister.workers.dev" width="220"></a>
+</p>
 
-**Live link:** https://fixfinder.alexhagemeister.workers.dev
-
-Scan the code with your phone's camera, or open the link.
+<p align="center">Scan the code with your phone's camera, or open <a href="https://fixfinder.alexhagemeister.workers.dev">fixfinder.alexhagemeister.workers.dev</a>.</p>
 
 FixFinder is a web app that you save to your phone's Home Screen, so it opens like any other app. The first time you open it in a phone browser, FixFinder shows these steps for that browser, and Settings keeps them under **Add to Home Screen**.
-
-</td>
-  </tr>
-</table>
 
 <details>
 <summary><b>Add FixFinder to your Home Screen</b></summary>
