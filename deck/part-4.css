@@ -1,0 +1,108 @@
+/* Part 4: the status plan that changed, and how we built it (part-4.js). */
+.p4-page { position: absolute; inset: 0; opacity: 0; }
+#p4 .app { background: transparent; }
+#p4 .ui-feed, #p4 .ui-rows { margin: 0; }
+#p4 .ui-section-head { margin-top: 0; }
+#p4 .ui-title { margin-bottom: 20px; }
+.p4-swap { position: relative; display: inline-flex; align-items: center; justify-content: flex-end; }
+.p4-undo { position: absolute; right: 0; top: 0; opacity: 0; }
+.p4-thanks { opacity: 0; }
+
+/* 31-32: beat 1. The early design on the left, three points on the right; both blocks centre on y 560. */
+#p4-b1 { position: absolute; inset: 0; opacity: 0; }
+.p4-pts { position: absolute; left: 960px; top: 210px; width: 850px; height: 670px; display: flex; flex-direction: column; justify-content: center; gap: 46px; }
+.p4-pts p { margin: 0; text-wrap: balance; font-size: 54px; line-height: 1.15; font-weight: 800; letter-spacing: -0.03em; }
+.p4-early { position: absolute; left: 110px; top: 210px; width: 720px; margin: 0; }
+.p4-early figcaption { margin-top: 18px; font-size: 28px; font-weight: 700; color: var(--muted); }
+/* 33: beat 2. The phone sits where the early design sat; same lines block on the right. */
+#p4-b2 { position: absolute; inset: 0; opacity: 0; }
+.p4-phone { position: absolute; width: 396px; height: 860px; overflow: hidden; border-radius: 62px; transform-origin: 0 0;
+  border: 10px solid #2a2c31; background: var(--bg); box-shadow: 0 40px 120px rgba(0, 0, 0, 0.6), 0 0 0 2px rgba(255, 255, 255, 0.06); }
+.p4-phone video, .p4-phone img { display: block; width: 100%; height: 100%; object-fit: cover; }
+#p4-phone { left: 347px; top: 115px; }
+#p4-still { position: absolute; inset: 0; opacity: 0; }
+/* 34-35: beat 3, on the same page. Two phones at 0.88 (348 wide, 120 apart) centred: 552 from each edge. The two names are the only words. */
+#p4-phone2 { left: 1020px; top: 105px; opacity: 0; }
+.p4-kind { position: absolute; top: 880px; width: 348px; margin: 0; opacity: 0; text-align: center; font-size: 54px; line-height: 1.15; font-weight: 800; letter-spacing: -0.03em; color: var(--accent); }
+#p4-k1 { left: 552px; } #p4-k2 { left: 1020px; }
+/* Phone (396) + gap (100) + the longest line (730) = 1226, centred: 347 from each edge. */
+#p4-b2 .p4-pts { left: 843px; }
+.p4-rcard { background: #17181b; border: 2px solid #2f3035; border-radius: 48px; padding: 40px; }
+.p4-rtop { display: flex; justify-content: space-between; align-items: flex-start; }
+.p4-rtop .t { font-size: 44px; font-weight: 800; letter-spacing: -0.02em; line-height: 1.15; }
+.p4-rtop .s { margin-top: 6px; font-size: 30px; font-weight: 500; color: var(--muted); }
+.p4-rtop .go { width: 48px; height: 48px; margin-top: 6px; fill: none; stroke: var(--muted); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.p4-rimg { margin-top: 28px; height: 230px; border-radius: 30px; background: #2a2b2f url(img/streetlight.webp) center 40% / cover no-repeat; }
+.p4-steps { display: flex; align-items: center; margin-top: 36px; padding: 0 44px; }
+.p4-steps .dot { width: 72px; height: 72px; border-radius: 50%; display: grid; place-items: center; background: var(--fg); color: #0f1012; flex-shrink: 0; box-shadow: 0 0 0 10px rgba(244, 244, 242, 0.16); }
+.p4-steps .dot svg { width: 34px; height: 34px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.p4-steps .dot.todo { background: transparent; border: 3px solid #4a4c53; color: var(--faint); box-shadow: none; }
+.p4-steps .ln { flex: 1; height: 4px; margin: 0 20px; border-radius: 2px; background: var(--fg); }
+.p4-steps .ln.todo { background: repeating-linear-gradient(90deg, #4a4c53 0 15px, transparent 15px 25px); }
+.p4-names { display: flex; justify-content: space-between; margin-top: 16px; font-size: 28px; font-weight: 700; }
+.p4-names span { width: 160px; text-align: center; }
+.p4-names span + span { color: var(--faint); }
+.p4-cant { margin: 14px 0 0 200px; }
+.p4-cant i { display: block; height: 14px; border: 3px solid var(--notice); border-top: 0; border-radius: 0 0 12px 12px; }
+.p4-cant span { display: block; margin-top: 10px; text-align: center; font-size: 28px; font-weight: 700; color: var(--notice); }
+
+/* 33 (the older page, still to be replaced) */
+#p4-plan { position: absolute; left: 110px; top: 150px; opacity: 0; white-space: nowrap; }
+.p4-old { position: absolute; left: 110px; top: 250px; margin: 0; opacity: 0; }
+.p4-old img { display: block; width: 640px; border-radius: 28px; }
+.p4-old figcaption, .p4-screen figcaption { margin-top: 14px; font-size: 24px; font-weight: 700; color: var(--muted); }
+#p4-wire { position: absolute; left: 790px; top: 290px; width: 520px; height: 200px; overflow: visible; }
+#p4-wire path { fill: none; stroke-linecap: round; stroke-linejoin: round; }
+#p4-out { stroke: var(--accent); stroke-width: 6; stroke-dasharray: 1; stroke-dashoffset: 1; }
+#p4-out-head { stroke: var(--accent); stroke-width: 6; opacity: 0; }
+#p4-back { stroke: var(--faint); stroke-width: 5; stroke-dasharray: 2 18; opacity: 0; }
+#p4-out-word, #p4-back-word { position: absolute; left: 800px; margin: 0; opacity: 0; font-size: 28px; font-weight: 800; }
+#p4-out-word { top: 296px; color: var(--accent); }
+#p4-back-word { top: 446px; color: var(--notice); }
+.p4-party { position: absolute; left: 1340px; top: 320px; padding: 40px 44px; opacity: 0; font-size: 40px; font-weight: 800; letter-spacing: -0.02em; border-radius: 32px; white-space: nowrap; }
+#p4-noreply { position: absolute; left: 110px; top: 690px; opacity: 0; }
+#p4-today { position: absolute; left: 110px; top: 630px; opacity: 0; }
+#p4-sent { position: absolute; left: 110px; top: 690px; opacity: 0; }
+#p4-knows { position: absolute; left: 990px; top: 700px; opacity: 0; white-space: nowrap; }
+#p4-ptag-a { position: absolute; left: 990px; top: 820px; opacity: 0; }
+
+/* 34-35 */
+#p4-home { position: absolute; left: 110px; top: 280px; opacity: 0; }
+#p4-ptag-c { position: absolute; left: 1010px; top: 290px; opacity: 0; }
+#p4-anyone { position: absolute; left: 1010px; top: 450px; opacity: 0; }
+#p4-choices { position: absolute; left: 1010px; top: 510px; opacity: 0; }
+
+/* 36 */
+#p4-figma { position: absolute; left: 110px; top: 320px; opacity: 0; }
+#p4-click { position: absolute; left: 110px; top: 380px; width: 720px; opacity: 0; }
+.p4-screen { position: absolute; top: 200px; margin: 0; opacity: 0; }
+.p4-screen img { display: block; width: 270px; border-radius: 22px; border: 2px solid rgba(255, 255, 255, 0.14); }
+.p4-screen figcaption { text-align: center; }
+#p4-s1 { left: 900px; } #p4-s2 { left: 1230px; } #p4-s3 { left: 1560px; }
+.p4-next { position: absolute; top: 470px; width: 44px; height: 44px; opacity: 0; fill: none; stroke: var(--accent); stroke-width: 5; stroke-linecap: round; stroke-linejoin: round; }
+#p4-n1 { left: 1179px; } #p4-n2 { left: 1509px; }
+#p4-early { position: absolute; left: 900px; top: 870px; opacity: 0; font-size: 26px; }
+
+/* 37 */
+#p4-parts { position: absolute; left: 110px; top: 170px; opacity: 0; white-space: nowrap; }
+#p4-ptag-e { position: absolute; left: 110px; top: 520px; opacity: 0; }
+#p4-win { position: absolute; left: 1040px; top: 120px; width: 760px; height: 880px; overflow: hidden; opacity: 0; border-radius: 36px;
+  border: 2px solid rgba(255, 255, 255, 0.1); background: var(--bg); box-shadow: 0 40px 120px rgba(0, 0, 0, 0.6); }
+#p4-roll img { display: block; width: 760px; }
+#p4-same { position: absolute; left: 110px; top: 330px; opacity: 0; font-size: 40px; }
+
+/* 38 */
+#p4-whole { position: absolute; left: 110px; top: 170px; opacity: 0; white-space: nowrap; }
+#p4-piece { position: absolute; left: 110px; top: 350px; margin: 0; opacity: 0; color: var(--accent); }
+#p4-run { position: absolute; left: 110px; top: 485px; width: 1700px; height: 20px; overflow: visible; }
+#p4-run path { fill: none; stroke: var(--accent); stroke-width: 6; stroke-linecap: round; stroke-dasharray: 1; stroke-dashoffset: 1; filter: drop-shadow(0 0 10px rgba(76, 154, 255, 0.8)); }
+.p4-tile { position: absolute; top: 420px; width: 300px; height: 150px; display: flex; align-items: center; justify-content: center; opacity: 0; font-size: 38px; font-weight: 800; letter-spacing: -0.02em; border-radius: 32px; background: #17181b; }
+#p4-tile-0 { left: 110px; } #p4-tile-1 { left: 450px; } #p4-tile-2 { left: 790px; } #p4-tile-3 { left: 1130px; } #p4-tile-4 { left: 1470px; }
+#p4-notone { position: absolute; left: 110px; top: 610px; opacity: 0; }
+#p4-five { position: absolute; left: 110px; top: 730px; display: flex; gap: 44px; font-size: 34px; font-weight: 700; }
+#p4-five span { display: inline-flex; align-items: center; gap: 14px; opacity: 0; }
+#p4-five i { width: 16px; height: 16px; border-radius: 50%; background: var(--fg); box-shadow: 0 0 12px rgba(255, 255, 255, 0.6); }
+#p4-view { position: absolute; left: 110px; top: 810px; opacity: 0; white-space: nowrap; }
+
+#p4 .ui-row, #p4 .ui-rows { border-bottom: 0; }
+#p4 .p4-meta { white-space: nowrap; }

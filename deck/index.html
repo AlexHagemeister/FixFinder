@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>FixFinder</title>
+<link rel="stylesheet" href="deck.css">
+<link rel="stylesheet" href="app.css">
+<link rel="stylesheet" href="part-2.css">
+<link rel="stylesheet" href="part-3.css">
+<link rel="stylesheet" href="part-4.css">
+<link rel="stylesheet" href="part-5.css">
+</head>
+<body>
+<div id="stage">
+
+  <!-- The map: the ground under the whole talk. A schematic of Berkeley's main streets, not to scale. -->
+  <div id="world"><div id="tilt"><div id="drift"><div id="map">
+    <svg viewBox="0 0 2400 1600" width="2400" height="1600">
+      <g class="minor">
+        <path d="M150 300H2200M150 450H1420M1000 820H2200M150 980H2200M150 1300H2200M150 1440H2200"/>
+        <path d="M500 100V1500M700 100V1500M1000 100V1500M1500 820V1500M1950 820V1500M2150 300V1500"/>
+        <rect x="1420" y="400" width="640" height="420" rx="18" class="campus"/>
+      </g>
+      <g class="major">
+        <path id="st-sanpablo" d="M300 100V1500"/>
+        <path id="st-milvia" d="M1150 150V1500"/>
+        <path id="st-shattuck" d="M1300 100V1500"/>
+        <path id="st-telegraph" d="M1700 820V1500"/>
+        <path id="st-university" d="M150 600H1420"/>
+        <path id="st-dwight" d="M250 1150H2200"/>
+      </g>
+      <g class="labels">
+        <text x="316" y="140">San Pablo Ave</text>
+        <text x="1166" y="1480">Milvia St</text>
+        <text x="1316" y="140">Shattuck Ave</text>
+        <text x="1716" y="1480">Telegraph Ave</text>
+        <text x="170" y="584">University Ave</text>
+        <text x="2060" y="1134">Dwight Way</text>
+        <text x="1740" y="620" class="soft">UC Berkeley</text>
+      </g>
+      <g id="m-sf">
+        <rect class="island" x="-1000" y="420" width="560" height="620" rx="40"/>
+        <path class="isl-streets" d="M-940 560H-500M-940 720H-500M-940 880H-500M-830 470V990M-720 470V990M-610 470V990"/>
+        <text x="-720" y="390" class="place">San Francisco</text>
+        <circle class="hub" cx="-720" cy="720" r="84"/><text x="-720" y="698" class="hubtext sm">Solve</text><text x="-720" y="744" class="hubtext sm">SF</text>
+        <g class="lones"><path class="thread" d="M-860 900L-770 790M-720 920V810M-580 900L-670 790"/><circle class="lone" cx="-860" cy="900" r="13"/><circle class="lone" cx="-720" cy="920" r="13"/><circle class="lone" cx="-580" cy="900" r="13"/></g>
+      </g>
+      <g id="m-city">
+        <path class="route" d="M1150 700V450H700"/><path class="route" d="M1150 700V300H1000"/><path class="route" d="M1150 700V980H1500"/>
+        <path class="route" d="M1150 700V1300H1000"/><path class="route" d="M1150 700V980H500"/>
+        <g class="dept" transform="translate(700 450)"><rect x="-36" y="-36" width="72" height="72" rx="16"/><path d="M-20 -6L0 -20L20 -6M-18 18H18M-13 -4V16M0 -4V16M13 -4V16"/></g>
+        <g class="dept" transform="translate(1000 300)"><rect x="-36" y="-36" width="72" height="72" rx="16"/><path d="M-20 -6L0 -20L20 -6M-18 18H18M-13 -4V16M0 -4V16M13 -4V16"/></g>
+        <g class="dept" transform="translate(1500 980)"><rect x="-36" y="-36" width="72" height="72" rx="16"/><path d="M-20 -6L0 -20L20 -6M-18 18H18M-13 -4V16M0 -4V16M13 -4V16"/></g>
+        <g class="dept" transform="translate(1000 1300)"><rect x="-36" y="-36" width="72" height="72" rx="16"/><path d="M-20 -6L0 -20L20 -6M-18 18H18M-13 -4V16M0 -4V16M13 -4V16"/></g>
+        <g class="dept" transform="translate(500 980)"><rect x="-36" y="-36" width="72" height="72" rx="16"/><path d="M-20 -6L0 -20L20 -6M-18 18H18M-13 -4V16M0 -4V16M13 -4V16"/></g>
+      </g>
+      <g id="m-311"><circle class="hub" cx="1150" cy="700" r="84"/><text x="1150" y="700" class="hubtext">311</text><g class="lones"><path class="thread" d="M990 880L1100 760M1150 900V790M1310 880L1200 760"/><circle class="lone" cx="990" cy="880" r="13"/><circle class="lone" cx="1150" cy="900" r="13"/><circle class="lone" cx="1310" cy="880" r="13"/></g></g>
+      <g id="m-orphans">
+        <path class="owned" id="own-sanpablo" d="M300 100V1500"/>
+        <path class="try" id="try-a" d="M300 950V600H820"/><path class="try" id="try-b" d="M1300 1150V980H1230"/><path class="try" id="try-c" d="M1950 980H1640"/>
+        <path class="noanswer" d="M800 580l40 40m0 -40l-40 40M1210 960l40 40m0 -40l-40 40M1600 960l40 40m0 -40l-40 40"/>
+        <circle class="pulse" id="pulse-a" cx="300" cy="950" r="12"/><circle class="pulse" id="pulse-b" cx="1300" cy="1150" r="12"/><circle class="pulse" id="pulse-c" cx="1950" cy="980" r="12"/>
+        <g class="owner" id="owner-a" transform="translate(340 760)"><rect width="270" height="84" rx="42"/><text x="135" y="57">The state</text></g>
+        <g class="owner" id="owner-b" transform="translate(1340 1180)"><rect width="170" height="84" rx="42"/><text x="85" y="57">BART</text></g>
+        <g class="owner" id="owner-c" transform="translate(1690 868)"><rect width="290" height="84" rx="42"/><text x="145" y="57">AC Transit</text></g>
+      </g>
+      <g id="map-dots"></g>
+      <g id="map-pins">
+        <g class="pin" id="pin-shelter" transform="translate(1150 600)"><circle class="halo" r="26"/><circle class="core" r="9"/></g>
+        <g class="pin" id="pin-light" transform="translate(1700 1150)"><circle class="halo" r="26"/><circle class="core" r="9"/></g>
+        <g class="pin" id="pin-sanpablo" transform="translate(300 950)"><circle class="halo" r="26"/><circle class="core" r="9"/></g>
+        <g class="pin" id="pin-station" transform="translate(1300 1150)"><circle class="halo" r="26"/><circle class="core" r="9"/></g>
+        <g class="pin" transform="translate(700 300)"><circle class="halo" r="26"/><circle class="core" r="9"/></g>
+        <g class="pin" transform="translate(1000 1150)"><circle class="halo" r="26"/><circle class="core" r="9"/></g>
+        <g class="pin" id="pin-bus" transform="translate(1950 980)"><circle class="halo" r="26"/><circle class="core" r="9"/></g>
+        <g class="pin" transform="translate(500 600)"><circle class="halo" r="26"/><circle class="core" r="9"/></g>
+        <g class="pin" transform="translate(1500 1300)"><circle class="halo" r="26"/><circle class="core" r="9"/></g>
+      </g>
+    </svg>
+  </div></div></div></div>
+  <div id="vignette"></div>
+
+  <!-- Opening: the title, then the video -->
+  <div id="title" class="layer">
+    <svg id="wrench" viewBox="0 0 24 24"><path pathLength="1" d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
+    <h1 id="name">FixFinder</h1>
+    <p id="tagline">Snap it. We'll find who fixes it.</p>
+    <p id="team-line"><b>Team Octopod</b>Alan, Alex, Allena, Angy, Brian</p>
+  </div>
+  <div id="video-wrap" class="layer"><video id="video" src="media/rough-cut-v24-music.mp4" preload="auto" playsinline></video></div>
+
+  <!-- Part 1: pages 4 to 7 (The Detour) are mounted by part-0-1.js -->
+
+  <!-- The words under steps 8 to 10, upright while the map carries the picture -->
+  <div id="caption" class="layer"><div class="dt-tag" id="tag-8">The problem <i>·</i> Competitors</div><p id="cap-8"><b>Berkeley 311</b> Only when the city is responsible</p><p id="cap-9"><span><b>The state</b></span><span><b>BART</b></span><span><b>AC Transit</b></span><span>You report to them</span></p><p id="cap-10"><span><b>Solve SF</b> San Francisco only</span><span>One report at a time</span></p></div>
+
+  <!-- The edges: task tag, speaker's name, step number -->
+  <div id="hud">
+    <div id="hud-task"></div>
+    <div id="hud-foot"><span id="hud-name"></span><span id="hud-step"></span><span id="hud-next"></span></div>
+  </div>
+</div>
+<div id="blank"></div>
+
+<script src="vendor/gsap.min.js"></script>
+<script src="engine.js"></script>
+<script src="world.js"></script>
+<script src="app-parts.js"></script>
+<script src="kit.js"></script>
+<script src="part-0-1.js"></script>
+<script src="part-2.js"></script>
+<script src="part-3.js"></script>
+<script src="part-4.js"></script>
+<script src="part-5.js"></script>
+<script>Kit.settle(); Stage.start({ ambient: World.ambient });</script>
+</body>
+</html>

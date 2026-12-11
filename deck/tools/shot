@@ -1,0 +1,11 @@
+#!/bin/bash
+# Full-size still of one stage page, for checking work before showing it.
+#   tools/shot NAME STEP [extra-query]     e.g. tools/shot p5 5   |   tools/shot p5mid 5 "&at=3"   |   tools/shot p8 8-9 "&script"
+# Needs the deck server on port 4180 (python3 deck/serve.py 4180). Writes $OUT/NAME.png (default: $TMPDIR/deck-shots).
+# Always uses a throwaway Chrome profile: never the user's own (that once crashed their Chrome).
+# Headless Chrome sometimes returns the unstarted page (about 570-586 KB), so this retries when the size looks like that.
+OUT=${OUT:-${TMPDIR:-/tmp}/deck-shots}; mkdir -p "$OUT"
+for n in 1 2 3 4 5; do
+  "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" --headless=new --user-data-dir="$OUT/.chrome-profile" --no-first-run --hide-scrollbars --window-size=1920,1080 --virtual-time-budget=8000 --screenshot="$OUT/$1.png" "http://localhost:4180/?step=$2&still$3" >/dev/null 2>&1
+  s=$(stat -f%z "$OUT/$1.png"); if [ "$s" -lt 570000 ] || [ "$s" -gt 586000 ]; then echo "$OUT/$1.png"; exit 0; fi
+done; echo "still blank: $1"

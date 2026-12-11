@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Mock: the problem page (steps 4 to 7)</title>
+<style>
+@font-face { font-family: PJS; src: url(../fonts/pjs-500.woff2); font-weight: 500; }
+@font-face { font-family: PJS; src: url(../fonts/pjs-700.woff2); font-weight: 700; }
+@font-face { font-family: PJS; src: url(../fonts/pjs-800.woff2); font-weight: 800; }
+:root { --bg:#0f1012; --fg:#f4f4f2; --muted:#a1a3aa; --faint:#6e7077; --accent:#4c9aff; --notice:#e9c46a; }
+* { box-sizing: border-box; margin: 0; }
+body { background: #050506; color: var(--fg); font-family: PJS, system-ui; padding: 40px 0; }
+.note { width: 1200px; margin: 0 auto 14px; color: var(--muted); font-size: 20px; }
+.fit { width: 1200px; height: 675px; margin: 0 auto 48px; overflow: hidden; border-radius: 12px; }
+.frame { width: 1920px; height: 1080px; transform: scale(.625); transform-origin: 0 0; position: relative; background: var(--bg); overflow: hidden; }
+body.full { padding: 0; } body.full .note { display: none; } body.full .fit { width: 1920px; height: 1080px; margin: 0; border-radius: 0; } body.full .frame { transform: none; }
+.grid { position: absolute; inset: 0; background: linear-gradient(#17181b 2px, transparent 2px) 0 0/100% 135px, linear-gradient(90deg, #17181b 2px, transparent 2px) 0 0/160px 100%; opacity: .7; }
+.kicker { position: absolute; left: 150px; top: 78px; font-size: 34px; font-weight: 700; color: var(--muted); letter-spacing: -.01em; }
+.kicker b { color: var(--fg); font-weight: 800; }
+.panel { position: absolute; top: 170px; width: 500px; height: 700px; border-radius: 40px; overflow: hidden; border: 2px solid #2c2e33; box-shadow: 0 40px 100px rgba(0,0,0,.6); }
+.panel img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.panel::after { content: ""; position: absolute; inset: 0; background: linear-gradient(to top, rgba(15,16,18,.95) 0%, rgba(15,16,18,.2) 42%, transparent 60%); }
+.p1 { left: 150px; } .p2 { left: 710px; } .p3 { left: 1270px; }
+.who { position: absolute; left: 44px; bottom: 40px; z-index: 2; }
+.who svg { width: 60px; height: 60px; stroke: var(--accent); fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; display: block; margin-bottom: 14px; }
+.who h2 { font-size: 62px; font-weight: 800; letter-spacing: -.035em; line-height: 1; }
+.who p { font-size: 28px; font-weight: 700; color: var(--muted); margin-top: 10px; }
+.foot { position: absolute; left: 150px; right: 150px; bottom: 74px; font-size: 44px; font-weight: 700; color: var(--muted); letter-spacing: -.02em; }
+.foot b { color: var(--fg); font-weight: 800; }
+/* frame 2 */
+.ask { position: absolute; z-index: 3; left: 50%; top: 150px; transform: translateX(-50%); white-space: nowrap; font-size: 44px; font-weight: 800; color: #17181b; background: var(--notice); padding: 14px 30px 16px; border-radius: 999px; box-shadow: 0 0 60px rgba(233,196,106,.5); letter-spacing: -.02em; }
+.chip { position: absolute; z-index: 3; white-space: nowrap; font-size: 30px; font-weight: 700; color: var(--notice); background: rgba(15,16,18,.86); border: 2px solid var(--notice); padding: 10px 22px 12px; border-radius: 999px; }
+.f1 .panel, .f3 .panel { height: 790px; }
+.f1 .who svg { width: 84px; height: 84px; }
+.f1 .who h2 { font-size: 68px; }
+.f2 .panel img { filter: brightness(.6); }
+/* frame 3 */
+.f3 .panel img { filter: grayscale(1) brightness(.34); }
+.f3 .panel { border-color: #222327; }
+.f3 .who h2, .f3 .who p, .f3 .who svg { opacity: .35; }
+.streak { position: absolute; z-index: 3; height: 12px; border-radius: 6px; background: linear-gradient(90deg, transparent, rgba(244,244,242,.75)); }
+.streak::after { content: ""; position: absolute; right: -8px; top: -5px; width: 22px; height: 22px; border-radius: 50%; background: var(--fg); box-shadow: 0 0 22px #fff; }
+.big { position: absolute; left: 0; right: 0; top: 400px; text-align: center; z-index: 5; font-size: 150px; font-weight: 800; letter-spacing: -.045em; line-height: 1.02; text-shadow: 0 10px 80px #000, 0 0 30px #000; }
+.big span { color: var(--notice); }
+</style></head>
+<body>
+<script>if (new URLSearchParams(location.search).has("full")) document.body.classList.add("full");</script>
+
+<p class="note">A · the click lands here (step 4). The speaker's anchor: who it is for, each shown by a real problem in their path.</p>
+<div class="fit"><div class="frame f1">
+  <div class="grid"></div>
+  <p class="kicker">FixFinder is for <b>the people who rely most on Berkeley's streets</b></p>
+  <div class="panel p1"><img src="../img/sidewalk.webp"><div class="who"><svg viewBox="0 0 24 24"><circle cx="13" cy="4.5" r="2"/><path d="M9 21l2.5-6.5L9 12l1-5 4 2 2.5 3M14 21l-1.5-5"/></svg><h2>Pedestrians</h2></div></div>
+  <div class="panel p2"><img src="../img/bus-shelter-glass.webp"><div class="who"><svg viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="14" rx="3"/><path d="M4 11h16M8 21v-4M16 21v-4"/><circle cx="8" cy="14" r=".6"/><circle cx="16" cy="14" r=".6"/></svg><h2>Transit riders</h2></div></div>
+  <div class="panel p3"><img src="../img/pothole-curb.webp"><div class="who"><svg viewBox="0 0 24 24"><circle cx="5.5" cy="17" r="3.5"/><circle cx="18.5" cy="17" r="3.5"/><path d="M5.5 17l4-8h6l3 8M9.500 9l3 8M14 6h2.500"/></svg><h2>Cyclists</h2></div></div>
+</div></div>
+
+<p class="note">B · same page, a few seconds later (steps 5 and 6). Each problem asks its question and the guesses pile up. The interviews are one line at the bottom.</p>
+<div class="fit"><div class="frame f2">
+  <div class="grid"></div>
+  <p class="kicker">They see the problem. <b>They don't know whose it is.</b></p>
+  <div class="panel p1"><img src="../img/sidewalk.webp"><div class="ask">Who fixes this?</div>
+    <div class="chip" style="left:40px;top:290px;transform:rotate(-4deg)">City of Berkeley?</div><div class="chip" style="left:96px;top:390px;transform:rotate(3deg)">The property owner?</div><div class="chip" style="left:70px;top:490px;transform:rotate(-2deg)">Public Works?</div>
+    <div class="who"><h2>Pedestrians</h2></div></div>
+  <div class="panel p2"><img src="../img/bus-shelter-glass.webp"><div class="ask">Who fixes this?</div>
+    <div class="chip" style="left:190px;top:290px;transform:rotate(4deg)">AC Transit?</div><div class="chip" style="left:50px;top:390px;transform:rotate(-3deg)">City of Berkeley?</div><div class="chip" style="left:230px;top:490px;transform:rotate(2deg)">BART?</div>
+    <div class="who"><h2>Transit riders</h2></div></div>
+  <div class="panel p3"><img src="../img/pothole-curb.webp"><div class="ask">Who fixes this?</div>
+    <div class="chip" style="left:60px;top:290px;transform:rotate(-3deg)">Caltrans?</div><div class="chip" style="left:180px;top:390px;transform:rotate(4deg)">City of Berkeley?</div><div class="chip" style="left:60px;top:490px;transform:rotate(-2deg)">Alameda County?</div>
+    <div class="who"><h2>Cyclists</h2></div></div>
+  <p class="foot"><b>3 of the 4</b> people we interviewed didn't know who to tell.</p>
+</div></div>
+
+<p class="note">C · same page, the thought closes (step 7). The photos go grey and people, as dots, pass each one without stopping.</p>
+<div class="fit"><div class="frame f3">
+  <div class="grid"></div>
+  <div class="panel p1"><img src="../img/sidewalk.webp"><div class="who"><h2>Pedestrians</h2></div></div>
+  <div class="panel p2"><img src="../img/bus-shelter-glass.webp"><div class="who"><h2>Transit riders</h2></div></div>
+  <div class="panel p3"><img src="../img/pothole-curb.webp"><div class="who"><h2>Cyclists</h2></div></div>
+  <div class="streak" style="left:60px;top:250px;width:420px"></div><div class="streak" style="left:520px;top:820px;width:520px"></div>
+  <div class="streak" style="left:980px;top:300px;width:460px"></div><div class="streak" style="left:1280px;top:760px;width:500px"></div>
+  <div class="streak" style="left:260px;top:700px;width:300px"></div><div class="streak" style="left:1500px;top:230px;width:330px"></div>
+  <h1 class="big">Never reported.<br><span>Never fixed.</span></h1>
+</div></div>
+</body></html>
